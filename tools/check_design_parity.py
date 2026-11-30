@@ -124,11 +124,13 @@ class DesignContracts(unittest.TestCase):
     def test_stats_history_uses_global_targets_and_best_hour_waits_for_evidence(self):
         dao = read(SHARED, 'data/db/Daos.kt')
         repo = read(SHARED, 'data/repo/LearningRepository.kt')
+        stats = read(SHARED, 'data/repo/LearningStatsService.kt')
         self.assertIn('COUNT(DISTINCT chunkId)', dao)
-        self.assertIn('targetsWithHistory = reviewDao.distinctTargetCount()', repo)
-        self.assertIn('totalAnswers = reviewDao.total()', repo)
-        self.assertIn('HOUR_MIN_BUCKETS = 3', repo)
-        self.assertIn('confidentHours.size >= HOUR_MIN_BUCKETS', repo)
+        self.assertIn('return statsService.statsDigest(reviews)', repo)
+        self.assertIn('targetsWithHistory = reviewDao.distinctTargetCount()', stats)
+        self.assertIn('totalAnswers = reviewDao.total()', stats)
+        self.assertIn('HOUR_MIN_BUCKETS = 3', stats)
+        self.assertIn('confidentHours.size >= HOUR_MIN_BUCKETS', stats)
 
     def test_settings_navigation_and_section_order(self):
         mobile = read(ANDROID, 'ui/settings/SettingsScreen.kt')
