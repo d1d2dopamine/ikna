@@ -128,22 +128,20 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     }
                     val avgStability = if (stabilityCount > 0) stabilitySum / stabilityCount else 0.0
 
-                    val packs = db.chunkDao().packs()
+                    val chunkDao = db.chunkDao()
+                    val packs = chunkDao.packs()
+                    val countsByPack = chunkDao.deckProgressCounts(matureStability = 21.0, studiedStability = 0.001)
+                        .associateBy { it.packId }
                     val allDeckProgress = packs.mapNotNull { pack ->
-                        val total = db.chunkDao().chunkCountFor(pack.id)
-                        if (total <= 0) null
-                        else {
-                            val known = db.chunkDao().knownCountFor(pack.id, 21.0)
-                            val studied = db.chunkDao().knownCountFor(pack.id, 0.001)
-                            val label = pack.title?.trim()?.takeIf { it.isNotEmpty() } ?: pack.id
-                            ProfileDeckProgress(
-                                title = label,
-                                known = known.coerceAtMost(total),
-                                total = total,
-                                studied = studied.coerceAtMost(total),
-                                lang = pack.lang.trim().lowercase()
-                            )
-                        }
+                        val counts = countsByPack[pack.id] ?: return@mapNotNull null
+                        val label = pack.title?.trim()?.takeIf { it.isNotEmpty() } ?: pack.id
+                        ProfileDeckProgress(
+                            title = label,
+                            known = counts.known.coerceAtMost(counts.total),
+                            total = counts.total,
+                            studied = counts.studied.coerceAtMost(counts.total),
+                            lang = pack.lang.trim().lowercase()
+                        )
                     }.sortedWith(
                         compareByDescending<ProfileDeckProgress> { it.known }
                             .thenByDescending { it.studied }
