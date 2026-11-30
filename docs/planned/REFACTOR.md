@@ -1,8 +1,8 @@
 # Two files that are too big, and the split that does not break them
 
 Status: the statistics digest, daily-plan persistence and assembly, and daily
-review statistics, post-answer progression, and answer recording extractions
-are implemented on `refactoring`. The remaining LearningRepository and
+review statistics, post-answer progression, answer recording, and undo
+extractions are implemented on `refactoring`. The remaining LearningRepository and
 SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
@@ -56,8 +56,14 @@ cancellation, owns the shared write lock, and wraps the service call in the same
 Room transaction. `AnswerService` records the card and review, updates derived
 statistics, and advances the plan in that order.
 
-Next block: separate undo recording and replay coordination from
-`LearningRepository` with the same write lock and transaction boundaries.
+- [x] Separate undo recording and replay coordination into `UndoService`.
+
+`LearningRepository.undoLast` holds the shared write lock and checks caller
+cancellation at the existing commit boundary. `UndoService` preserves both the
+local snapshot path and the active-history journal replay path.
+
+Next block: move daily-plan orchestration into `DailyPlanService`, keeping the
+shared write lock and reading settings before starting the write transaction.
 
 The two files:
 
@@ -96,7 +102,8 @@ The rules that a split must not quietly break:
 - **The plan only shrinks.** Nothing outside `DailyPlanService` may write
   `daily_plan`.
 - **`reviews` is append-only.** Undo stays an inserted retraction row with
-  `undoOf`, never an edit or a delete. `AnswerService` is the only writer.
+  `undoOf`, never an edit or a delete. `AnswerService` records live answers and
+  `UndoService` records live retractions.
 - **Move first, change nothing.** Two commits: one that moves code and passes
   the existing tests untouched, one that changes behaviour. A refactor that
   fixes something on the way is a refactor nobody can review.
