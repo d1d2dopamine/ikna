@@ -173,8 +173,11 @@ class LearningRepository(
     private val dailyPlanGovernor = DailyPlanGovernor(governorDao, statsDao)
     private val dailyReviewStats = DailyReviewStats(
         statsDao = statsDao,
+        planDao = planDao,
+        reviewDao = reviewDao,
         boundary = { boundary },
-        planCompleted = { day, done, ts -> planCompleted(day, done, ts) }
+        activeHistoryCutoff = { activeHistoryCutoff() },
+        dailyMinimum = { dailyMinimum() }
     )
 
     /**
@@ -504,7 +507,7 @@ class LearningRepository(
                 stored, db.historyBoundaryDao().current(), syncHistoryBoundary?.invoke(), historyBoundaryToken?.invoke())
             val answered = reviewDao.answeredKeysSinceAfter(start, cutoff).toSet()
             val factual = statsDao.day(day)?.reviewsDone ?: 0
-            val goal = admissionReviewsDone(factual, now)
+            val goal = dailyReviewStats.admissionReviewsDone(factual, now)
             val active = stored?.classicOnly()
             val required = active?.let(::requiredIds)
             val complete = required != null && BrowsePolicy.requiredComplete(required, answered)
@@ -982,7 +985,7 @@ class LearningRepository(
                 statsDao.day(plan.day)?.let { stat ->
                     statsDao.upsert(
                         stat.copy(
-                            planCompleted = planCompleted(plan.day, stat.reviewsDone, now)
+                            planCompleted = dailyReviewStats.planCompleted(plan.day, stat.reviewsDone, now)
                         )
                     )
                 }
@@ -1146,7 +1149,7 @@ class LearningRepository(
             .coerceAtLeast(config.dailyMinimumCards)
         // Only recalled ordinary answers (GOOD/EASY) earn extra new material;
         // repeated AGAIN lapses must never reward the learner with new cards.
-        val beyond = admissionCorrectReviewsDone(stat.correctCount, now) - obligation
+        val beyond = dailyReviewStats.admissionCorrectReviewsDone(stat.correctCount, now) - obligation
         if (beyond <= 0) return
 
         val gov = governor()
@@ -1280,46 +1283,6 @@ class LearningRepository(
         return last.chunkId + ":" + last.level
     }
 
-    /**
-     * Did this day's plan actually get finished?
-     *
-     * This flag is not cosmetic: [countCleanDays] counts consecutive days where
-     * it is true, and five of them make the governor raise the daily target. It
-     * used to be set by `done >= dailyMinimumCards`, and dailyMinimumCards is 1
-     * — so answering a single card, on a day the governor had planned forty,
-     * counted as a clean day, and a week of one card an evening was rewarded
-     * with a larger target. The plan the governor built is the obligation.
-     *
-     * Extras are subtracted out: "ещё немного" is voluntary, and pressing it
-     * must not move the finish line further away. Repeated AGAIN answers count
-     * in reviewsDone but do not complete another required question, so the
-     * unique keys in the immutable required prefix are checked directly.
-     * If there is no plan row for the day (an old day whose row has been cleaned
-     * up, or a replay from the log) the old minimum is the fallback.
-     */
-    private suspend fun planCompleted(day: String, done: Int, ts: Long): Boolean {
-        val plan = planDao.plan(day)?.classicOnly()
-            ?: return admissionReviewsDone(done, ts) >= config.dailyMinimumCards
-        val required = requiredIds(plan)
-        val cutoff = activeHistoryCutoff()
-        val answered = reviewDao.answeredKeysSinceAfter(startOfDay(ts), cutoff).toSet()
-        return BrowsePolicy.requiredComplete(required, answered)
-    }
-
-    /** Keep historical/cached normal totals unchanged; optional credit is derived from the journal. */
-    private suspend fun admissionReviewsDone(factualDone: Int, ts: Long): Int {
-        val until = boundary.nextDayStart(ts)
-        val cutoff = activeHistoryCutoff()
-        return (factualDone - reviewDao.optionalHardCountBetween(startOfDay(ts), until, cutoff)).coerceAtLeast(0)
-    }
-
-    /** Recalled ordinary answers (GOOD+), excluding optional hard sessions. */
-    private suspend fun admissionCorrectReviewsDone(factualCorrect: Int, ts: Long): Int {
-        val until = boundary.nextDayStart(ts)
-        val cutoff = activeHistoryCutoff()
-        return (factualCorrect - reviewDao.optionalHardCorrectCountBetween(startOfDay(ts), until, cutoff)).coerceAtLeast(0)
-    }
-
     private fun startOfDay(ts: Long): Long = boundary.startOfDay(ts)
 
     /** DEV inspection reads state without creating plans, awarding credits or recording answers. */
@@ -1418,7 +1381,7 @@ class LearningRepository(
 
     /** Read-only presentation count, excluding optional work from minimum completion. */
     suspend fun goalAnswersToday(now: Long = System.currentTimeMillis()): Int = writeLock.withLock {
-        db.inTransaction { admissionReviewsDone(statsDao.day(dayKey(now))?.reviewsDone ?: 0, now) }
+        db.inTransaction { dailyReviewStats.admissionReviewsDone(statsDao.day(dayKey(now))?.reviewsDone ?: 0, now) }
     }
 
     suspend fun answeredToday(now: Long = System.currentTimeMillis()): Int =

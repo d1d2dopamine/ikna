@@ -1,8 +1,8 @@
 # Two files that are too big, and the split that does not break them
 
-Status: the statistics digest, daily-plan persistence, and new-plan assembly
-extractions are implemented on `refactoring`. The larger LearningRepository
-and SettingsScreen splits remain planned.
+Status: the statistics digest, daily-plan persistence and assembly, and daily
+review statistics extractions are implemented on `refactoring`. The larger
+LearningRepository and SettingsScreen splits remain planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -36,7 +36,16 @@ Daily review statistics steps:
 
 - [x] Move the daily-stat increment for a recorded answer into `DailyReviewStats`.
 - [x] Move the undo adjustment into the same class.
-- [ ] Move the plan-completion check and historical optional-review counts alongside the updates.
+- [x] Move the plan-completion check and historical optional-review counts alongside the updates.
+
+`DailyReviewStats` now owns the derived daily counts and completion checks.
+Answer and undo still use the original transaction boundaries, rating,
+duration, and historical-outcome formulas. The repository still records the
+review, orders the writes, and coordinates progression.
+
+Next block: separate the post-answer introduction and plan progression in
+`earnNewIfDue` while keeping the same transaction, review order, and admission
+rules.
 
 The two files:
 
