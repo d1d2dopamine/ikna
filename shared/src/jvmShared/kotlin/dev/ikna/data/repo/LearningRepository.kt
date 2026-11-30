@@ -12,7 +12,6 @@ import dev.ikna.data.db.ChunkEntity
 import dev.ikna.data.db.DailyPlanEntity
 import dev.ikna.data.db.DailyStatEntity
 import dev.ikna.data.db.GovernorDao
-import dev.ikna.data.db.GovernorLogEntity
 import dev.ikna.data.db.PlanDao
 import dev.ikna.data.db.ReviewDao
 import dev.ikna.data.db.ReviewEntity
@@ -174,6 +173,7 @@ class LearningRepository(
      */
     private val writeLock = Mutex()
     private val dailyPlanStore = DailyPlanStore(planDao)
+    private val dailyPlanGovernor = DailyPlanGovernor(governorDao)
 
     /**
      * The mornings whose verdict was about room rather than about the user.
@@ -300,33 +300,7 @@ class LearningRepository(
                 allowedNew = authorisedNew
             )
 
-            governorDao.insert(
-                GovernorLogEntity(
-                    ts = now,
-                    day = day,
-                    dueToday = signals.dueToday,
-                    forecastAvg3d = signals.forecastAvg3d,
-                    backlog = signals.backlog,
-                    accuracyRecent = signals.accuracyRecent,
-                    daysSinceLastSession = signals.daysSinceLastSession,
-                    reviewsDoneToday = signals.reviewsDoneToday,
-                    capacity = decision.capacity,
-                    headroom = decision.headroom,
-                    allowedNew = decision.allowedNew,
-                    reason = decision.gate
-                        ?.let { decision.reason.name + "/" + it.name }
-                        ?: decision.reason.name,
-                    activityRatio = signals.activityRatio,
-                    daysSinceStart = signals.daysSinceStart,
-                    cleanDays = signals.cleanDays,
-                    newIntroducedLastWeek = signals.newIntroducedLastWeek,
-                    totalReviews = signals.totalReviews,
-                    daysSinceReturn = signals.daysSinceReturn,
-                    overheated = signals.overheated,
-                    newCeiling = decision.newCeiling,
-                    gate = decision.gate?.name
-                )
-            )
+            dailyPlanGovernor.recordDecision(day, now, signals, decision)
 
             // New chunks are introduced at most up to today's remaining budget.
             val introduced = if (roomNew > 0) introduce(roomNew, now, hidden = hidden) else emptyList()

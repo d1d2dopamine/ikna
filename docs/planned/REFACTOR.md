@@ -19,9 +19,12 @@ use the same normalization. The repository still holds the write lock, checks
 for a stored plan again inside the transaction, and owns governor decisions and
 card selection. The upsert of a new plan still precedes pruning older plans.
 
-Next within the daily-plan stage: separate governor decision logging from plan
-orchestration while preserving the logged fields and the order of database
-operations.
+Daily-plan assembly steps:
+
+- [x] Move governor decision logging out of plan orchestration while preserving
+  the logged fields and the order of database operations.
+- [ ] Group the existing budget calculations with governor decision logging.
+- [ ] Move candidate selection and introduction accounting out of the repository.
 
 The two files:
 
