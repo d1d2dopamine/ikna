@@ -2,12 +2,40 @@ package dev.ikna.data.repo
 
 import dev.ikna.data.db.GovernorDao
 import dev.ikna.data.db.GovernorLogEntity
+import dev.ikna.data.db.StatsDao
 import dev.ikna.domain.governor.GovernorDecision
 import dev.ikna.domain.governor.GovernorSignals
+import dev.ikna.domain.governor.dailyNewRoom
+import dev.ikna.domain.governor.ruledOnceToday
 
-/** Records the governor's decision in the caller's daily-plan transaction. */
-internal class DailyPlanGovernor(private val governorDao: GovernorDao) {
-    suspend fun recordDecision(day: String, now: Long, signals: GovernorSignals, decision: GovernorDecision) {
+/** Authorises the day's budget and records the governor's decision in the caller's daily-plan transaction. */
+internal class DailyPlanGovernor(
+    private val governorDao: GovernorDao,
+    private val statsDao: StatsDao
+) {
+    data class Budget(val authorised: GovernorDecision, val roomNew: Int)
+
+    suspend fun authoriseAndRecord(
+        day: String,
+        now: Long,
+        signals: GovernorSignals,
+        decision: GovernorDecision
+    ): Budget {
+        // Read before the row below is written, or the day would find itself.
+        val ruledEarlier = governorDao.firstForDay(day)
+        val authorisedNew = ruledOnceToday(ruledEarlier?.allowedNew, decision.allowedNew)
+        val authorisedCapacity = ruledOnceToday(ruledEarlier?.capacity, decision.capacity)
+        val roomNew = dailyNewRoom(authorisedNew, statsDao.day(day)?.newIntroduced ?: 0)
+        val authorised = decision.copy(
+            capacity = authorisedCapacity,
+            allowedNew = authorisedNew
+        )
+
+        recordDecision(day, now, signals, decision)
+        return Budget(authorised, roomNew)
+    }
+
+    private suspend fun recordDecision(day: String, now: Long, signals: GovernorSignals, decision: GovernorDecision) {
         governorDao.insert(
             GovernorLogEntity(
                 ts = now,

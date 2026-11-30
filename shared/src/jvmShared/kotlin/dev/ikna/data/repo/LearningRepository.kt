@@ -36,8 +36,6 @@ import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.governor.GovernorSignalCollector
 import dev.ikna.domain.governor.GovernorSignals
 import dev.ikna.domain.governor.RiarManage
-import dev.ikna.domain.governor.dailyNewRoom
-import dev.ikna.domain.governor.ruledOnceToday
 import dev.ikna.domain.session.Level
 import dev.ikna.domain.session.classicOnly
 import dev.ikna.data.dev.DeveloperDiagnostics
@@ -173,7 +171,7 @@ class LearningRepository(
      */
     private val writeLock = Mutex()
     private val dailyPlanStore = DailyPlanStore(planDao)
-    private val dailyPlanGovernor = DailyPlanGovernor(governorDao)
+    private val dailyPlanGovernor = DailyPlanGovernor(governorDao, statsDao)
 
     /**
      * The mornings whose verdict was about room rather than about the user.
@@ -290,17 +288,7 @@ class LearningRepository(
             val signals = collectSignals(now)
             val decision = withNightRule(governor().decide(signals), now)
 
-            // Read before the row below is written, or the day would find itself.
-            val ruledEarlier = governorDao.firstForDay(day)
-            val authorisedNew = ruledOnceToday(ruledEarlier?.allowedNew, decision.allowedNew)
-            val authorisedCapacity = ruledOnceToday(ruledEarlier?.capacity, decision.capacity)
-            val roomNew = dailyNewRoom(authorisedNew, statsDao.day(day)?.newIntroduced ?: 0)
-            val authorised = decision.copy(
-                capacity = authorisedCapacity,
-                allowedNew = authorisedNew
-            )
-
-            dailyPlanGovernor.recordDecision(day, now, signals, decision)
+            val (authorised, roomNew) = dailyPlanGovernor.authoriseAndRecord(day, now, signals, decision)
 
             // New chunks are introduced at most up to today's remaining budget.
             val introduced = if (roomNew > 0) introduce(roomNew, now, hidden = hidden) else emptyList()

@@ -23,7 +23,7 @@ Daily-plan assembly steps:
 
 - [x] Move governor decision logging out of plan orchestration while preserving
   the logged fields and the order of database operations.
-- [ ] Group the existing budget calculations with governor decision logging.
+- [x] Group the existing budget calculations with governor decision logging.
 - [ ] Move candidate selection and introduction accounting out of the repository.
 
 The two files:
