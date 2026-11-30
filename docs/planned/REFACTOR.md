@@ -35,7 +35,7 @@ the plan. All of these steps still run in the existing plan transaction.
 Daily review statistics steps:
 
 - [x] Move the daily-stat increment for a recorded answer into `DailyReviewStats`.
-- [ ] Move the undo adjustment into the same class.
+- [x] Move the undo adjustment into the same class.
 - [ ] Move the plan-completion check and historical optional-review counts alongside the updates.
 
 The two files:

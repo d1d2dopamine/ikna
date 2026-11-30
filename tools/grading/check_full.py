@@ -149,8 +149,10 @@ class FullGradingChecks(unittest.TestCase):
 
     def test_live_restore_and_undo_use_input_outcome_not_derived_hard_as_failure(self):
         live = (SHARED / "data/repo/LearningRepository.kt").read_text()
+        daily_stats = (SHARED / "data/repo/DailyReviewStats.kt").read_text()
         self.assertIn("recent.count { it.outcomeRating >= 3 }", live)
-        self.assertIn("if (review.outcomeRating >= 3)", live)
+        self.assertIn("dailyReviewStats.unbumpDailyStat(last)", live)
+        self.assertIn("if (review.outcomeRating >= 3)", daily_stats)
         self.assertIn("components.recordAnswer(sessionCard.chunk.id, rating.value, now)", live)
         self.assert_normalized_input_accounting(live)
         for name in ("JournalReplayEngine", "ComponentRepository"):
