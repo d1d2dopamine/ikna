@@ -26,8 +26,13 @@ class DesktopSessionInvalidationContractTest {
         assertFalse(observer.contains("addExtra("))
         assertTrue(observer.contains("presentationGate.changed(snapshot.observation)"))
         assertTrue(observer.contains("SessionPlanChange.Stable"))
-        assertTrue(observer.contains("optionalBatch = null"))
-        assertTrue(observer.contains("undoVisible = false"))
+        val refresh = observer.substringAfter("if (presentationGate.changed(snapshot.observation) || generation != observedGeneration) {", "")
+            .substringBefore("presentationGate.remember(token, snapshot.observation)")
+        assertTrue(refresh.contains("plan = if (sessionChanged) null else snapshot.plan"))
+        assertTrue(refresh.contains("index = 0"))
+        assertTrue(refresh.contains("revealed = false"))
+        assertTrue(refresh.contains("programmaticSwipe = null"))
+        assertTrue(refresh.contains("undoVisible = false"))
     }
 
     @Test fun `raw commit generation blocks input and stale action publication`() {
@@ -35,7 +40,12 @@ class DesktopSessionInvalidationContractTest {
         assertTrue(pane.contains("container.sessionChanges.generation.value == observedGeneration"))
         assertTrue(pane.contains("val current = if (loading || loadFailed || invalidated || sessionChanged || inspecting) null"))
         assertTrue(pane.contains("if (container.sessionChanges.generation.value != generation) return false"))
-        assertTrue(pane.contains("rememberActionObservation(actionGeneration, if (optionalBatch == null) SessionPlanChange.AppendExtras else SessionPlanChange.Stable)"))
+        val answer = pane.substringAfter("val gradeWithSignals:", "").substringBefore("val requestKeyboardSwipe:")
+        val guard = answer.indexOf(
+            "if (!rememberActionObservation(actionGeneration, SessionPlanChange.AppendExtras)) { saving = false; return@launch }"
+        )
+        val publish = answer.indexOf("if (result.isSuccess)")
+        assertTrue("An answer must check the new plan before publishing success", guard >= 0 && publish > guard)
         assertTrue(pane.contains("rememberActionObservation(actionGeneration, SessionPlanChange.RemoveTarget(card.chunk.id))"))
         assertTrue(pane.contains("if (!rememberActionObservation(actionGeneration)) { saving = false; return@launch }"))
     }
