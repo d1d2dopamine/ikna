@@ -32,8 +32,11 @@ removes unused introductions, and counts only the introductions kept.
 `LearningRepository` applies the active review-history cutoff before saving
 the plan. All of these steps still run in the existing plan transaction.
 
-Next block: separate the answer and undo updates to daily statistics and the
-associated plan-completion checks.
+Daily review statistics steps:
+
+- [x] Move the daily-stat increment for a recorded answer into `DailyReviewStats`.
+- [ ] Move the undo adjustment into the same class.
+- [ ] Move the plan-completion check and historical optional-review counts alongside the updates.
 
 The two files:
 

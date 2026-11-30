@@ -10,7 +10,6 @@ import dev.ikna.data.db.BrowseExposureEntity
 import dev.ikna.data.db.ChunkDao
 import dev.ikna.data.db.ChunkEntity
 import dev.ikna.data.db.DailyPlanEntity
-import dev.ikna.data.db.DailyStatEntity
 import dev.ikna.data.db.GovernorDao
 import dev.ikna.data.db.PlanDao
 import dev.ikna.data.db.ReviewDao
@@ -172,6 +171,11 @@ class LearningRepository(
     private val writeLock = Mutex()
     private val dailyPlanStore = DailyPlanStore(planDao)
     private val dailyPlanGovernor = DailyPlanGovernor(governorDao, statsDao)
+    private val dailyReviewStats = DailyReviewStats(
+        statsDao = statsDao,
+        boundary = { boundary },
+        planCompleted = { day, done, ts -> planCompleted(day, done, ts) }
+    )
 
     /**
      * The mornings whose verdict was about room rather than about the user.
@@ -1099,7 +1103,7 @@ class LearningRepository(
 
         components.recordAnswer(sessionCard.chunk.id, rating.value, now)
 
-        bumpDailyStat(now, rating, recordedDurationMs)
+        dailyReviewStats.bumpDailyStat(now, rating, recordedDurationMs)
 
         // Work past the day's obligation buys new material now rather than
         // tomorrow. See [earnNewIfDue].
@@ -1274,22 +1278,6 @@ class LearningRepository(
 
         unbumpDailyStat(last)
         return last.chunkId + ":" + last.level
-    }
-
-    private suspend fun bumpDailyStat(now: Long, rating: Rating, durationMs: Long) {
-        val day = dayKey(now)
-        val prev = statsDao.day(day) ?: DailyStatEntity(day, 0, 0, 0L, 1.0, false)
-        val done = prev.reviewsDone + 1
-        val correct = prev.correctCount + if (rating.value >= 3) 1 else 0
-        statsDao.upsert(
-            prev.copy(
-                reviewsDone = done,
-                correctCount = correct,
-                activeMs = Math.addExact(prev.activeMs, durationMs),
-                accuracy = correct.toDouble() / done,
-                planCompleted = planCompleted(day, done, now)
-            )
-        )
     }
 
     private suspend fun unbumpDailyStat(review: ReviewEntity) {
