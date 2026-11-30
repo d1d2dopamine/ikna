@@ -1136,10 +1136,10 @@ class LearningRepository(
     private suspend fun undoLastLocked(now: Long, expectedId: Long? = null): String? {
         val configuredBoundary = syncHistoryBoundary?.invoke()
         (db.historyBoundaryDao().current()?.afterLocalId ?: configuredBoundary)?.let { cutoff ->
-            val rows = reviewDao.all().filter { it.id > cutoff }
+            val rows = reviewDao.afterId(cutoff)
             val stable = dev.ikna.data.export.JournalIdentity.normalize(rows.map { dev.ikna.data.export.ReviewRecord.of(it) })
             val byId = rows.zip(stable).associate { it.first.id to it.second.eventId!! }
-            val last = reviewDao.allAnswers().filter { it.id > cutoff }
+            val last = reviewDao.answersAfterId(cutoff)
                 .maxWithOrNull(compareBy<ReviewEntity> { it.ts }.thenBy { byId[it.id] }) ?: return null
             if (expectedId != null && last.id != expectedId) return null
             reviewDao.insert(ReviewEntity(purpose = last.purpose, chunkId = last.chunkId, level = last.level, ts = now,
