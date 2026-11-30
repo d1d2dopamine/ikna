@@ -506,8 +506,7 @@ class LearningRepository(
             val plan = active?.let {
                 val hidden = suppressedNow()
                 val all = builder().materialize(it.ids).filterNot { card -> card.chunk.id in hidden }
-                val targets = deckId?.let { id -> chunkDao.packChunks(id).mapTo(HashSet()) { membership -> membership.chunkId } }
-                val scope = if (targets == null) all else all.filter { card -> card.chunk.id in targets }
+                val scope = sessionScope(all, deckId)
                 val pending = scope.filterNot { card -> card.card.key in answered }
                 val storedReason = runCatching { GovernorReason.valueOf(it.reason) }.getOrDefault(GovernorReason.OK)
                 SessionPlan(cards = pending, plannedTotal = it.plannedTotal, answeredToday = factual,
@@ -536,9 +535,8 @@ class LearningRepository(
         val answered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()
 
         // The whole plan is materialised here, not just its pending part, because
-        // a deck session has to know how much of its own share is already done —
-        // and the deck of a card is only reachable through its chunk. The plan is
-        // a few dozen keys at most, so this costs one query and no joins.
+        // a deck session counts its answered cards too. Membership in the
+        // selected deck is checked by chunk ID.
         // A plan decided this morning still names a card marked wrong this
         // evening. It is dropped while the session is being read rather than
         // by rewriting the day's row, so a correction can never collide with
@@ -546,8 +544,7 @@ class LearningRepository(
         val hiddenNow = suppressedNow()
         val all = builder().materialize(plan.ids)
             .filterNot { it.chunk.id in hiddenNow }
-        val deckTargets = deckId?.let { id -> chunkDao.packChunks(id).mapTo(HashSet()) { it.chunkId } }
-        val scope = if (deckTargets == null) all else all.filter { it.chunk.id in deckTargets }
+        val scope = sessionScope(all, deckId)
         val pending = scope.filterNot { it.card.key in answered }
 
         val storedReason = runCatching { GovernorReason.valueOf(plan.reason) }
@@ -590,6 +587,19 @@ class LearningRepository(
             forcedByDeveloper = forced,
             goalAnswersToday = goalAnswersToday(now)
         )
+    }
+
+    private suspend fun sessionScope(cards: List<SessionCard>, deckId: String?): List<SessionCard> {
+        if (deckId == null) return cards
+        val chunkIds = cards.map { it.chunk.id }.distinct()
+        val targets = when {
+            chunkIds.isEmpty() -> return emptyList()
+            chunkIds.size <= SESSION_MEMBERSHIP_QUERY_LIMIT ->
+                chunkDao.matchingPackChunkIds(deckId, chunkIds).toHashSet()
+            // Keep one SQLite snapshot for oversized plans and stay under the bind limit.
+            else -> chunkDao.packChunks(deckId).mapTo(HashSet()) { it.chunkId }
+        }
+        return cards.filter { it.chunk.id in targets }
     }
 
     /**
@@ -1336,6 +1346,7 @@ class LearningRepository(
 
     private companion object {
         const val STATE_EPSILON = 1e-9
+        const val SESSION_MEMBERSHIP_QUERY_LIMIT = 400
         /** How far back countCleanDays and daysSinceReturn look, in days. */
         const val CLEAN_DAY_SCAN = 30
         const val RETURN_SCAN_DAYS = 90
