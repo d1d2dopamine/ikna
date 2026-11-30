@@ -290,20 +290,7 @@ class LearningRepository(
 
             val (authorised, roomNew) = dailyPlanGovernor.authoriseAndRecord(day, now, signals, decision)
 
-            // New chunks are introduced at most up to today's remaining budget.
-            val introduced = if (roomNew > 0) introduce(roomNew, now, hidden = hidden) else emptyList()
-
-            val picked = builder().pickForDay(authorised, now, introduced, suppressedChunkIds = hidden)
-                .filterNot { it.chunkId in hidden }
-            val plannedKeys = picked.map { it.key }.toSet()
-
-            // Whatever still did not fit is deleted rather than left behind as a
-            // card nobody has ever seen, and only what reached the plan is counted.
-            val placed = introduced.count { it.key in plannedKeys }
-            for (card in introduced) {
-                if (card.key !in plannedKeys) cardDao.delete(card.chunkId, card.level)
-            }
-            countIntroduced(now, placed)
+            val picked = introductionService.pickForDailyPlan(authorised, roomNew, now, hidden)
 
             val cutoff = activeHistoryCutoff()
             val alreadyAnswered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()

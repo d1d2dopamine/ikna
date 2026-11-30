@@ -1,8 +1,8 @@
 # Two files that are too big, and the split that does not break them
 
-Status: the statistics digest and daily-plan persistence extractions are
-implemented on `refactoring`. The larger LearningRepository and SettingsScreen
-splits remain planned.
+Status: the statistics digest, daily-plan persistence, and new-plan assembly
+extractions are implemented on `refactoring`. The larger LearningRepository
+and SettingsScreen splits remain planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -16,15 +16,24 @@ source assertions. The same workflow verifies subsequent extractions.
 The daily-plan stage extracts loading, classic-key normalization, and creation
 of the stored plan into `DailyPlanStore`. Both lookups in `ensureDailyPlanLocked`
 use the same normalization. The repository still holds the write lock, checks
-for a stored plan again inside the transaction, and owns governor decisions and
-card selection. The upsert of a new plan still precedes pruning older plans.
+for a stored plan again inside the transaction, and coordinates plan assembly.
+The upsert of a new plan still precedes pruning older plans.
 
 Daily-plan assembly steps:
 
 - [x] Move governor decision logging out of plan orchestration while preserving
   the logged fields and the order of database operations.
 - [x] Group the existing budget calculations with governor decision logging.
-- [ ] Move candidate selection and introduction accounting out of the repository.
+- [x] Move candidate selection and introduction accounting out of the repository.
+
+`DailyPlanGovernor` reads the first ruling and today's introductions before
+recording the new decision. `ChunkIntroductionService` selects the cards,
+removes unused introductions, and counts only the introductions kept.
+`LearningRepository` applies the active review-history cutoff before saving
+the plan. All of these steps still run in the existing plan transaction.
+
+Next block: separate the answer and undo updates to daily statistics and the
+associated plan-completion checks.
 
 The two files:
 

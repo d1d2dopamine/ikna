@@ -14,6 +14,7 @@ import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorDecision
 import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.governor.GovernorSignalCollector
+import dev.ikna.domain.session.SessionBuilder
 import dev.ikna.domain.time.DayBoundary
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -70,6 +71,29 @@ internal class ChunkIntroductionService(
             .associate { it.day to it.planCompleted }
         val days = (0 until scanDays).map { d -> boundary.key(now - d * DAY_MS) }
         return CleanStreak.count(days, finished)
+    }
+
+    suspend fun pickForDailyPlan(
+        decision: GovernorDecision,
+        roomNew: Int,
+        now: Long,
+        hidden: Set<String>
+    ): List<CardEntity> {
+        // New chunks are introduced at most up to today's remaining budget.
+        val introduced = if (roomNew > 0) introduce(roomNew, now, hidden = hidden) else emptyList()
+
+        val picked = SessionBuilder(cardDao, chunkDao, config).pickForDay(decision, now, introduced, suppressedChunkIds = hidden)
+            .filterNot { it.chunkId in hidden }
+        val plannedKeys = picked.map { it.key }.toSet()
+
+        // Whatever still did not fit is deleted rather than left behind as a
+        // card nobody has ever seen, and only what reached the plan is counted.
+        val placed = introduced.count { it.key in plannedKeys }
+        for (card in introduced) {
+            if (card.key !in plannedKeys) cardDao.delete(card.chunkId, card.level)
+        }
+        countIntroduced(now, placed)
+        return picked
     }
 
     suspend fun introduce(
