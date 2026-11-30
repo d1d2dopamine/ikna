@@ -1,9 +1,9 @@
 # Two files that are too big, and the split that does not break them
 
-Status: the statistics digest, daily-plan persistence and assembly, and daily
-review statistics, post-answer progression, answer recording, and undo
-extractions are implemented on `refactoring`. The remaining LearningRepository and
-SettingsScreen splits are planned.
+Status: extractions on `refactoring` cover the statistics digest, daily-plan
+persistence and assembly, daily review statistics, post-answer progression,
+answer recording, and undo. Remaining LearningRepository and SettingsScreen
+splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -17,7 +17,7 @@ source assertions. The same workflow verifies subsequent extractions.
 The daily-plan stage extracts loading, classic-key normalization, and creation
 of the stored plan into `DailyPlanStore`. Both lookups in `ensureDailyPlanLocked`
 use the same normalization. The repository still holds the write lock, checks
-for a stored plan again inside the transaction, and coordinates plan assembly.
+for a stored plan again inside the transaction, and delegates plan assembly.
 The upsert of a new plan still precedes pruning older plans.
 
 Daily-plan assembly steps:
@@ -30,7 +30,7 @@ Daily-plan assembly steps:
 `DailyPlanGovernor` reads the first ruling and today's introductions before
 recording the new decision. `ChunkIntroductionService` selects the cards,
 removes unused introductions, and counts only the introductions kept.
-`LearningRepository` applies the active review-history cutoff before saving
+`DailyPlanService` applies the active review-history cutoff before saving
 the plan. All of these steps still run in the existing plan transaction.
 
 Daily review statistics steps:
@@ -62,8 +62,14 @@ statistics, and advances the plan in that order.
 cancellation at the existing commit boundary. `UndoService` preserves both the
 local snapshot path and the active-history journal replay path.
 
-Next block: move daily-plan orchestration into `DailyPlanService`, keeping the
-shared write lock and reading settings before starting the write transaction.
+- [x] Move daily-plan assembly into `DailyPlanService`.
+
+`LearningRepository` keeps the shared write lock, reads settings before the
+write transaction, and rechecks the stored plan inside it. `DailyPlanService`
+assembles the plan in that transaction after the measured target is refreshed.
+
+Next block: separate manual plan extensions from `LearningRepository` while
+preserving the shared write lock and existing allowance rules.
 
 The two files:
 

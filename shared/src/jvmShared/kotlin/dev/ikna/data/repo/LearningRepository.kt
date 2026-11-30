@@ -159,8 +159,6 @@ class LearningRepository(
      * the user can feel.
      */
     private val writeLock = Mutex()
-    private val dailyPlanStore = DailyPlanStore(planDao)
-    private val dailyPlanGovernor = DailyPlanGovernor(governorDao, statsDao)
     private val dailyReviewStats = DailyReviewStats(
         statsDao = statsDao,
         planDao = planDao,
@@ -176,7 +174,6 @@ class LearningRepository(
         )
 
     // Cheap objects, rebuilt per call so a settings change takes effect at once.
-    private fun governor() = RiarManage(config)
     private fun builder() = SessionBuilder(cardDao, chunkDao, config)
 
     private val introductionService by lazy {
@@ -192,6 +189,18 @@ class LearningRepository(
             suppressedNow = { suppressedNow() }
         )
     }
+
+    private val dailyPlanService = DailyPlanService(
+        cardDao = cardDao,
+        reviewDao = reviewDao,
+        store = DailyPlanStore(planDao),
+        governor = DailyPlanGovernor(governorDao, statsDao),
+        introductionService = { introductionService },
+        config = { config },
+        collectSignals = { now -> collectSignals(now, targetOverride = null, inPlanTransaction = true) },
+        activeHistoryCutoff = { activeHistoryCutoff() },
+        startOfDay = { startOfDay(it) }
+    )
 
     private val dailyPlanProgression by lazy {
         DailyPlanProgression(
@@ -288,7 +297,7 @@ class LearningRepository(
     private suspend fun ensureDailyPlanLocked(now: Long): DailyPlanEntity {
         val day = dayKey(now)
         // A stored plan is authoritative: today's questions are decided once.
-        dailyPlanStore.loadAndNormalize(day)?.let { return it }
+        dailyPlanService.loadAndNormalize(day)?.let { return it }
 
         // Read DataStore-backed preferences outside the SQLite write transaction.
         loadSettings?.invoke()?.let { stored ->
@@ -298,37 +307,13 @@ class LearningRepository(
         val hidden = suppressedNow()
 
         return db.inTransaction {
-            dailyPlanStore.loadAndNormalize(day)?.let { return@inTransaction it }
+            dailyPlanService.loadAndNormalize(day)?.let { return@inTransaction it }
 
             // The measured norm is refreshed once a day, right here, so today's
             // capacity reflects the last two weeks of real behaviour.
             if (autoLoad) dailyTargetOverride = autoTarget()
 
-            // Overdue cards leave the visible queue. They are not forgiven, only
-            // hidden: FSRS still recomputes their stability from real elapsed time.
-            cardDao.moveOverdueToAmnesty(now - config.amnestyAfterDays * DAY_MS)
-
-            val signals = collectSignals(now, targetOverride = null, inPlanTransaction = true)
-            val decision = withNightRule(governor().decide(signals), now)
-
-            val (authorised, roomNew) = dailyPlanGovernor.authoriseAndRecord(day, now, signals, decision)
-
-            val picked = introductionService.pickForDailyPlan(authorised, roomNew, now, hidden)
-
-            val cutoff = activeHistoryCutoff()
-            val alreadyAnswered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()
-            val ids = picked.map { it.key }.filterNot { it in alreadyAnswered }
-
-            dailyPlanStore.storePlan(
-                day = day,
-                ids = ids,
-                capacity = authorised.capacity,
-                // Retain today's authorisation across plan invalidation/rebuild.
-                allowedNew = authorised.allowedNew,
-                amnestyQuota = decision.amnestyQuota,
-                reason = decision.reason,
-                now = now
-            )
+            dailyPlanService.assemble(day, now, hidden)
         }
     }
 
