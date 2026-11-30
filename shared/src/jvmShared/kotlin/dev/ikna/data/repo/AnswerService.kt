@@ -108,11 +108,11 @@ internal class AnswerService(
 
         components.recordAnswer(sessionCard.chunk.id, rating.value, now)
 
-        dailyReviewStats.bumpDailyStat(now, rating, recordedDurationMs)
+        val progress = dailyReviewStats.bumpDailyStat(now, rating, recordedDurationMs)
 
         // Work past the day's obligation buys new material now rather than
         // tomorrow. See [DailyPlanProgression.earnNewIfDue].
-        if (purpose == null) dailyPlanProgression().earnNewIfDue(now)
+        if (purpose == null) dailyPlanProgression().earnNewIfDue(now, progress)
         return reviewId
     }
 }

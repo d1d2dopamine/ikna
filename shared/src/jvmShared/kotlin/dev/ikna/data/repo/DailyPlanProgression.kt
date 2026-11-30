@@ -39,15 +39,18 @@ internal class DailyPlanProgression(
      * done. Counted as extra rather than as plan, so finishing the day still
      * means what it meant when the day started.
      */
-    suspend fun earnNewIfDue(now: Long) {
+    suspend fun earnNewIfDue(now: Long, progress: DailyReviewStats.AnswerProgress) {
         if (boundary().isNight(now, config().nightCutoffHour)) return
 
         val day = boundary().key(now)
-        val plan = planDao.plan(day)?.classicOnly() ?: return
+        // Both steps share a writer transaction. Read again only if the
+        // study day changed between them (for example after a time-zone change).
+        val sameDay = progress.stats.day == day
+        val plan = (if (sameDay) progress.plan else planDao.plan(day)?.classicOnly()) ?: return
         val reason = runCatching { GovernorReason.valueOf(plan.reason) }.getOrNull() ?: return
         if (reason !in EARNABLE_REASONS) return
 
-        val stat = statsDao.day(day) ?: return
+        val stat = if (sameDay) progress.stats else statsDao.day(day) ?: return
         val obligation = (plan.plannedTotal - plan.extraRequested)
             .coerceAtLeast(config().dailyMinimumCards)
         // Only recalled ordinary answers (GOOD/EASY) earn extra new material;

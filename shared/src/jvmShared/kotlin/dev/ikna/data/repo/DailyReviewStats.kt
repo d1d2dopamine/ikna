@@ -1,5 +1,6 @@
 package dev.ikna.data.repo
 
+import dev.ikna.data.db.DailyPlanEntity
 import dev.ikna.data.db.DailyStatEntity
 import dev.ikna.data.db.PlanDao
 import dev.ikna.data.db.ReviewDao
@@ -19,20 +20,24 @@ internal class DailyReviewStats(
     private val activeHistoryCutoff: suspend () -> Long,
     private val dailyMinimum: () -> Int
 ) {
-    suspend fun bumpDailyStat(now: Long, rating: Rating, durationMs: Long) {
+    data class AnswerProgress(val stats: DailyStatEntity, val plan: DailyPlanEntity?)
+
+    suspend fun bumpDailyStat(now: Long, rating: Rating, durationMs: Long): AnswerProgress {
         val day = boundary().key(now)
         val prev = statsDao.day(day) ?: DailyStatEntity(day, 0, 0, 0L, 1.0, false)
         val done = prev.reviewsDone + 1
         val correct = prev.correctCount + if (rating.value >= 3) 1 else 0
-        statsDao.upsert(
-            prev.copy(
-                reviewsDone = done,
-                correctCount = correct,
-                activeMs = Math.addExact(prev.activeMs, durationMs),
-                accuracy = correct.toDouble() / done,
-                planCompleted = planCompleted(day, done, now)
-            )
+        val activeMs = Math.addExact(prev.activeMs, durationMs)
+        val plan = planDao.plan(day)?.classicOnly()
+        val updated = prev.copy(
+            reviewsDone = done,
+            correctCount = correct,
+            activeMs = activeMs,
+            accuracy = correct.toDouble() / done,
+            planCompleted = planCompleted(plan, done, now)
         )
+        statsDao.upsert(updated)
+        return AnswerProgress(updated, plan)
     }
 
     suspend fun unbumpDailyStat(review: ReviewEntity) {
@@ -68,9 +73,11 @@ internal class DailyReviewStats(
      * If there is no plan row for the day (an old day whose row has been cleaned
      * up, or a replay from the log) the old minimum is the fallback.
      */
-    suspend fun planCompleted(day: String, done: Int, ts: Long): Boolean {
-        val plan = planDao.plan(day)?.classicOnly()
-            ?: return admissionReviewsDone(done, ts) >= dailyMinimum()
+    suspend fun planCompleted(day: String, done: Int, ts: Long): Boolean =
+        planCompleted(planDao.plan(day)?.classicOnly(), done, ts)
+
+    private suspend fun planCompleted(plan: DailyPlanEntity?, done: Int, ts: Long): Boolean {
+        if (plan == null) return admissionReviewsDone(done, ts) >= dailyMinimum()
         val required = BrowsePolicy.requiredIds(plan.ids, plan.extraRequested)
         val cutoff = activeHistoryCutoff()
         val answered = reviewDao.answeredKeysSinceAfter(boundary().startOfDay(ts), cutoff).toSet()

@@ -7,6 +7,8 @@ import dev.ikna.data.db.DailyPlanEntity
 import dev.ikna.data.db.DailyStatEntity
 import dev.ikna.data.db.PackChunkEntity
 import dev.ikna.data.db.PackEntity
+import dev.ikna.data.db.PlanDao
+import dev.ikna.data.db.StatsDao
 import dev.ikna.data.db.openIknaDatabase
 import dev.ikna.data.repo.ComponentRepository
 import dev.ikna.data.repo.LearningRepository
@@ -38,9 +40,9 @@ class EngineCoreAuditIntegrationTest {
         var hidden = emptySet<String>()
         val config = GovernorConfig(earnedNewPerReviews = 4)
         val components = ComponentRepository(db.componentDao(), db.chunkDao(), db.reviewDao(), db)
-        fun repo() = LearningRepository(
-            db, db.cardDao(), db.chunkDao(), db.reviewDao(), db.statsDao(),
-            db.governorDao(), db.planDao(), db.browseDao(),
+        fun repo(statsDao: StatsDao = db.statsDao(), planDao: PlanDao = db.planDao()) = LearningRepository(
+            db, db.cardDao(), db.chunkDao(), db.reviewDao(), statsDao,
+            db.governorDao(), planDao, db.browseDao(),
             components, Scheduler(dayStartHour = config.dayStartHour), ChunkSelector(), config
         ).also { it.suppressedChunks = { hidden } }
         fun close() { db.close(); home.deleteRecursively() }
@@ -67,7 +69,24 @@ class EngineCoreAuditIntegrationTest {
             f.db.planDao().upsert(DailyPlanEntity(DAY, "req:0", 1, 40, 1, 0, "NO_HEADROOM", 0, NOW - 1000))
             f.db.statsDao().upsert(DailyStatEntity(DAY, 0, 1, 0L, 1.0, false, 0))
 
-            val repo = f.repo()
+            var planReads = 0
+            var statReads = 0
+            val plans = f.db.planDao()
+            val stats = f.db.statsDao()
+            val repo = f.repo(
+                statsDao = object : StatsDao by stats {
+                    override suspend fun day(day: String): DailyStatEntity? {
+                        statReads++
+                        return stats.day(day)
+                    }
+                },
+                planDao = object : PlanDao by plans {
+                    override suspend fun plan(day: String): DailyPlanEntity? {
+                        planReads++
+                        return plans.plan(day)
+                    }
+                }
+            )
             val card = SessionBuilder(f.db.cardDao(), f.db.chunkDao(), f.config).materialize(listOf("req:0")).single()
 
             // Failing 6 times in a row must NEVER reward the learner with a new card.
@@ -82,6 +101,20 @@ class EngineCoreAuditIntegrationTest {
                 repo.answer(card, Rating.GOOD, 1500L, NOW + 10_000L + i * 1000L)
             }
             assertNotNull("Recalled answers beyond obligation should earn a new card", f.db.cardDao().card("fresh-1", 0))
+            assertNull(f.db.cardDao().card("fresh-2", 0))
+            val progress = checkNotNull(stats.day(DAY))
+            assertEquals(11, progress.reviewsDone)
+            assertEquals(5, progress.correctCount)
+            assertEquals(2, progress.newIntroduced)
+            assertEquals(16_500L, progress.activeMs)
+            assertTrue(progress.planCompleted)
+            val plan = checkNotNull(plans.plan(DAY))
+            assertEquals(listOf("req:0", "fresh-1:0"), plan.ids)
+            assertEquals(2, plan.plannedTotal)
+            assertEquals(1, plan.extraRequested)
+            // One plan/stat read per answer and one additional stat read for the introduction.
+            assertEquals(11, planReads)
+            assertEquals(12, statReads)
         }
     }
 
