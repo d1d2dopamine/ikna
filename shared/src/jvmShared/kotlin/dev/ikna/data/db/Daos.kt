@@ -311,6 +311,16 @@ interface ChunkDao {
     suspend fun deckProgressCounts(matureStability: Double, studiedStability: Double): List<DeckProgressCounts>
 }
 
+data class ProfileCardRow(
+    val chunkId: String,
+    val stability: Double,
+    val dueAt: Long,
+    val lastReviewAt: Long?,
+    val reps: Int,
+    val inAmnesty: Boolean,
+    val isNew: Boolean
+)
+
 @Dao
 interface CardDao {
     @Upsert suspend fun upsert(card: CardEntity)
@@ -322,6 +332,12 @@ interface CardDao {
     /** Every stored question, including retired modes, for lossless maintenance. */
     @Query("SELECT * FROM cards ORDER BY chunkId ASC, level ASC")
     suspend fun all(): List<CardEntity>
+
+    @Query(
+        "SELECT chunkId, stability, dueAt, lastReviewAt, reps, inAmnesty, isNew " +
+            "FROM cards WHERE level = 0 ORDER BY chunkId ASC"
+    )
+    suspend fun classicCardsForProfile(): List<ProfileCardRow>
 
     /** True after the first batch has actually been scheduled. */
     @Query("SELECT EXISTS(SELECT 1 FROM cards WHERE level = 0)")

@@ -3,6 +3,7 @@ package dev.ikna.data.repo
 import androidx.room.deferredTransaction
 import androidx.room.useReaderConnection
 import dev.ikna.data.db.IknaDatabase
+import dev.ikna.data.db.ProfileCardRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -98,7 +99,8 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                         ((durationsSec[durationsSec.size / 2] + 500L) / 1000L).toInt().coerceAtLeast(1)
                     } else 0
 
-                    val allCards = db.cardDao().all().filter { it.level == 0 }
+                    // The DAO keeps chunk order for the stability sum and stable ranking ties.
+                    val classicCards = db.cardDao().classicCardsForProfile()
                     var mature = 0
                     var young = 0
                     var learning = 0
@@ -107,7 +109,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val forecast = IntArray(7)
                     val tomorrowStart = todayStudyDate.plusDays(1).atTime(dayStartHour, 0).atZone(zone).toInstant().toEpochMilli()
                     val dayMs = 86_400_000L
-                    for (c in allCards) {
+                    for (c in classicCards) {
                         if (!c.isNew && c.reps > 0) {
                             when {
                                 c.stability >= 21.0 -> mature++
@@ -186,10 +188,10 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     }
 
                     // Recently learned / practiced real phrases from the learner's own cards
-                    val practicedCards = allCards
+                    val practicedCards = classicCards
                         .filter { !it.isNew && it.reps > 0 }
                         .sortedWith(
-                            compareByDescending<dev.ikna.data.db.CardEntity> { it.stability >= 21.0 }
+                            compareByDescending<ProfileCardRow> { it.stability >= 21.0 }
                                 .thenByDescending { it.stability >= 3.0 }
                                 .thenByDescending { it.lastReviewAt ?: 0L }
                                 .thenByDescending { it.stability }
@@ -216,7 +218,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                         matureCards = mature,
                         youngCards = young,
                         learningCards = learning,
-                        totalCards = allCards.size,
+                        totalCards = classicCards.size,
                         avgStabilityDays = avgStability,
                         studyMinutes30d = studyMinutes30d,
                         medianSecPerCard30d = medianSecPerCard30d,

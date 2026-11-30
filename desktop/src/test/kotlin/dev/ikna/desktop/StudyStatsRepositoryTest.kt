@@ -1,6 +1,7 @@
 package dev.ikna.desktop
 
 import dev.ikna.data.db.CardEntity
+import dev.ikna.data.db.ChunkEntity
 import dev.ikna.data.db.PackChunkEntity
 import dev.ikna.data.db.PackEntity
 import dev.ikna.data.db.ReviewEntity
@@ -131,6 +132,42 @@ class StudyStatsRepositoryTest {
             assertEquals(1, insights.dailyActivity84d.first())
             assertEquals(1, insights.dailyActivity84d.last())
             assertEquals(1, stats.week.answers)
+        } finally { db.close(); home.deleteRecursively() }
+    }
+
+    @Test fun classicCardReadKeepsProfileForecastAndStableRanking() = runBlocking {
+        val home = Files.createTempDirectory("ikna-dev-stats-cards-").toFile()
+        val db = openIknaDatabase(home.resolve("disposable.db"))
+        try {
+            val dayMs = 86_400_000L
+            val tomorrow = Instant.parse("2026-10-13T04:00:00Z").toEpochMilli()
+            fun card(id: String, stability: Double, dueAt: Long) =
+                CardEntity(id, 0, stability, 5.0, dueAt, now, now - dayMs, reps = 2, isNew = false)
+
+            val cards = listOf(
+                card("b", 21.0, tomorrow + dayMs),
+                card("a", 21.0, tomorrow + dayMs),
+                card("mature-old", 22.0, tomorrow + 7 * dayMs).copy(lastReviewAt = now - dayMs),
+                card("young", 3.0, tomorrow),
+                card("learning", 2.0, now).copy(lastReviewAt = null),
+                card("amnesty", 0.0, tomorrow).copy(inAmnesty = true, reps = 0),
+                card("new", 90.0, tomorrow).copy(isNew = true, reps = 0),
+                card("retired", 110.0, tomorrow).copy(level = 1)
+            )
+            db.cardDao().upsertAll(cards)
+            db.chunkDao().insertChunksIgnore(cards.mapIndexed { index, card ->
+                ChunkEntity(card.chunkId, "pack", "en", card.chunkId, "context", "meaning", 0, 1, index)
+            })
+
+            val insights = StudyStatsRepository(db).load(now, ZoneId.of("UTC")).insights
+            assertEquals(7, insights.totalCards)
+            assertEquals(3, insights.matureCards)
+            assertEquals(1, insights.youngCards)
+            assertEquals(1, insights.learningCards)
+            assertEquals(69.0 / 5, insights.avgStabilityDays, 0.0)
+            assertEquals(listOf(1, 1, 2, 0, 0, 0, 0), insights.forecastNext7d)
+            assertEquals(listOf("a", "b", "mature-old", "young"), insights.recentLearned.map { it.text })
+            assertEquals(listOf(true, true, true, false), insights.recentLearned.map { it.isMature })
         } finally { db.close(); home.deleteRecursively() }
     }
 
