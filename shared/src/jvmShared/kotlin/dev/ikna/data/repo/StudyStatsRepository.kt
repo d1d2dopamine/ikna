@@ -47,18 +47,19 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                 connection.deferredTransaction {
                     val heatmapDays = 84
                     val heatmapStart = studyWindowStart(now, heatmapDays, zone, dayStartHour)
+                    val weekStart = studyWindowStart(now, 7, zone, dayStartHour)
                     val monthStart = studyWindowStart(now, 30, zone, dayStartHour)
                     val reviewDao = db.reviewDao()
                     val rows84 = reviewDao.studyAnswersBetween(maxOf(0L, heatmapStart), now)
                     val rows = rows84.filter { it.ts >= monthStart }
-                    val evidence = listOf(7, 30).associateWith { days ->
-                        studyEvidence(rows, studyWindowStart(now, days, zone, dayStartHour), now)
-                    }
+                    val evidence = mapOf(
+                        7 to studyEvidence(rows, weekStart, now),
+                        30 to studyEvidence(rows, monthStart, now)
+                    )
                     val ids = evidence.values.flatMap { it.recovered + it.attention }.map { it.id }.distinct()
                     // Keep SQLite's bind-variable limit independent of retained history size.
                     val chunks = ids.chunked(400).flatMap { db.chunkDao().chunks(it) }.associateBy { it.id }
-                    suspend fun period(days: Int): StudyPeriod {
-                        val from = studyWindowStart(now, days, zone, dayStartHour)
+                    fun period(days: Int, from: Long, firstRecordedTargets: Int): StudyPeriod {
                         val facts = evidence.getValue(days)
                         fun targets(items: List<TargetEvidence>) = items.map { item ->
                             val chunk = chunks[item.id]
@@ -66,7 +67,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                                 chunk?.lang.orEmpty(), item.misses, item.laterRecalls)
                         }
                         return StudyPeriod(days, from, now, facts.targets,
-                            reviewDao.firstRecordedTargetCount(from, now), facts.answers,
+                            firstRecordedTargets, facts.answers,
                             facts.repeats, facts.recalled, facts.unclassified,
                             targets(facts.recovered), targets(facts.attention))
                     }
@@ -234,7 +235,11 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                         recentLearned = recentLearned
                     )
 
-                    StudyStats(period(7), period(30), zone.id, dayStartHour, db.cardDao().nextDueAt(now), insights)
+                    val firstRecorded = reviewDao.firstRecordedTargetCounts(weekStart, monthStart, now)
+                    StudyStats(
+                        period(7, weekStart, firstRecorded.week), period(30, monthStart, firstRecorded.month),
+                        zone.id, dayStartHour, db.cardDao().nextDueAt(now), insights
+                    )
                 }
             }
             caller.ensureActive()

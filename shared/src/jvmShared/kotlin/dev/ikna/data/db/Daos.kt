@@ -18,6 +18,10 @@ private const val NOT_RETRACTED =
 private const val VALID_STUDY_ANSWER =
     NOT_RETRACTED + " AND rating BETWEEN 1 AND 4 AND undoOf IS NULL"
 
+private const val FIRST_RECORDED_TARGET_TIMES =
+    "SELECT chunkId, MIN(ts) AS firstTs FROM reviews WHERE " +
+        NOT_RETRACTED + " AND rating BETWEEN 1 AND 4 AND ts <= :until GROUP BY chunkId"
+
 data class DeckProgressCounts(val packId: String, val total: Int, val known: Int, val studied: Int)
 
 @Dao
@@ -482,6 +486,8 @@ data class StudyHistorySummary(
     val firstMatureAtMs: Long?
 )
 
+data class FirstRecordedTargetCounts(val week: Int, val month: Int)
+
 @Dao
 interface ReviewDao {
     @Query("SELECT * FROM reviews WHERE id = :id")
@@ -596,10 +602,15 @@ interface ReviewDao {
     suspend fun studyAnswerTimeAtOffset(until: Long, offset: Int): Long?
 
     /** First retained answer, not an inferred date of learning or first exposure. */
-    @Query("SELECT COUNT(*) FROM (SELECT chunkId, MIN(ts) AS firstTs FROM reviews WHERE " +
-        NOT_RETRACTED + " AND rating BETWEEN 1 AND 4 AND ts <= :until GROUP BY chunkId) " +
-        "WHERE firstTs >= :from")
+    @Query("SELECT COUNT(*) FROM (" + FIRST_RECORDED_TARGET_TIMES + ") WHERE firstTs >= :from")
     suspend fun firstRecordedTargetCount(from: Long, until: Long): Int
+
+    @Query(
+        "SELECT COUNT(CASE WHEN firstTs >= :weekFrom THEN 1 END) AS week, " +
+            "COUNT(CASE WHEN firstTs >= :monthFrom THEN 1 END) AS month " +
+            "FROM (" + FIRST_RECORDED_TARGET_TIMES + ")"
+    )
+    suspend fun firstRecordedTargetCounts(weekFrom: Long, monthFrom: Long, until: Long): FirstRecordedTargetCounts
 
     /**
      * The questions already answered today. This is what makes the session

@@ -52,6 +52,33 @@ class StudyStatsRepositoryTest {
         } finally { db.close(); home.deleteRecursively() }
     }
 
+    @Test fun firstRecordedTargetsShareOneGroupingAcrossBothWindows() = runBlocking {
+        val home = Files.createTempDirectory("ikna-dev-stats-first-targets-").toFile()
+        val db = openIknaDatabase(home.resolve("disposable.db"))
+        try {
+            val dao = db.reviewDao()
+            val weekStart = Instant.parse("2026-10-06T04:00:00Z").toEpochMilli()
+            val monthStart = Instant.parse("2026-09-13T04:00:00Z").toEpochMilli()
+            val retracted = dao.insert(row("old-answer-undone", 45))
+            dao.insertAll(listOf(
+                row("old-answer-undone", 0, rating = 0, undoOf = retracted),
+                row("old-answer-undone", 1),
+                row("week-boundary", 0).copy(ts = weekStart),
+                row("month-boundary", 0).copy(ts = monthStart),
+                row("older", 0).copy(ts = monthStart - 1),
+                row("older", 1),
+                row("future", -1)
+            ))
+
+            val stats = StudyStatsRepository(db).load(now, ZoneId.of("UTC"))
+            assertEquals(2, stats.week.firstRecordedTargets)
+            assertEquals(3, stats.month.firstRecordedTargets)
+            for (period in listOf(stats.week, stats.month)) {
+                assertEquals(dao.firstRecordedTargetCount(period.from, now), period.firstRecordedTargets)
+            }
+        } finally { db.close(); home.deleteRecursively() }
+    }
+
     @Test fun actualDaoExcludesRetractedMissFromPatternsAndKeepsMissingContent() = runBlocking {
         val home = Files.createTempDirectory("ikna-dev-stats-pattern-").toFile()
         val db = openIknaDatabase(home.resolve("disposable.db"))
