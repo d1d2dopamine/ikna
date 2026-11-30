@@ -48,8 +48,8 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val heatmapDays = 84
                     val heatmapStart = studyWindowStart(now, heatmapDays, zone, dayStartHour)
                     val monthStart = studyWindowStart(now, 30, zone, dayStartHour)
-                    val rowsAll = db.reviewDao().studyAnswersBetween(0L, now)
-                    val rows84 = rowsAll.filter { it.ts >= heatmapStart }
+                    val reviewDao = db.reviewDao()
+                    val rows84 = reviewDao.studyAnswersBetween(maxOf(0L, heatmapStart), now)
                     val rows = rows84.filter { it.ts >= monthStart }
                     val evidence = listOf(7, 30).associateWith { days ->
                         studyEvidence(rows, studyWindowStart(now, days, zone, dayStartHour), now)
@@ -66,7 +66,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                                 chunk?.lang.orEmpty(), item.misses, item.laterRecalls)
                         }
                         return StudyPeriod(days, from, now, facts.targets,
-                            db.reviewDao().firstRecordedTargetCount(from, now), facts.answers,
+                            reviewDao.firstRecordedTargetCount(from, now), facts.answers,
                             facts.repeats, facts.recalled, facts.unclassified,
                             targets(facts.recovered), targets(facts.attention))
                     }
@@ -166,13 +166,9 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                                 .thenBy { it.lang }
                         )
 
-                    val validAll = rowsAll
-                        .filter { it.undoOf == null && it.rating in 1..4 }
-                        .sortedBy { it.ts }
-                    val memberSinceMs = validAll.firstOrNull()?.ts
-                    val firstMatureAtMs = validAll.firstOrNull { it.stabilityAfter >= 21.0 }?.ts
-                    val hundredthAnswerAtMs = validAll.getOrNull(99)?.ts
-                    val fiveHundredthAnswerAtMs = validAll.getOrNull(499)?.ts
+                    val history = reviewDao.studyHistorySummary(now, matureStability = 21.0)
+                    val hundredthAnswerAtMs = reviewDao.studyAnswerTimeAtOffset(now, 99)
+                    val fiveHundredthAnswerAtMs = reviewDao.studyAnswerTimeAtOffset(now, 499)
 
                     // Study rhythm buckets over last 84 days: Morning (5-11), Afternoon (12-17), Evening (18-22), Night (23-4)
                     val rhythm = IntArray(4)
@@ -228,9 +224,9 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                         dailyActivity84d = dailyCounts.toList(),
                         forecastNext7d = forecast.toList(),
                         topDecks = deckProgress,
-                        memberSinceMs = memberSinceMs,
-                        totalAnswersAllTime = validAll.size,
-                        firstMatureAtMs = firstMatureAtMs,
+                        memberSinceMs = history.memberSinceMs,
+                        totalAnswersAllTime = history.totalAnswers,
+                        firstMatureAtMs = history.firstMatureAtMs,
                         hundredthAnswerAtMs = hundredthAnswerAtMs,
                         fiveHundredthAnswerAtMs = fiveHundredthAnswerAtMs,
                         rhythmBuckets = rhythm.toList(),

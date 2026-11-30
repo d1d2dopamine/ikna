@@ -68,6 +68,45 @@ class StudyStatsRepositoryTest {
         } finally { db.close(); home.deleteRecursively() }
     }
 
+    @Test fun profileMilestonesIncludeOldHistoryButChartsUseTheirWindow() = runBlocking {
+        val home = Files.createTempDirectory("ikna-dev-stats-history-").toFile()
+        val db = openIknaDatabase(home.resolve("disposable.db"))
+        try {
+            val dao = db.reviewDao()
+            val oldStart = now - 120 * 86_400_000L
+            val windowStart = now - 83 * 86_400_000L - 8 * 3_600_000L
+            val old = dao.insertAll(List(500) { index ->
+                row("old", 120).copy(
+                    ts = oldStart + index,
+                    stabilityAfter = if (index == 9 || index == 120) 21.0 else 2.0
+                )
+            })
+            dao.insertAll(listOf(
+                row("pre-epoch", 0).copy(ts = -1L, stabilityAfter = 50.0),
+                row("epoch", 0).copy(ts = 0L),
+                row("undo", 0, rating = 0, undoOf = old[9]),
+                row("positive-retraction", 0, undoOf = 1_000_000L).copy(stabilityAfter = 50.0),
+                row("invalid-rating", 0, rating = 5),
+                row("outside-window", 0).copy(ts = windowStart - 1),
+                row("window-start", 0).copy(ts = windowStart),
+                row("today", 0),
+                row("future", -1)
+            ))
+
+            val stats = StudyStatsRepository(db).load(now, ZoneId.of("UTC"))
+            val insights = stats.insights
+            assertEquals(503, insights.totalAnswersAllTime)
+            assertEquals(0L, insights.memberSinceMs)
+            assertEquals(oldStart + 120, insights.firstMatureAtMs)
+            assertEquals(oldStart + 99, insights.hundredthAnswerAtMs)
+            assertEquals(oldStart + 499, insights.fiveHundredthAnswerAtMs)
+            assertEquals(2, insights.activeDays84d)
+            assertEquals(1, insights.dailyActivity84d.first())
+            assertEquals(1, insights.dailyActivity84d.last())
+            assertEquals(1, stats.week.answers)
+        } finally { db.close(); home.deleteRecursively() }
+    }
+
     @Test fun deckProgressCountsClassicCardsInEveryMembership() = runBlocking {
         val home = Files.createTempDirectory("ikna-dev-stats-decks-").toFile()
         val db = openIknaDatabase(home.resolve("disposable.db"))

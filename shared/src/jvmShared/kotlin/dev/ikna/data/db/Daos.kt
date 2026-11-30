@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.Flow
 private const val NOT_RETRACTED =
     "rating > 0 AND id NOT IN (SELECT undoOf FROM reviews WHERE undoOf IS NOT NULL)"
 
+private const val VALID_STUDY_ANSWER =
+    NOT_RETRACTED + " AND rating BETWEEN 1 AND 4 AND undoOf IS NULL"
+
 data class DeckProgressCounts(val packId: String, val total: Int, val known: Int, val studied: Int)
 
 @Dao
@@ -473,6 +476,12 @@ interface CardDao {
     fun cardCountFlow(): Flow<Int>
 }
 
+data class StudyHistorySummary(
+    val totalAnswers: Int,
+    val memberSinceMs: Long?,
+    val firstMatureAtMs: Long?
+)
+
 @Dao
 interface ReviewDao {
     @Query("SELECT * FROM reviews WHERE id = :id")
@@ -572,6 +581,19 @@ interface ReviewDao {
     @Query("SELECT * FROM reviews WHERE ts BETWEEN :from AND :until AND " + NOT_RETRACTED +
         " AND rating BETWEEN 1 AND 4 ORDER BY ts ASC, COALESCE(eventId, printf('%020d', id)) ASC")
     suspend fun studyAnswersBetween(from: Long, until: Long): List<ReviewEntity>
+
+    @Query(
+        "SELECT COUNT(*) AS totalAnswers, MIN(ts) AS memberSinceMs, " +
+            "MIN(CASE WHEN stabilityAfter >= :matureStability THEN ts END) AS firstMatureAtMs " +
+            "FROM reviews WHERE ts BETWEEN 0 AND :until AND " + VALID_STUDY_ANSWER
+    )
+    suspend fun studyHistorySummary(until: Long, matureStability: Double): StudyHistorySummary
+
+    @Query(
+        "SELECT ts FROM reviews WHERE ts BETWEEN 0 AND :until AND " + VALID_STUDY_ANSWER +
+            " ORDER BY ts ASC LIMIT 1 OFFSET :offset"
+    )
+    suspend fun studyAnswerTimeAtOffset(until: Long, offset: Int): Long?
 
     /** First retained answer, not an inferred date of learning or first exposure. */
     @Query("SELECT COUNT(*) FROM (SELECT chunkId, MIN(ts) AS firstTs FROM reviews WHERE " +
