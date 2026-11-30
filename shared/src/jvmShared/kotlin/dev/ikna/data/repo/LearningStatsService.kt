@@ -13,7 +13,7 @@ import java.time.ZoneId
 
 /**
  * Read-only study telemetry helpers extracted from [LearningRepository]
- * (activity maps, due forecasts, median pace, hourly accuracy slices, and leeches).
+ * (activity maps, due forecasts, median pace, and the statistics digest).
  */
 internal class LearningStatsService(
     private val cardDao: CardDao,
@@ -48,6 +48,33 @@ internal class LearningStatsService(
         return sorted[sorted.size / 2]
     }
 
+    suspend fun statsDigest(reviews: List<ReviewEntity>): StatsDigest {
+        val recalled = reviews.count { it.rating >= Rating.HARD.value }
+        val retention =
+            if (reviews.size >= RETENTION_MIN_SAMPLE) recalled.toDouble() / reviews.size else null
+
+        val hours = hourlySlices(reviews)
+        val confidentHours = hours.filter { it.answers >= HOUR_MIN_SAMPLE }
+        val bestHour = if (confidentHours.size >= HOUR_MIN_BUCKETS) {
+            confidentHours
+                .maxWithOrNull(compareBy<HourSlice> { it.accuracy }.thenBy { it.answers })
+                ?.hour
+        } else null
+
+        val leeches = leeches(LEECH_MIN_LAPSES, LEECH_LIMIT)
+
+        return StatsDigest(
+            targetsWithHistory = reviewDao.distinctTargetCount(),
+            totalAnswers = reviewDao.total(),
+            answers30 = reviews.size,
+            retention = retention,
+            retentionSample = reviews.size,
+            hours = hours,
+            bestHour = bestHour,
+            leeches = leeches
+        )
+    }
+
     fun hourlySlices(reviews: List<ReviewEntity>, zone: ZoneId = ZoneId.systemDefault()): List<HourSlice> {
         val buckets = HashMap<Int, IntArray>()
         reviews.forEach { review ->
@@ -76,5 +103,23 @@ internal class LearningStatsService(
                 )
             }
             .distinctBy { it.text }
+    }
+
+    private companion object {
+        /**
+         * Sizes for the statistics screen.
+         *
+         * The two sample floors are the difference between a measurement and a
+         * rumour: twenty reviews before a retention figure is shown at all, and
+         * twelve answers in each of three different hours before the screen may
+         * claim that one hour works better. Four forgettings is where a phrase
+         * stops being hard and starts
+         * being broken.
+         */
+        const val RETENTION_MIN_SAMPLE = 20
+        const val HOUR_MIN_SAMPLE = 12
+        const val HOUR_MIN_BUCKETS = 3
+        const val LEECH_MIN_LAPSES = 4
+        const val LEECH_LIMIT = 8
     }
 }

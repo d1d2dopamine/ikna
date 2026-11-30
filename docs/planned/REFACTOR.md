@@ -1,7 +1,16 @@
 # Two files that are too big, and the split that does not break them
 
-Status: planned, not started. Written down because the risky part of a split is
-not the typing, it is deciding what may not move.
+Status: one read-only extraction is implemented on `refactoring`. The larger
+LearningRepository and SettingsScreen splits remain planned.
+
+The first extraction moves the statistics digest calculation and its thresholds
+into the existing `LearningStatsService`. `LearningRepository.statsDigest`
+still selects the same 30-day review window using the active history cutoff
+before handing off the calculation. Query order and the returned fields are
+preserved. The preparatory
+[build and test run](https://github.com/d1d2dopamine/ikna/actions/runs/46422660012)
+established a passing CI baseline after repairing desktop test fixtures and
+source assertions. The same workflow is the verification gate for this move.
 
 The two files:
 

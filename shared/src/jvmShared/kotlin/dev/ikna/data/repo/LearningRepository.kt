@@ -1545,30 +1545,7 @@ class LearningRepository(
         val cutoff = activeHistoryCutoff()
         val answers = reviewDao.sinceAfter(now - STATS_WINDOW_DAYS * DAY_MS, cutoff)
         val reviews = answers.filter { it.prevIsNew == false }
-        val recalled = reviews.count { it.rating >= Rating.HARD.value }
-        val retention =
-            if (reviews.size >= RETENTION_MIN_SAMPLE) recalled.toDouble() / reviews.size else null
-
-        val hours = statsService.hourlySlices(reviews)
-        val confidentHours = hours.filter { it.answers >= HOUR_MIN_SAMPLE }
-        val bestHour = if (confidentHours.size >= HOUR_MIN_BUCKETS) {
-            confidentHours
-                .maxWithOrNull(compareBy<HourSlice> { it.accuracy }.thenBy { it.answers })
-                ?.hour
-        } else null
-
-        val leeches = statsService.leeches(LEECH_MIN_LAPSES, LEECH_LIMIT)
-
-        return StatsDigest(
-            targetsWithHistory = reviewDao.distinctTargetCount(),
-            totalAnswers = reviewDao.total(),
-            answers30 = reviews.size,
-            retention = retention,
-            retentionSample = reviews.size,
-            hours = hours,
-            bestHour = bestHour,
-            leeches = leeches
-        )
+        return statsService.statsDigest(reviews)
     }
 
     private companion object {
@@ -1589,22 +1566,7 @@ class LearningRepository(
         const val MIN_SANE_ANSWER_MS = 400L
         const val MAX_SANE_ANSWER_MS = 120_000L
 
-        /**
-         * Sizes for the statistics screen.
-         *
-         * The two sample floors are the difference between a measurement and a
-         * rumour: twenty reviews before a retention figure is shown at all, and
-         * twelve answers in each of three different hours before the screen may
-         * claim that one hour works better. Four forgettings is where a phrase
-         * stops being hard and starts
-         * being broken.
-         */
         const val STATS_WINDOW_DAYS = 30L
-        const val RETENTION_MIN_SAMPLE = 20
-        const val HOUR_MIN_SAMPLE = 12
-        const val HOUR_MIN_BUCKETS = 3
-        const val LEECH_MIN_LAPSES = 4
-        const val LEECH_LIMIT = 8
     }
 }
 
