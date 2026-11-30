@@ -173,6 +173,7 @@ class LearningRepository(
      * the user can feel.
      */
     private val writeLock = Mutex()
+    private val dailyPlanStore = DailyPlanStore(planDao)
 
     /**
      * The mornings whose verdict was about room rather than about the user.
@@ -265,14 +266,8 @@ class LearningRepository(
 
     private suspend fun ensureDailyPlanLocked(now: Long): DailyPlanEntity {
         val day = dayKey(now)
-        val existing = planDao.plan(day)
-
         // A stored plan is authoritative: today's questions are decided once.
-        if (existing != null) {
-            val active = existing.classicOnly()
-            if (active != existing) planDao.upsert(active)
-            return active
-        }
+        dailyPlanStore.loadAndNormalize(day)?.let { return it }
 
         // Read DataStore-backed preferences outside the SQLite write transaction.
         loadSettings?.invoke()?.let { stored ->
@@ -282,12 +277,7 @@ class LearningRepository(
         val hidden = suppressedNow()
 
         return db.inTransaction {
-            val rechecked = planDao.plan(day)
-            if (rechecked != null) {
-                val active = rechecked.classicOnly()
-                if (active != rechecked) planDao.upsert(active)
-                return@inTransaction active
-            }
+            dailyPlanStore.loadAndNormalize(day)?.let { return@inTransaction it }
 
             // The measured norm is refreshed once a day, right here, so today's
             // capacity reflects the last two weeks of real behaviour.
@@ -357,7 +347,7 @@ class LearningRepository(
             val alreadyAnswered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()
             val ids = picked.map { it.key }.filterNot { it in alreadyAnswered }
 
-            storePlan(
+            dailyPlanStore.storePlan(
                 day = day,
                 ids = ids,
                 capacity = authorised.capacity,
@@ -373,31 +363,6 @@ class LearningRepository(
     /** Kept for the nightly worker, which only needs the side effects. */
     suspend fun runDailyPlan(now: Long = System.currentTimeMillis()): DailyPlanEntity =
         ensureDailyPlan(now)
-
-    private suspend fun storePlan(
-        day: String,
-        ids: List<String>,
-        capacity: Int,
-        allowedNew: Int,
-        amnestyQuota: Int,
-        reason: GovernorReason,
-        now: Long
-    ): DailyPlanEntity {
-        val plan = DailyPlanEntity(
-            day = day,
-            plannedIds = ids.joinToString(","),
-            plannedTotal = ids.size,
-            capacity = capacity,
-            allowedNew = allowedNew,
-            amnestyQuota = amnestyQuota,
-            reason = reason.name,
-            extraRequested = 0,
-            createdAt = now
-        )
-        planDao.upsert(plan)
-        planDao.clearOtherThan(day)
-        return plan
-    }
 
     // An absence used to be repaid here, by adding the unused part of every
     // missed day to every due date in the table. That is gone, and deliberately:

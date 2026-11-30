@@ -1,7 +1,8 @@
 # Two files that are too big, and the split that does not break them
 
-Status: one read-only extraction is implemented on `refactoring`. The larger
-LearningRepository and SettingsScreen splits remain planned.
+Status: the statistics digest and daily-plan persistence extractions are
+implemented on `refactoring`. The larger LearningRepository and SettingsScreen
+splits remain planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -10,7 +11,17 @@ before handing off the calculation. Query order and the returned fields are
 preserved. The preparatory
 [build and test run](https://github.com/d1d2dopamine/ikna/actions/runs/46422660012)
 established a passing CI baseline after repairing desktop test fixtures and
-source assertions. The same workflow is the verification gate for this move.
+source assertions. The same workflow verifies subsequent extractions.
+
+The daily-plan stage extracts loading, classic-key normalization, and creation
+of the stored plan into `DailyPlanStore`. Both lookups in `ensureDailyPlanLocked`
+use the same normalization. The repository still holds the write lock, checks
+for a stored plan again inside the transaction, and owns governor decisions and
+card selection. The upsert of a new plan still precedes pruning older plans.
+
+Next within the daily-plan stage: separate governor decision logging from plan
+orchestration while preserving the logged fields and the order of database
+operations.
 
 The two files:
 
