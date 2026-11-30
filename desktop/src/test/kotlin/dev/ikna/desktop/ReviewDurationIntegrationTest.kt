@@ -150,7 +150,7 @@ class ReviewDurationIntegrationTest {
             val hard = source.card("hard").card
             val sched = Scheduler(dayStartHour = source.config.dayStartHour).apply(hard, Rating.GOOD, NOW + 4)
             assertEquals(1, source.restore().mergeJournal(listOf(ReviewRecord(
-                chunkId = "hard", ts = NOW + 4, rating = Rating.GOOD.code, eventId = "historical-opt",
+                chunkId = "hard", ts = NOW + 4, rating = Rating.GOOD.value, eventId = "historical-opt",
                 durationMs = 0L, elapsedDays = sched.elapsedDays,
                 stabilityBefore = hard.stability, stabilityAfter = sched.card.stability,
                 difficultyBefore = hard.difficulty, difficultyAfter = sched.card.difficulty,

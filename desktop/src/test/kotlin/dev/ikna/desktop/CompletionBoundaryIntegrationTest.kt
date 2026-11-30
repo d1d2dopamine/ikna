@@ -159,7 +159,7 @@ class CompletionBoundaryIntegrationTest {
             val repo = f.repo()
             repo.answer(repo.buildSession(now = NOW).cards.single(), Rating.GOOD, 100, NOW)
             f.db.reviewDao().insert(ReviewRecord(
-                chunkId = "hard", ts = NOW + 2, rating = Rating.GOOD.code,
+                chunkId = "hard", ts = NOW + 2, rating = Rating.GOOD.value,
                 durationMs = 100, eventId = "historical-optional-hard",
                 purpose = ReviewPurpose.OPTIONAL_HARD
             ).toEntity())
