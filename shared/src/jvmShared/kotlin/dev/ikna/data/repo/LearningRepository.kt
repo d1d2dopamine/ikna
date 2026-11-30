@@ -180,16 +180,6 @@ class LearningRepository(
         dailyMinimum = { dailyMinimum() }
     )
 
-    /**
-     * The mornings whose verdict was about room rather than about the user.
-     * Only these can be reopened by work done later in the day.
-     */
-    private val EARNABLE_REASONS = setOf(
-        GovernorReason.OK,
-        GovernorReason.NO_HEADROOM,
-        GovernorReason.FIRST_RUN
-    )
-
     private val config: GovernorConfig
         get() = baseConfig.copy(
             targetDailyReviews = dailyTargetOverride ?: baseConfig.targetDailyReviews
@@ -210,6 +200,17 @@ class LearningRepository(
             boundary = boundary,
             configProvider = { config },
             suppressedNow = { suppressedNow() }
+        )
+    }
+
+    private val dailyPlanProgression by lazy {
+        DailyPlanProgression(
+            planDao = planDao,
+            statsDao = statsDao,
+            dailyReviewStats = dailyReviewStats,
+            introductionService = introductionService,
+            boundary = { boundary },
+            config = { config }
         )
     }
 
@@ -456,16 +457,7 @@ class LearningRepository(
 
     private suspend fun countCleanDays(now: Long): Int = introductionService.countCleanDays(now, CLEAN_DAY_SCAN)
 
-    private suspend fun introduce(
-        count: Int,
-        now: Long,
-        packId: String? = null,
-        hidden: Set<String>? = null
-    ): List<CardEntity> = introductionService.introduce(count, now, packId, hidden)
-
     private suspend fun uncountIntroduced(ts: Long) = introductionService.uncountIntroduced(ts)
-
-    private suspend fun countIntroduced(now: Long, added: Int) = introductionService.countIntroduced(now, added)
 
     // ---- session ----------------------------------------------------------
 
@@ -1109,64 +1101,9 @@ class LearningRepository(
         dailyReviewStats.bumpDailyStat(now, rating, recordedDurationMs)
 
         // Work past the day's obligation buys new material now rather than
-        // tomorrow. See [earnNewIfDue].
-        if (purpose == null) earnNewIfDue(now)
+        // tomorrow. See [DailyPlanProgression.earnNewIfDue].
+        if (purpose == null) dailyPlanProgression.earnNewIfDue(now)
         return reviewId
-    }
-
-    /**
-     * Opens one more new chunk once the day's obligation has been paid for.
-     *
-     * The governor rules once, before the day's first answer, and on a day
-     * whose queue already fills the capacity it correctly rules that there is
-     * no room -- and then the user answers everything, faster than predicted,
-     * and the app has nothing unfamiliar left to show them. That is the exact
-     * shape of the treadmill this app was written against: the reward for
-     * finishing was that finishing changed nothing.
-     *
-     * So the budget is re-read as the session goes: every
-     * [GovernorConfig.earnedNewPerReviews] reviews past the obligation open one
-     * chunk, up to the day's hard ceiling. The price is what the chunk will
-     * cost over the coming week, so nothing is borrowed from tomorrow, and the
-     * ceiling is what keeps a good evening from emptying the deck.
-     *
-     * Gates are not overridden. If the morning's reason was a state of the user
-     * rather than a shortage of room -- a pile, a quiet week, poor accuracy, a
-     * return, an overheated day -- nothing is earned, however much work is
-     * done. Counted as extra rather than as plan, so finishing the day still
-     * means what it meant when the day started.
-     */
-    private suspend fun earnNewIfDue(now: Long) {
-        if (boundary.isNight(now, config.nightCutoffHour)) return
-
-        val day = dayKey(now)
-        val plan = planDao.plan(day)?.classicOnly() ?: return
-        val reason = runCatching { GovernorReason.valueOf(plan.reason) }.getOrNull() ?: return
-        if (reason !in EARNABLE_REASONS) return
-
-        val stat = statsDao.day(day) ?: return
-        val obligation = (plan.plannedTotal - plan.extraRequested)
-            .coerceAtLeast(config.dailyMinimumCards)
-        // Only recalled ordinary answers (GOOD/EASY) earn extra new material;
-        // repeated AGAIN lapses must never reward the learner with new cards.
-        val beyond = dailyReviewStats.admissionCorrectReviewsDone(stat.correctCount, now) - obligation
-        if (beyond <= 0) return
-
-        val gov = governor()
-        val ceiling = gov.dailyNewCeiling(plan.capacity)
-        val target = (plan.allowedNew + gov.earnedNew(beyond)).coerceAtMost(ceiling)
-        if (stat.newIntroduced >= target) return
-
-        val fresh = introduce(1, now)
-        if (fresh.isEmpty()) return
-        countIntroduced(now, fresh.size)
-        planDao.upsert(
-            plan.copy(
-                plannedIds = (plan.ids + fresh.map { it.key }).joinToString(","),
-                plannedTotal = plan.plannedTotal + fresh.size,
-                extraRequested = plan.extraRequested + fresh.size
-            )
-        )
     }
 
     /**
