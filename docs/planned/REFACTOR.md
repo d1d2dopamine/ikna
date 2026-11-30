@@ -1,9 +1,9 @@
 # Two files that are too big, and the split that does not break them
 
 Status: the statistics digest, daily-plan persistence and assembly, and daily
-review statistics and post-answer progression extractions are implemented on
-`refactoring`. The larger LearningRepository and SettingsScreen splits remain
-planned.
+review statistics, post-answer progression, and answer recording extractions
+are implemented on `refactoring`. The remaining LearningRepository and
+SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -41,8 +41,7 @@ Daily review statistics steps:
 
 `DailyReviewStats` now owns the derived daily counts and completion checks.
 Answer and undo still use the original transaction boundaries, rating,
-duration, and historical-outcome formulas. The repository still records the
-review, orders the writes, and coordinates progression.
+duration, and historical-outcome formulas. Answer recording still controls the order of the derived writes.
 
 - [x] Separate post-answer introduction and plan progression in `earnNewIfDue`.
 
@@ -50,8 +49,15 @@ review, orders the writes, and coordinates progression.
 inside the existing answer transaction. It retains the admission rules and
 adds earned cards to the extra portion of the plan.
 
-Next block: move answer recording into `AnswerService` while the repository
-continues to own the shared write lock and transaction.
+- [x] Move answer recording into `AnswerService`.
+
+`LearningRepository.answer` still checks history writability and caller
+cancellation, owns the shared write lock, and wraps the service call in the same
+Room transaction. `AnswerService` records the card and review, updates derived
+statistics, and advances the plan in that order.
+
+Next block: separate undo recording and replay coordination from
+`LearningRepository` with the same write lock and transaction boundaries.
 
 The two files:
 

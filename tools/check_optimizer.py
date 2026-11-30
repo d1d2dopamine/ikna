@@ -45,7 +45,7 @@ class OptimizerChecks(unittest.TestCase):
   db.execute("UPDATE reviews SET ts=100 WHERE id=102")
   self.assertEqual([100,101,102],[r[0] for r in db.execute(sql,dict(beforeTs=100,limit=20000))]);db.close()
  def test_answer_snapshot_precedes_writes(self):
-  text=(S/'data/repo/LearningRepository.kt').read_text();text=text[text.index('val answerScheduler = scheduler.snapshot()'):]
+  text=(S/'data/repo/AnswerService.kt').read_text();text=text[text.index('val answerScheduler = scheduler.snapshot()'):]
   self.assertLess(text.index('FsrsSnapshotCodec.encode'),text.index('cardDao.upsert'))
   self.assertIn('fsrsParameters = parameterSnapshot',text);self.assertIn('answerScheduler.apply(before, rating, now)',text)
  def test_restore_validates_and_replays_each_model(self):

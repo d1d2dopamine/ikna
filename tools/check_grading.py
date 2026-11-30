@@ -165,20 +165,20 @@ class GradingChecks(unittest.TestCase):
     def test_nullable_defaults_and_export_mappings_are_complete(self):
         entity = (SHARED / "data/db/Entities.kt").read_text()
         record = (SHARED / "data/export/ReviewRecord.kt").read_text()
-        repository = (SHARED / "data/repo/LearningRepository.kt").read_text()
+        answer = (SHARED / "data/repo/AnswerService.kt").read_text()
         for name, (kind, _) in COLUMNS.items():
             for source in (entity, record):
                 self.assertIn(f"val {name}: {kind}? = null", source)
             self.assertIn(f"{name} = {name}", record)
             self.assertIn(f"{name} = r.{name}", record)
             source = "decision" if name == "timingDiscardReason" else "signals"
-            self.assertIn(f"{name} = {source}.{name}", repository)
+            self.assertIn(f"{name} = {source}.{name}", answer)
 
     def test_signal_math_never_enters_scheduler(self):
         for path in (SHARED / "domain/fsrs").glob("*.kt"):
             self.assertNotIn("ReviewSignals", path.read_text())
             self.assertNotIn("ReviewSignalTracker", path.read_text())
-        self.assertIn("answerScheduler.apply(before, rating, now)", (SHARED / "data/repo/LearningRepository.kt").read_text())
+        self.assertIn("answerScheduler.apply(before, rating, now)", (SHARED / "data/repo/AnswerService.kt").read_text())
 
     def test_observations_are_frozen_before_throw_animation(self):
         source = (SHARED / "ui/session/CardStack.kt").read_text()

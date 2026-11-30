@@ -128,13 +128,13 @@ class FullGradingChecks(unittest.TestCase):
         db.close()
 
     def assert_normalized_input_accounting(self, source):
-        answer = source.split("private suspend fun answerLocked(", 1)[1].split("bumpDailyStat(", 1)
+        answer = source.split("suspend fun recordAnswer(", 1)[1].split("bumpDailyStat(", 1)
         self.assertIn("val recordedDurationMs = ReviewDuration.normalize(durationMs)", answer[0])
         self.assertIn("durationMs = recordedDurationMs", answer[0])
         self.assertTrue(answer[1].startswith("now, rating, recordedDurationMs)"))
 
     def test_input_accounting_guard_rejects_raw_duration_and_derived_rating(self):
-        source = (SHARED / "data/repo/LearningRepository.kt").read_text()
+        source = (SHARED / "data/repo/AnswerService.kt").read_text()
         self.assert_normalized_input_accounting(source)
         for old, new in (
             ("ReviewDuration.normalize(durationMs)", "durationMs"),
@@ -149,12 +149,13 @@ class FullGradingChecks(unittest.TestCase):
 
     def test_live_restore_and_undo_use_input_outcome_not_derived_hard_as_failure(self):
         live = (SHARED / "data/repo/LearningRepository.kt").read_text()
+        answer = (SHARED / "data/repo/AnswerService.kt").read_text()
         daily_stats = (SHARED / "data/repo/DailyReviewStats.kt").read_text()
         self.assertIn("recent.count { it.outcomeRating >= 3 }", live)
         self.assertIn("dailyReviewStats.unbumpDailyStat(last)", live)
         self.assertIn("if (review.outcomeRating >= 3)", daily_stats)
-        self.assertIn("components.recordAnswer(sessionCard.chunk.id, rating.value, now)", live)
-        self.assert_normalized_input_accounting(live)
+        self.assertIn("components.recordAnswer(sessionCard.chunk.id, rating.value, now)", answer)
+        self.assert_normalized_input_accounting(answer)
         for name in ("JournalReplayEngine", "ComponentRepository"):
             self.assertIn("if (r.outcomeRating >= 3)", (SHARED / f"data/repo/{name}.kt").read_text())
         restore = (SHARED / "data/repo/RestoreRepository.kt").read_text()
