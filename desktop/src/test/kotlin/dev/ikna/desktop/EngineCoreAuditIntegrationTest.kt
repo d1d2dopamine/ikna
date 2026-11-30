@@ -1,5 +1,6 @@
 package dev.ikna.desktop
 
+import dev.ikna.data.db.CardDao
 import dev.ikna.data.db.CardEntity
 import dev.ikna.data.db.ChunkEntity
 import dev.ikna.data.db.ChunkTokenEntity
@@ -40,8 +41,12 @@ class EngineCoreAuditIntegrationTest {
         var hidden = emptySet<String>()
         val config = GovernorConfig(earnedNewPerReviews = 4)
         val components = ComponentRepository(db.componentDao(), db.chunkDao(), db.reviewDao(), db)
-        fun repo(statsDao: StatsDao = db.statsDao(), planDao: PlanDao = db.planDao()) = LearningRepository(
-            db, db.cardDao(), db.chunkDao(), db.reviewDao(), statsDao,
+        fun repo(
+            statsDao: StatsDao = db.statsDao(),
+            planDao: PlanDao = db.planDao(),
+            cardDao: CardDao = db.cardDao()
+        ) = LearningRepository(
+            db, cardDao, db.chunkDao(), db.reviewDao(), statsDao,
             db.governorDao(), planDao, db.browseDao(),
             components, Scheduler(dayStartHour = config.dayStartHour), ChunkSelector(), config
         ).also { it.suppressedChunks = { hidden } }
@@ -149,6 +154,38 @@ class EngineCoreAuditIntegrationTest {
             val freshPlan = repo.ensureDailyPlan(NOW)
             assertEquals(GovernorReason.FIRST_RUN.name, freshPlan.reason)
             assertTrue("Fresh post-reset plan should introduce cards cleanly", freshPlan.plannedTotal > 0)
+        }
+    }
+
+    @Test
+    fun `plan forecast counts adjacent windows in one Room read`() = runBlocking {
+        fixture { f ->
+            val cards = f.db.cardDao()
+            val offsets = listOf(0L, 1L, DAY_MS, DAY_MS + 1, 3 * DAY_MS, 3 * DAY_MS + 1)
+            val scheduled = offsets.mapIndexed { index, offset ->
+                CardEntity("due-$index", 0, 3.0, 5.0, NOW + offset, NOW - DAY_MS, NOW - DAY_MS,
+                    reps = 2, isNew = false)
+            }
+            cards.upsertAll(scheduled + listOf(
+                scheduled[1].copy(chunkId = "amnesty", inAmnesty = true),
+                scheduled[1].copy(chunkId = "retired", level = 1)
+            ))
+            val windows = mutableListOf<Pair<Long, Long>>()
+            val repo = f.repo(cardDao = object : CardDao by cards {
+                override suspend fun dueBetween(from: Long, to: Long): Int {
+                    windows.add(Pair(from, to))
+                    return cards.dueBetween(from, to)
+                }
+            })
+
+            val separate = repo.collectSignals(NOW).forecastAvg3d
+            assertEquals(4.0 / 3, separate, 0.0)
+            assertEquals(3, windows.size)
+            windows.clear()
+
+            repo.ensureDailyPlan(NOW)
+            assertEquals(separate, f.db.governorDao().recent(1).single().forecastAvg3d, 0.0)
+            assertEquals(listOf(NOW to (NOW + 3 * DAY_MS)), windows)
         }
     }
 

@@ -308,7 +308,7 @@ class LearningRepository(
             // hidden: FSRS still recomputes their stability from real elapsed time.
             cardDao.moveOverdueToAmnesty(now - config.amnestyAfterDays * DAY_MS)
 
-            val signals = collectSignals(now)
+            val signals = collectSignals(now, targetOverride = null, inPlanTransaction = true)
             val decision = withNightRule(governor().decide(signals), now)
 
             val (authorised, roomNew) = dailyPlanGovernor.authoriseAndRecord(day, now, signals, decision)
@@ -420,15 +420,27 @@ class LearningRepository(
     suspend fun activityMap(days: Int = 30, now: Long = System.currentTimeMillis()): List<Boolean> =
         statsService.activityMap(days, now)
 
-    suspend fun collectSignals(now: Long, targetOverride: Int? = null): GovernorSignals {
+    suspend fun collectSignals(now: Long, targetOverride: Int? = null): GovernorSignals =
+        collectSignals(now, targetOverride, inPlanTransaction = false)
+
+    private suspend fun collectSignals(
+        now: Long, targetOverride: Int?, inPlanTransaction: Boolean
+    ): GovernorSignals {
         val dueToday = cardDao.dueCount(now)
         val backlog = cardDao.amnestyCount()
 
-        var forecastTotal = 0
-        for (d in 1..config.forecastHorizonDays) {
-            forecastTotal += cardDao.dueBetween(now + (d - 1) * DAY_MS, now + d * DAY_MS)
+        val horizonDays = config.forecastHorizonDays
+        val forecastEnd = now + horizonDays * DAY_MS
+        // Inside the plan transaction, adjacent (from, to] windows share one
+        // snapshot. Keep the per-day reads for other callers and wrapped bounds.
+        val forecastTotal = if (inPlanTransaction && horizonDays > 0 && forecastEnd > now) {
+            cardDao.dueBetween(now, forecastEnd)
+        } else {
+            (1..horizonDays).sumOf { day ->
+                cardDao.dueBetween(now + (day - 1) * DAY_MS, now + day * DAY_MS)
+            }
         }
-        val forecastAvg = forecastTotal.toDouble() / max(1, config.forecastHorizonDays)
+        val forecastAvg = forecastTotal.toDouble() / max(1, horizonDays)
 
         val cutoff = activeHistoryCutoff()
         val recent = reviewDao.recentAfter(cutoff, config.recentWindowSize)
