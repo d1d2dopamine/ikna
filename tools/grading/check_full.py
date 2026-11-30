@@ -152,7 +152,12 @@ class FullGradingChecks(unittest.TestCase):
         answer = (SHARED / "data/repo/AnswerService.kt").read_text()
         undo = (SHARED / "data/repo/UndoService.kt").read_text()
         daily_stats = (SHARED / "data/repo/DailyReviewStats.kt").read_text()
-        self.assertIn("recent.count { it.outcomeRating >= 3 }", live)
+        daos = (SHARED / "data/db/Daos.kt").read_text()
+        recent = daos.split("suspend fun recentAfter(", 1)[1].split("suspend fun recentOutcomeCounts(", 1)[0]
+        self.assertIn("recentOutcomeCounts(cutoff, config.recentWindowSize, DERIVED_GRADING_VERSION)", live)
+        self.assertIn("WHEN gradingVersion = :derivedVersion THEN COALESCE(inputRating, rating) ELSE rating END", recent)
+        self.assertIn("COUNT(CASE WHEN outcome >= 3 THEN 1 END)", recent)
+        self.assertIn("RECENT_ACTIVE_REVIEW_WINDOW", recent)
         self.assertIn("dailyReviewStats.unbumpDailyStat(last)", undo)
         self.assertIn("if (review.outcomeRating >= 3)", daily_stats)
         self.assertIn("components.recordAnswer(sessionCard.chunk.id, rating.value, now)", answer)

@@ -9,10 +9,12 @@ import dev.ikna.data.db.DailyStatEntity
 import dev.ikna.data.db.PackChunkEntity
 import dev.ikna.data.db.PackEntity
 import dev.ikna.data.db.PlanDao
+import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.data.db.openIknaDatabase
 import dev.ikna.data.repo.ComponentRepository
 import dev.ikna.data.repo.LearningRepository
+import dev.ikna.data.repo.outcomeRating
 import dev.ikna.domain.fsrs.DAY_MS
 import dev.ikna.domain.fsrs.Rating
 import dev.ikna.domain.fsrs.Scheduler
@@ -20,6 +22,7 @@ import dev.ikna.domain.governor.ChunkSelector
 import dev.ikna.domain.governor.ComponentKey
 import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorReason
+import dev.ikna.domain.grading.DERIVED_GRADING_VERSION
 import dev.ikna.domain.session.SessionBuilder
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -154,6 +157,40 @@ class EngineCoreAuditIntegrationTest {
             val freshPlan = repo.ensureDailyPlan(NOW)
             assertEquals(GovernorReason.FIRST_RUN.name, freshPlan.reason)
             assertTrue("Fresh post-reset plan should introduce cards cleanly", freshPlan.plannedTotal > 0)
+        }
+    }
+
+    @Test
+    fun `governor accuracy counts the same retained review window in SQLite`() = runBlocking {
+        fixture { f ->
+            val dao = f.db.reviewDao()
+            fun review(event: String, offset: Long, rating: Int, input: Int? = null, version: Int? = null) =
+                ReviewEntity(chunkId = "target", level = 0, ts = NOW + offset, rating = rating,
+                    elapsedDays = 0.0, stabilityBefore = 3.0, stabilityAfter = 3.0,
+                    difficultyBefore = 5.0, difficultyAfter = 5.0, durationMs = 0, wasAmnesty = false,
+                    inputRating = input, gradingVersion = version, eventId = event)
+            val archived = dao.insert(review("archived", 1, 4))
+            dao.insertAll(listOf(
+                review("legacy", -4, 2, input = 4),
+                review("derived", -3, 2, input = 3, version = DERIVED_GRADING_VERSION),
+                review("missing-input", -6, 3, version = DERIVED_GRADING_VERSION),
+                review("a", -2, 2, input = 3, version = DERIVED_GRADING_VERSION + 1),
+                review("z", -2, 3)
+            ))
+            val retracted = dao.insert(review("retracted", 1, 4))
+            dao.insert(review("undo", 2, 0).copy(undoOf = retracted))
+
+            for (cutoff in listOf(0L, archived, retracted + 1)) {
+                for (limit in listOf(0, 1, 3, 200, -1)) {
+                    val baseline = dao.recentAfter(cutoff, limit)
+                    val counts = dao.recentOutcomeCounts(cutoff, limit, DERIVED_GRADING_VERSION)
+                    assertEquals(baseline.size, counts.sampleSize)
+                    assertEquals(baseline.count { it.outcomeRating >= 3 }, counts.recalled)
+                }
+            }
+
+            val repo = f.repo().apply { syncHistoryBoundary = { archived } }
+            assertEquals(3.0 / 5, repo.collectSignals(NOW).accuracyRecent, 0.0)
         }
     }
 

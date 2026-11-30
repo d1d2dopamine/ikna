@@ -17,6 +17,7 @@ import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.domain.fsrs.ComponentPrior
 import dev.ikna.domain.fsrs.DAY_MS
+import dev.ikna.domain.grading.DERIVED_GRADING_VERSION
 import dev.ikna.domain.fsrs.Rating
 import dev.ikna.domain.fsrs.Scheduler
 import dev.ikna.domain.governor.ChunkSelector
@@ -428,9 +429,8 @@ class LearningRepository(
         val forecastAvg = forecastTotal.toDouble() / max(1, horizonDays)
 
         val cutoff = activeHistoryCutoff()
-        val recent = reviewDao.recentAfter(cutoff, config.recentWindowSize)
-        val accuracy = if (recent.isEmpty()) 1.0
-        else recent.count { it.outcomeRating >= 3 }.toDouble() / recent.size
+        val recent = reviewDao.recentOutcomeCounts(cutoff, config.recentWindowSize, DERIVED_GRADING_VERSION)
+        val accuracy = if (recent.sampleSize == 0) 1.0 else recent.recalled.toDouble() / recent.sampleSize
 
         val lastTs = reviewDao.lastReviewTsAfter(cutoff)
         val daysSince = if (lastTs == null) 0

@@ -22,6 +22,10 @@ private const val FIRST_RECORDED_TARGET_TIMES =
     "SELECT chunkId, MIN(ts) AS firstTs FROM reviews WHERE " +
         NOT_RETRACTED + " AND rating BETWEEN 1 AND 4 AND ts <= :until GROUP BY chunkId"
 
+private const val RECENT_ACTIVE_REVIEW_WINDOW =
+    " FROM reviews WHERE id > :afterLocalId AND " + NOT_RETRACTED +
+        " ORDER BY ts DESC, COALESCE(eventId, printf('%020d', id)) DESC LIMIT :limit"
+
 data class DeckProgressCounts(val packId: String, val total: Int, val known: Int, val studied: Int)
 
 @Dao
@@ -488,6 +492,8 @@ data class StudyHistorySummary(
 
 data class FirstRecordedTargetCounts(val week: Int, val month: Int)
 
+data class RecentReviewOutcomeCounts(val sampleSize: Int, val recalled: Int)
+
 @Dao
 interface ReviewDao {
     @Query("SELECT * FROM reviews WHERE id = :id")
@@ -541,8 +547,15 @@ interface ReviewDao {
     @Query("SELECT * FROM reviews WHERE " + NOT_RETRACTED + " ORDER BY ts DESC, COALESCE(eventId, printf('%020d', id)) DESC LIMIT :limit")
     suspend fun recent(limit: Int): List<ReviewEntity>
 
-    @Query("SELECT * FROM reviews WHERE id > :afterLocalId AND " + NOT_RETRACTED + " ORDER BY ts DESC, COALESCE(eventId, printf('%020d', id)) DESC LIMIT :limit")
+    @Query("SELECT *" + RECENT_ACTIVE_REVIEW_WINDOW)
     suspend fun recentAfter(afterLocalId: Long, limit: Int): List<ReviewEntity>
+
+    @Query(
+        "SELECT COUNT(*) AS sampleSize, COUNT(CASE WHEN outcome >= 3 THEN 1 END) AS recalled " +
+            "FROM (SELECT CASE WHEN gradingVersion = :derivedVersion THEN COALESCE(inputRating, rating) ELSE rating END AS outcome" +
+            RECENT_ACTIVE_REVIEW_WINDOW + ")"
+    )
+    suspend fun recentOutcomeCounts(afterLocalId: Long, limit: Int, derivedVersion: Int): RecentReviewOutcomeCounts
 
     @Query("SELECT * FROM reviews WHERE " + NOT_RETRACTED + " ORDER BY ts ASC, COALESCE(eventId, printf('%020d', id)) ASC")
     suspend fun allAnswers(): List<ReviewEntity>
