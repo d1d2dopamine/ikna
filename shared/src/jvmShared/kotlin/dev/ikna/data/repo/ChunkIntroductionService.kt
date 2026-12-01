@@ -6,23 +6,15 @@ import dev.ikna.data.db.ChunkDao
 import dev.ikna.data.db.DailyStatEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.domain.fsrs.ComponentPrior
-import dev.ikna.domain.fsrs.DAY_MS
 import dev.ikna.domain.fsrs.Scheduler
 import dev.ikna.domain.governor.ChunkSelector
-import dev.ikna.domain.governor.CleanStreak
 import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorDecision
 import dev.ikna.domain.governor.GovernorReason
-import dev.ikna.domain.governor.GovernorSignalCollector
 import dev.ikna.domain.session.SessionBuilder
 import dev.ikna.domain.time.DayBoundary
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
-/**
- * Handles new-chunk introduction, daily introduction accounting, and governor
- * historical window helpers (overheat, return gap, clean streak, night guard).
- */
+/** Introduces new chunks, accounts for introductions, and applies the plan's night guard. */
 internal class ChunkIntroductionService(
     private val cardDao: CardDao,
     private val chunkDao: ChunkDao,
@@ -36,41 +28,12 @@ internal class ChunkIntroductionService(
 ) {
     private val config: GovernorConfig get() = configProvider()
 
-    suspend fun overheating(now: Long): Boolean =
-        GovernorSignalCollector.isOverheated(
-            recentActiveDays = statsDao.lastDays(config.activityWindowDays * 2),
-            todayKey = boundary.key(now),
-            overheatRatio = config.overheatRatio,
-            overheatAccuracyDrop = config.overheatAccuracyDrop
-        )
-
-    suspend fun daysSinceReturn(now: Long, scanDays: Int): Int? =
-        GovernorSignalCollector.daysSinceReturn(
-            recentDaysNewestFirst = statsDao.lastDays(scanDays),
-            todayKey = boundary.key(now),
-            returnModeGapDays = config.returnModeGapDays
-        )
-
-    suspend fun daysSinceStart(now: Long): Int {
-        val first = statsDao.firstDay() ?: return 0
-        return runCatching {
-            ChronoUnit.DAYS.between(LocalDate.parse(first), LocalDate.parse(boundary.key(now))).toInt()
-        }.getOrDefault(0)
-    }
-
     fun withNightRule(decision: GovernorDecision, now: Long): GovernorDecision {
         if (decision.allowedNew <= 0 || decision.reason == GovernorReason.FIRST_RUN) {
             return decision
         }
         if (!boundary.isNight(now, config.nightCutoffHour)) return decision
         return decision.copy(allowedNew = 0, reason = GovernorReason.LATE_NIGHT)
-    }
-
-    suspend fun countCleanDays(now: Long, scanDays: Int): Int {
-        val finished = statsDao.lastDays(scanDays)
-            .associate { it.day to it.planCompleted }
-        val days = (0 until scanDays).map { d -> boundary.key(now - d * DAY_MS) }
-        return CleanStreak.count(days, finished)
     }
 
     suspend fun pickForDailyPlan(

@@ -118,9 +118,15 @@ plan transaction, and delegates standalone signal reads without adding a lock.
 The reader keeps the active-history cutoff, target override, per-day standalone
 forecast, and the combined forecast for a valid window in the plan transaction.
 
-Next block: move the governor's historical day-window reads (clean days, return
-gap, first study day, and overheating) out of `ChunkIntroductionService` while
-preserving their day boundary and read order.
+- [x] Move the governor's historical day-window reads into `GovernorSignalReader`.
+
+Clean days, the return gap, the first study day, and overheating share the same
+lazily captured day boundary with introduction accounting. The reader keeps
+the order and limits of the existing statistics queries.
+
+Next block: move the night guard from `ChunkIntroductionService` to
+`DailyPlanGovernor`. Keep plan assembly and developer diagnostics on the same
+rule, including the first-run exception and the existing day boundary.
 
 The two files:
 

@@ -4,11 +4,14 @@ import dev.ikna.data.db.CardDao
 import dev.ikna.data.db.ReviewDao
 import dev.ikna.data.db.StatsDao
 import dev.ikna.domain.fsrs.DAY_MS
+import dev.ikna.domain.governor.CleanStreak
 import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorSignalCollector
 import dev.ikna.domain.governor.GovernorSignals
 import dev.ikna.domain.grading.DERIVED_GRADING_VERSION
 import dev.ikna.domain.time.DayBoundary
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.math.max
 
 /** Reads the governor's inputs in the caller's existing transaction, if any. */
@@ -20,7 +23,7 @@ internal class GovernorSignalReader(
     private val boundary: () -> DayBoundary,
     private val activeHistoryCutoff: suspend () -> Long,
     private val currentDailyTarget: suspend () -> Int,
-    private val introductionService: () -> ChunkIntroductionService
+    private val planDayBoundary: () -> DayBoundary
 ) {
     private val config: GovernorConfig get() = configProvider()
 
@@ -54,7 +57,8 @@ internal class GovernorSignalReader(
         else ((startOfDay(now) - startOfDay(lastTs)) / DAY_MS).toInt()
 
         val today = statsDao.day(dayKey(now))
-        val cleanDays = introductionService().countCleanDays(now, CLEAN_DAY_SCAN)
+        val historyBoundary = planDayBoundary()
+        val cleanDays = countCleanDays(now, historyBoundary)
         val valveWindowStart = dayKey(now - config.safetyValveDays * DAY_MS)
 
         return GovernorSignals(
@@ -64,14 +68,14 @@ internal class GovernorSignalReader(
             accuracyRecent = accuracy,
             activityRatio = activityRatio(now, targetOverride),
             daysSinceLastSession = daysSince,
-            daysSinceStart = introductionService().daysSinceStart(now),
+            daysSinceStart = daysSinceStart(now, historyBoundary),
             reviewsDoneToday = today?.reviewsDone ?: 0,
             cleanDays = cleanDays,
             newIntroducedLastWeek = statsDao.newIntroducedSince(valveWindowStart) ?: 0,
             totalReviews = reviewDao.totalAfter(cutoff),
             hasScheduledCards = scheduled?.hasScheduledCards ?: cardDao.hasAny(),
-            daysSinceReturn = introductionService().daysSinceReturn(now, RETURN_SCAN_DAYS),
-            overheated = introductionService().overheating(now)
+            daysSinceReturn = daysSinceReturn(now, historyBoundary),
+            overheated = overheating(now, historyBoundary)
         )
     }
 
@@ -97,6 +101,35 @@ internal class GovernorSignalReader(
             activeDaysPerWeek = config.activeDaysPerWeek,
             expectedForCredit = expectedForCredit(targetOverride)
         )
+    }
+
+    private suspend fun countCleanDays(now: Long, boundary: DayBoundary): Int {
+        val finished = statsDao.lastDays(CLEAN_DAY_SCAN)
+            .associate { it.day to it.planCompleted }
+        val days = (0 until CLEAN_DAY_SCAN).map { d -> boundary.key(now - d * DAY_MS) }
+        return CleanStreak.count(days, finished)
+    }
+
+    private suspend fun overheating(now: Long, boundary: DayBoundary): Boolean =
+        GovernorSignalCollector.isOverheated(
+            recentActiveDays = statsDao.lastDays(config.activityWindowDays * 2),
+            todayKey = boundary.key(now),
+            overheatRatio = config.overheatRatio,
+            overheatAccuracyDrop = config.overheatAccuracyDrop
+        )
+
+    private suspend fun daysSinceReturn(now: Long, boundary: DayBoundary): Int? =
+        GovernorSignalCollector.daysSinceReturn(
+            recentDaysNewestFirst = statsDao.lastDays(RETURN_SCAN_DAYS),
+            todayKey = boundary.key(now),
+            returnModeGapDays = config.returnModeGapDays
+        )
+
+    private suspend fun daysSinceStart(now: Long, boundary: DayBoundary): Int {
+        val first = statsDao.firstDay() ?: return 0
+        return runCatching {
+            ChronoUnit.DAYS.between(LocalDate.parse(first), LocalDate.parse(boundary.key(now))).toInt()
+        }.getOrDefault(0)
     }
 
     private fun dayKey(ts: Long): String = boundary().key(ts)

@@ -161,6 +161,9 @@ class LearningRepository(
     // Cheap objects, rebuilt per call so a settings change takes effect at once.
     private fun builder() = SessionBuilder(cardDao, chunkDao, config)
 
+    // The first historical read or introduction captures the zone for both paths.
+    private val planDayBoundary by lazy { boundary }
+
     private val introductionService by lazy {
         ChunkIntroductionService(
             cardDao = cardDao,
@@ -169,7 +172,7 @@ class LearningRepository(
             components = components,
             scheduler = scheduler,
             selector = selector,
-            boundary = boundary,
+            boundary = planDayBoundary,
             configProvider = { config },
             suppressedNow = { suppressedNow() }
         )
@@ -183,7 +186,7 @@ class LearningRepository(
         boundary = { boundary },
         activeHistoryCutoff = ::activeHistoryCutoff,
         currentDailyTarget = ::currentDailyTarget,
-        introductionService = { introductionService }
+        planDayBoundary = { planDayBoundary }
     )
 
     private val dailyPlanService = DailyPlanService(

@@ -39,8 +39,10 @@ import dev.ikna.domain.session.ReviewSignals
 import dev.ikna.domain.session.SessionCard
 import dev.ikna.domain.session.SessionBuilder
 import java.nio.file.Files
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -366,6 +368,80 @@ class EngineCoreAuditIntegrationTest {
                 assertEquals(expected, windows)
                 assertEquals(standalone.forecastAvg3d, f.db.governorDao().recent(1).single().forecastAvg3d, 0.0)
             }
+        }
+    }
+
+    @Test
+    fun `historical governor windows share the first study boundary and keep their read order`() = runBlocking {
+        val originalZone = TimeZone.getDefault()
+        val utc = TimeZone.getTimeZone("UTC")
+        val twoHoursAhead = TimeZone.getTimeZone("GMT+02:00")
+        try {
+            TimeZone.setDefault(twoHoursAhead)
+            fixture { f ->
+                val now = Instant.parse("2026-10-12T03:30:00Z").toEpochMilli()
+                val chunks = f.db.chunkDao()
+                chunks.upsertPack(PackEntity("pack", 1, "en", 1, now))
+                chunks.insertChunksIgnore(listOf(ChunkEntity("fresh", "pack", "en", "fresh",
+                    "fresh example", "meaning", 0, 5, 0)))
+                chunks.insertTokensIgnore(listOf(ChunkTokenEntity("fresh", 0, "fresh", "fresh",
+                    "NOUN", true, true, 1.0)))
+                chunks.upsertPackChunks(listOf(PackChunkEntity("pack", "fresh", 0)))
+
+                val stats = f.db.statsDao()
+                stats.upsertAll(listOf(
+                    DailyStatEntity("2026-10-11", 10, 0, 0L, 1.0, true),
+                    DailyStatEntity("2026-10-10", 30, 0, 0L, 0.6, true),
+                    DailyStatEntity("2026-10-09", 10, 0, 0L, 1.0, true),
+                    DailyStatEntity("2026-10-08", 10, 0, 0L, 1.0, true),
+                    DailyStatEntity("2026-09-20", 10, 0, 0L, 1.0, true)
+                ))
+
+                val reads = mutableListOf<String>()
+                val repo = f.repo(statsDao = object : StatsDao by stats {
+                    override suspend fun day(day: String): DailyStatEntity? {
+                        reads += "day $day"
+                        return stats.day(day)
+                    }
+
+                    override suspend fun lastDays(limit: Int): List<DailyStatEntity> {
+                        reads += "last $limit"
+                        if (limit == 30) TimeZone.setDefault(twoHoursAhead)
+                        return stats.lastDays(limit)
+                    }
+
+                    override suspend fun firstDay(): String? {
+                        reads += "first"
+                        return stats.firstDay()
+                    }
+
+                    override suspend fun newIntroducedSince(fromDay: String): Int? {
+                        reads += "introductions $fromDay"
+                        return stats.newIntroducedSince(fromDay)
+                    }
+                })
+                TimeZone.setDefault(utc)
+                val signals = repo.collectSignals(now, targetOverride = 40)
+                assertEquals(listOf("day 2026-10-11", "last 30", "last 21", "first",
+                    "introductions 2026-10-05", "last 90", "last 14"), reads)
+                assertEquals("2026-10-12", repo.dayKey(now))
+                assertEquals(4, signals.cleanDays)
+                assertEquals(21, signals.daysSinceStart)
+                assertEquals(3, signals.daysSinceReturn)
+                assertTrue(signals.overheated)
+
+                val plan = repo.ensureDailyPlan(now)
+                assertEquals(listOf("fresh:0"), plan.ids)
+                assertEquals(1, stats.day("2026-10-11")?.newIntroduced)
+                assertNull(stats.day("2026-10-12"))
+                val logged = f.db.governorDao().recent(1).single()
+                assertEquals(signals.cleanDays, logged.cleanDays)
+                assertEquals(signals.daysSinceStart, logged.daysSinceStart)
+                assertEquals(signals.daysSinceReturn, logged.daysSinceReturn)
+                assertTrue(logged.overheated)
+            }
+        } finally {
+            TimeZone.setDefault(originalZone)
         }
     }
 
