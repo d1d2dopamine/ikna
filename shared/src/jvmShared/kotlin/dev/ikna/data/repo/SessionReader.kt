@@ -171,8 +171,10 @@ internal class SessionReader(
 
     /** The counters need a classic schedule and an existing target, in stored plan order. */
     private suspend fun readQueueCards(keys: List<String>): List<ClassicQueueCard> {
-        if (keys.isEmpty()) return emptyList()
-        val cards = cardDao.classicQueueCardsByKeys(keys).associateBy { it.key }
+        val chunkIds = keys.asSequence().filter { it.endsWith(":0") }
+            .map { it.removeSuffix(":0") }.distinct().toList()
+        if (chunkIds.isEmpty()) return emptyList()
+        val cards = cardDao.classicQueueCardsForChunks(chunkIds).associateBy { it.key }
         if (cards.isEmpty()) return emptyList()
 
         val existing = chunkDao.existingChunkIds(cards.values.map { it.chunkId }).toHashSet()

@@ -403,10 +403,9 @@ interface CardDao {
     suspend fun byKeys(keys: List<String>): List<CardEntity>
 
     @Query(
-        "SELECT chunkId, isNew, reps FROM cards " +
-            "WHERE level = 0 AND (chunkId || ':' || level) IN (:keys)"
+        "SELECT chunkId, isNew, reps FROM cards WHERE level = 0 AND chunkId IN (:chunkIds)"
     )
-    suspend fun classicQueueCardsByKeys(keys: List<String>): List<ClassicQueueCard>
+    suspend fun classicQueueCardsForChunks(chunkIds: List<String>): List<ClassicQueueCard>
 
     @Query("SELECT COUNT(*) FROM cards WHERE level = 0 AND inAmnesty = 0 AND dueAt <= :until")
     suspend fun dueCount(until: Long): Int

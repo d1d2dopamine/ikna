@@ -341,6 +341,8 @@ class EngineCoreAuditIntegrationTest {
                 }
             )
 
+            val projected = cards.classicQueueCardsForChunks(listOf("shared:target", "retired", "missing-schedule"))
+            assertEquals(listOf("shared:target:0"), projected.map { it.key })
             val expected = TodayStudySummary(3, started = true, returning = true,
                 reviewOnly = false, reviewOnlyReason = GovernorReason.RETURN_MODE)
             assertEquals(expected, repo.todayStudySummary(NOW))
