@@ -4,7 +4,6 @@ import dev.ikna.data.dev.DeveloperAccess
 import dev.ikna.data.db.IknaDatabase
 import dev.ikna.data.db.inTransaction
 import dev.ikna.data.db.CardDao
-import dev.ikna.data.db.CardEntity
 import dev.ikna.data.db.BrowseDao
 import dev.ikna.data.db.BrowseExposureEntity
 import dev.ikna.data.db.ChunkDao
@@ -34,7 +33,6 @@ import dev.ikna.data.dev.DeveloperDiagnostics
 import dev.ikna.domain.session.BrowsePlan
 import dev.ikna.domain.session.BrowsePolicy
 import dev.ikna.domain.session.BrowseAvailability
-import dev.ikna.domain.session.BrowseUnavailableReason
 import dev.ikna.domain.session.SessionBuilder
 import dev.ikna.domain.session.ReviewSignals
 import dev.ikna.domain.session.SessionCard
@@ -43,11 +41,9 @@ import dev.ikna.domain.session.CommittedSessionSnapshot
 import dev.ikna.domain.session.ReviewPurpose
 import dev.ikna.domain.time.DayBoundary
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.math.max
-import kotlin.math.min
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -87,11 +83,6 @@ class LearningRepository(
 
     /** The load switch as stored, read on demand. See [loadSettings]. */
     data class LoadSetting(val auto: Boolean, val manual: Int)
-    private data class BrowseGate(
-        val room: Int,
-        val blockers: List<BrowseUnavailableReason> = emptyList(),
-        val forcedByDeveloper: Boolean = false
-    )
 
     /**
      * Where the size of a day really comes from.
@@ -211,6 +202,22 @@ class LearningRepository(
         dayKey = ::dayKey,
         startOfDay = ::startOfDay,
         suppressedNow = ::suppressedNow,
+        builder = ::builder
+    )
+
+    private val browseReader = BrowseReader(
+        chunkDao = chunkDao,
+        cardDao = cardDao,
+        reviewDao = reviewDao,
+        governorDao = governorDao,
+        browseDao = browseDao,
+        scheduler = scheduler,
+        boundary = { boundary },
+        config = { config },
+        activeHistoryCutoff = ::activeHistoryCutoff,
+        suppressedNow = ::suppressedNow,
+        creditLoader = { settleBrowseCreditPoints },
+        developerAccess = { developerAccess?.invoke() },
         builder = ::builder
     )
 
@@ -582,24 +589,7 @@ class LearningRepository(
     ): Map<String, BrowseAvailability> {
         if (deckIds.isEmpty()) return emptyMap()
         val plan = ensureDailyPlan(now)
-        val gate = browseGate(plan, now)
-        return deckIds.associateWith { deckId ->
-            val blockers = gate.blockers.toMutableList()
-            if (browseCandidates(deckId, limit = 1, now = now, force = gate.forcedByDeveloper).isEmpty()) {
-                blockers += BrowseUnavailableReason.NO_CANDIDATES
-            }
-            val forced = gate.forcedByDeveloper && BrowsePolicy.developerOverrideAllowed(blockers)
-            if ((blockers.isEmpty() || forced) && gate.room > 0) {
-                BrowseAvailability(
-                    remaining = gate.room,
-                    reason = blockers.firstOrNull(),
-                    additionalReasons = blockers.drop(1),
-                    forcedByDeveloper = forced
-                )
-            } else {
-                BrowseAvailability.blocked(blockers)
-            }
-        }
+        return browseReader.availability(deckIds, plan, now)
     }
 
     /** Kept for callers that only need the old yes/no answer. */
@@ -624,11 +614,7 @@ class LearningRepository(
         checkHistoryWritable()
         val title = chunkDao.pack(deckId)?.title ?: deckId
         val plan = ensureDailyPlanLocked(now)
-        val gate = browseGate(plan, now)
-        if (gate.room <= 0) return@withLock BrowsePlan(emptyList(), deckId, title)
-
-        val cards = browseCandidates(deckId, limit = gate.room, now = now, force = gate.forcedByDeveloper)
-        BrowsePlan(cards, deckId, title)
+        browseReader.open(plan, deckId, title, now)
     }
 
     /** Records one card only after the reading feed has actually shown it. */
@@ -639,135 +625,12 @@ class LearningRepository(
     ): Boolean = writeLock.withLock {
         checkHistoryWritable()
         val plan = ensureDailyPlanLocked(now)
-        browseRoom(plan, now) > 0 && insertBrowseExposure(card, deckId, now)
+        browseReader.room(plan, now) > 0 && insertBrowseExposure(card, deckId, now)
     }
 
     /** Required questions are the fixed prefix; explicit extras are appended. */
     private fun requiredIds(plan: DailyPlanEntity): List<String> =
         BrowsePolicy.requiredIds(plan.ids, plan.extraRequested)
-
-    private suspend fun browseRoom(plan: DailyPlanEntity, now: Long): Int {
-        return browseGate(plan, now).room
-    }
-
-    private suspend fun browseGate(plan: DailyPlanEntity, now: Long): BrowseGate {
-        val blockers = mutableListOf<BrowseUnavailableReason>()
-        val required = requiredIds(plan)
-        val cutoff = activeHistoryCutoff()
-        val answered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()
-        val missing = BrowsePolicy.remainingRequired(required, answered)
-        val planComplete = missing == 0
-        if (!planComplete) blockers += BrowseUnavailableReason.PLAN_NOT_COMPLETE
-
-        if (boundary.isNight(now, config.nightCutoffHour)) {
-            blockers += BrowseUnavailableReason.LATE_NIGHT
-        } else {
-            val log = governorDao.firstForDay(plan.day)
-            val reason = runCatching { GovernorReason.valueOf(plan.reason) }.getOrNull()
-            val rawGate = log?.gate
-            val governorGate = rawGate?.let { value ->
-                runCatching { GovernorReason.valueOf(value) }.getOrNull()
-            }
-            if (reason == null || (rawGate != null && governorGate == null)) {
-                blockers += BrowseUnavailableReason.CHECK_FAILED
-            } else {
-                BrowsePolicy.safetyBlock(reason, governorGate)?.let { blockers += it }
-            }
-        }
-
-        val totalExposures = browseDao.countAll()
-        val creditLoader = settleBrowseCreditPoints
-        val creditPoints = if (creditLoader == null) {
-            blockers += BrowseUnavailableReason.CHECK_FAILED
-            0
-        } else {
-            creditLoader(
-                plan.day,
-                required.size.takeIf { planComplete },
-                totalExposures
-            )
-        }
-        val usedToday = browseDao.countForDay(plan.day)
-        val dailyRoom = (BrowsePolicy.MAX_CARDS_PER_DAY - usedToday).coerceAtLeast(0)
-        val creditRoom = BrowsePolicy.cardsForCredits(creditPoints)
-
-        if (planComplete) {
-            if (dailyRoom == 0) blockers += BrowseUnavailableReason.LIMIT_REACHED
-            else if (creditRoom == 0) blockers += BrowseUnavailableReason.NO_CREDITS
-        }
-
-        val productionRoom = min(dailyRoom, creditRoom)
-        val unique = blockers.distinct()
-        val access = developerAccess?.invoke() ?: DeveloperAccess.NONE
-        val forced = access.active && unique.isNotEmpty() &&
-            BrowsePolicy.developerOverrideAllowed(unique)
-        return BrowseGate(
-            room = when {
-                forced -> BrowsePolicy.CANDIDATE_SCAN_LIMIT
-                unique.isEmpty() -> productionRoom
-                else -> 0
-            },
-            blockers = unique,
-            forcedByDeveloper = forced
-        )
-    }
-
-    private suspend fun browseCandidates(
-        deckId: String,
-        limit: Int,
-        now: Long,
-        force: Boolean = false
-    ): List<SessionCard> {
-        if (limit <= 0) return emptyList()
-
-        val hidden = suppressedNow()
-        if (force) {
-            val keys = chunkDao.packChunks(deckId)
-                .asSequence()
-                .filterNot { it.chunkId in hidden }
-                .map { it.chunkId + ":0" }
-                .take(BrowsePolicy.CANDIDATE_SCAN_LIMIT)
-                .toList()
-            if (keys.isEmpty()) return emptyList()
-            val cards = cardDao.byKeys(keys).associateBy { it.key }
-            val ordered = keys.mapNotNull(cards::get).take(limit)
-            return builder().materialize(ordered.map { it.key })
-        }
-        val candidates = cardDao.browseCandidatesForPack(
-            packId = deckId,
-            after = now,
-            limit = BrowsePolicy.CANDIDATE_SCAN_LIMIT
-        ).filterNot { it.chunkId in hidden }
-        if (candidates.isEmpty()) return emptyList()
-
-        val day = dayKey(now)
-        val cooldownStart = LocalDate.parse(day)
-            .minusDays(BrowsePolicy.COOLDOWN_DAYS - 1)
-            .toString()
-        val viewed = browseDao.chunkIdsSince(cooldownStart).toSet()
-        val daysByChunk = reviewDao.successfulReviewTimesForChunks(candidates.map { it.chunkId })
-            .groupBy { it.chunkId }
-            .mapValues { (_, rows) -> rows.map { dayKey(it.ts) }.toSet() }
-
-        val eligible = candidates.filter { card ->
-            val reviewDays = daysByChunk[card.chunkId].orEmpty()
-            BrowsePolicy.eligible(
-                successfulReviewDays = reviewDays.size,
-                isNew = card.isNew,
-                inAmnesty = card.inAmnesty,
-                dueAt = card.dueAt,
-                now = now,
-                reviewedToday = day in reviewDays,
-                viewedRecently = card.chunkId in viewed
-            )
-        }.sortedWith(
-            compareBy<CardEntity> { scheduler.predictRecall(it, now) }
-                .thenBy { it.dueAt }
-                .thenBy { it.chunkId }
-        ).take(limit)
-
-        return builder().materialize(eligible.map { it.key })
-    }
 
     private suspend fun insertBrowseExposure(
         card: SessionCard,

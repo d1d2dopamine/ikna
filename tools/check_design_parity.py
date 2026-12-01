@@ -313,6 +313,7 @@ class DesignContracts(unittest.TestCase):
         card = read(SHARED, 'ui/session/BrowseCard.kt')
         visibility = read(SHARED, 'ui/session/BrowseVisibility.kt')
         repository = read(SHARED, 'data/repo/LearningRepository.kt')
+        reader = read(SHARED, 'data/repo/BrowseReader.kt')
         for source in [android, desktop]:
             for required in ['LazyColumn(', 'BrowseFeedCard(', 'browseMeaningfullyVisibleIndices(']:
                 self.assertIn(required, source)
@@ -324,12 +325,13 @@ class DesignContracts(unittest.TestCase):
         self.assertNotIn('detectDragGestures', card)
         self.assertNotIn('pointerInput', card)
         self.assertIn('visible * 2 >= reference', visibility)
-        self.assertIn('val cards = browseCandidates(', repository)
-        self.assertNotIn('insertBrowseExposure(first', repository)
+        self.assertIn('val cards = browseCandidates(', reader)
+        self.assertNotIn('insertBrowseExposure(first', repository + reader)
 
     def test_browse_credit_is_cumulative_global_and_honest(self):
         policy = read(SHARED, 'domain/session/BrowsePolicy.kt')
         repository = read(SHARED, 'data/repo/LearningRepository.kt')
+        reader = read(SHARED, 'data/repo/BrowseReader.kt')
         settings = read(SHARED, 'data/prefs/SettingsStore.kt')
         daos = read(SHARED, 'data/db/Daos.kt')
         notice = read(SHARED, 'ui/session/BrowseNotice.kt')
@@ -339,12 +341,13 @@ class DesignContracts(unittest.TestCase):
             self.assertIn(required, policy)
         for forbidden in ['PLAN_TOO_SMALL', 'LOAD_GUARD', 'MIN_STABILITY_DAYS',
                           'fun quota(']:
-            self.assertNotIn(forbidden, policy + repository)
-        for required in ['settleBrowseCreditPoints', 'clearBrowseCredits',
-                         'browseDao.countAll()', 'BrowsePolicy.cardsForCredits(creditPoints)',
+            self.assertNotIn(forbidden, policy + repository + reader)
+        for required in ['settleBrowseCreditPoints', 'clearBrowseCredits']:
+            self.assertIn(required, repository)
+        for required in ['browseDao.countAll()', 'BrowsePolicy.cardsForCredits(creditPoints)',
                          'BrowseAvailability.blocked(blockers)',
                          'successfulReviewTimesForChunks']:
-            self.assertIn(required, repository)
+            self.assertIn(required, reader)
         for required in ['browseEarnedPointsV1', 'browseExposureBaselineV1',
                          'browseLastExposureCountV1', 'browseCreditedDayV1',
                          'suspend fun settleBrowseCredits(',
@@ -805,7 +808,7 @@ class DesignContracts(unittest.TestCase):
 
     def test_developer_mode_uses_shared_optional_product_override(self):
         mode = read(SHARED, 'data/dev/DeveloperMode.kt')
-        repo = read(SHARED, 'data/repo/LearningRepository.kt')
+        reader = read(SHARED, 'data/repo/BrowseReader.kt')
         prefs = read(SHARED, 'data/prefs/SettingsStore.kt')
         android_container = read(ROOT, 'app/src/main/java/dev/ikna/AppContainer.kt')
         desktop_container = read(DESKTOP, 'DesktopContainer.kt')
@@ -816,8 +819,8 @@ class DesignContracts(unittest.TestCase):
         self.assertIn('profile == IknaDataProfile.DEVELOPER && !applyProductLimits', mode)
         self.assertIn('DeveloperAccess.forProfile(dataProfile, settings.current().developerApplyProductLimits)', android_container)
         self.assertIn('DeveloperAccess.forProfile(dataProfile, settings.current().developerApplyProductLimits)', desktop_container)
-        self.assertIn('val forced = access.active && unique.isNotEmpty() &&', repo)
-        self.assertIn('BrowsePolicy.developerOverrideAllowed(unique)', repo)
+        self.assertIn('val forced = access.active && unique.isNotEmpty() &&', reader)
+        self.assertIn('BrowsePolicy.developerOverrideAllowed(unique)', reader)
         for source in [mode, prefs, android_container, desktop_container, android_settings, desktop_settings]:
             self.assertNotIn('developerIgnoreRestrictions', source)
 

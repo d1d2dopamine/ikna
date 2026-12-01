@@ -4,7 +4,7 @@ Status: extractions on `refactoring` cover the statistics digest, daily-plan
 persistence and assembly, daily review statistics, post-answer progression,
 answer recording, undo, manual plan extensions, and wrong-card plan
 reconciliation, session inspection, regular queue assembly, and remaining
-queue counts. Remaining LearningRepository and SettingsScreen splits are planned.
+queue counts and Browse availability. Remaining LearningRepository and SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -103,8 +103,15 @@ the active history cutoff and suppression. The global summary counts each
 scheduled key once. A target shared across decks contributes to every deck
 that contains it.
 
-Next block: extract Browse availability and candidate selection from
-`LearningRepository`. Preserve the allowance, developer overrides, Browse credit ledger, and the separate exposure-write boundary.
+- [x] Move Browse availability and candidate selection into `BrowseReader`.
+
+The repository still creates the plan at the existing boundary, holds the
+shared lock for opening Browse and recording an exposure, and writes an exposure
+only through the visibility entry point. The reader keeps the allowance,
+credit settlement, developer blockers, and candidate reads in the same order.
+
+Next block: extract governor signal collection from `LearningRepository`.
+Keep the plan transaction's forecast path and the standalone per-day reads.
 
 The two files:
 
