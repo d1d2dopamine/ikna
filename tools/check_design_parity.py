@@ -909,6 +909,7 @@ class DesignContracts(unittest.TestCase):
 
     def test_today_count_is_unique_and_first_batch_does_not_multiply(self):
         repo = read(SHARED, 'data/repo/LearningRepository.kt')
+        reader = read(SHARED, 'data/repo/SessionReader.kt')
         governor = read(SHARED, 'domain/governor/RiarManage.kt')
         dao = read(SHARED, 'data/db/Daos.kt')
         android_home = read(ANDROID, 'ui/decks/DecksScreen.kt')
@@ -916,8 +917,9 @@ class DesignContracts(unittest.TestCase):
         desktop = read(DESKTOP, 'Shell.kt')
 
         self.assertIn('suspend fun remainingTodayCount(', repo)
-        self.assertIn('.map { it.card.key }', repo)
-        self.assertIn('.distinct()', repo)
+        summary = reader.split('suspend fun todayStudySummary(', 1)[1].split('suspend fun remainingByDeck(', 1)[0]
+        self.assertIn('.map { it.card.key }', summary)
+        self.assertIn('.distinct()', summary)
         self.assertIn('hasScheduledCards = cardDao.hasAny()', repo)
         self.assertIn('suspend fun hasAny(): Boolean', dao)
         self.assertIn('allowedNew = if (s.hasScheduledCards) 0 else config.maxNewPerDay', governor)

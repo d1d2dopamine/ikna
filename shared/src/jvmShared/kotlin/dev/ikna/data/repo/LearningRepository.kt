@@ -568,50 +568,12 @@ class LearningRepository(
         todayStudySummary(now).remaining
 
     /** Home and the widget share the same unique global queue. */
-    suspend fun todayStudySummary(now: Long = System.currentTimeMillis()): TodayStudySummary {
-        val plan = ensureDailyPlan(now)
-        val cutoff = activeHistoryCutoff()
-        val answered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()
-        val hidden = suppressedNow()
-        val materialized = builder().materialize(plan.ids)
-        val pending = materialized.filterNot { it.chunk.id in hidden || it.card.key in answered }
-        return TodayStudySummary(
-            remaining = pending.map { it.card.key }.distinct().size,
-            started = materialized.any { it.card.key in answered },
-            returning = plan.reason == GovernorReason.RETURN_MODE.name,
-            reviewOnly = pending.isNotEmpty() && pending.none { it.isFirstContact },
-            reviewOnlyReason = if (plan.allowedNew == 0) {
-                runCatching { GovernorReason.valueOf(plan.reason) }.getOrNull()
-            } else null
-        )
-    }
+    suspend fun todayStudySummary(now: Long = System.currentTimeMillis()): TodayStudySummary =
+        sessionReader.todayStudySummary(ensureDailyPlan(now), now)
 
-    /**
-     * What each deck still owes today.
-     *
-     * Read by the deck list, which is the first screen. A deck showing zero is
-     * not a deck that failed — the day's capacity is one number for the whole
-     * app and the plan spends it where the schedule points, so a quiet deck today
-     * is simply a deck whose cards are not due today.
-     */
-    suspend fun remainingByDeck(now: Long = System.currentTimeMillis()): Map<String, Int> {
-        val plan = ensureDailyPlan(now)
-        val cutoff = activeHistoryCutoff()
-        val answered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()
-        val hidden = suppressedNow()
-        val pending = builder().materialize(plan.ids)
-            .filterNot { it.chunk.id in hidden || it.card.key in answered }
-        if (pending.isEmpty()) return emptyMap()
-        val memberships = chunkDao.membershipsFor(pending.map { it.chunk.id }.distinct())
-            .groupBy { it.chunkId }
-        val counts = linkedMapOf<String, Int>()
-        for (card in pending) {
-            for (membership in memberships[card.chunk.id].orEmpty()) {
-                counts[membership.packId] = (counts[membership.packId] ?: 0) + 1
-            }
-        }
-        return counts
-    }
+    /** What each deck still owes today. Decks can share targets. */
+    suspend fun remainingByDeck(now: Long = System.currentTimeMillis()): Map<String, Int> =
+        sessionReader.remainingByDeck(ensureDailyPlan(now), now)
 
     /** One state per deck, so an unavailable control can explain itself. */
     suspend fun browseDeckAvailability(

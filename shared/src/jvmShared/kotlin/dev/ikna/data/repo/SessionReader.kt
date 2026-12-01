@@ -124,6 +124,50 @@ internal class SessionReader(
         )
     }
 
+    /** Home and the widget share the same unique global queue. */
+    suspend fun todayStudySummary(plan: DailyPlanEntity, now: Long): TodayStudySummary {
+        val cutoff = activeHistoryCutoff()
+        val answered = reviewDao.answeredKeysSinceAfter(boundary().startOfDay(now), cutoff).toSet()
+        val hidden = suppressedNow()
+        val materialized = builder().materialize(plan.ids)
+        val pending = materialized.filterNot { it.chunk.id in hidden || it.card.key in answered }
+        return TodayStudySummary(
+            remaining = pending.map { it.card.key }.distinct().size,
+            started = materialized.any { it.card.key in answered },
+            returning = plan.reason == GovernorReason.RETURN_MODE.name,
+            reviewOnly = pending.isNotEmpty() && pending.none { it.isFirstContact },
+            reviewOnlyReason = if (plan.allowedNew == 0) {
+                runCatching { GovernorReason.valueOf(plan.reason) }.getOrNull()
+            } else null
+        )
+    }
+
+    /**
+     * What each deck still owes today.
+     *
+     * Read by the deck list, which is the first screen. A deck showing zero is
+     * not a deck that failed — the day's capacity is one number for the whole
+     * app and the plan spends it where the schedule points, so a quiet deck today
+     * is simply a deck whose cards are not due today.
+     */
+    suspend fun remainingByDeck(plan: DailyPlanEntity, now: Long): Map<String, Int> {
+        val cutoff = activeHistoryCutoff()
+        val answered = reviewDao.answeredKeysSinceAfter(boundary().startOfDay(now), cutoff).toSet()
+        val hidden = suppressedNow()
+        val pending = builder().materialize(plan.ids)
+            .filterNot { it.chunk.id in hidden || it.card.key in answered }
+        if (pending.isEmpty()) return emptyMap()
+        val memberships = chunkDao.membershipsFor(pending.map { it.chunk.id }.distinct())
+            .groupBy { it.chunkId }
+        val counts = linkedMapOf<String, Int>()
+        for (card in pending) {
+            for (membership in memberships[card.chunk.id].orEmpty()) {
+                counts[membership.packId] = (counts[membership.packId] ?: 0) + 1
+            }
+        }
+        return counts
+    }
+
     private suspend fun cardsInScope(cards: List<SessionCard>, deckId: String?): List<SessionCard> {
         if (deckId == null) return cards
         val chunkIds = cards.map { it.chunk.id }.distinct()

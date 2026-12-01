@@ -3,8 +3,8 @@
 Status: extractions on `refactoring` cover the statistics digest, daily-plan
 persistence and assembly, daily review statistics, post-answer progression,
 answer recording, undo, manual plan extensions, and wrong-card plan
-reconciliation, session inspection, and regular session queue assembly.
-Remaining LearningRepository and SettingsScreen splits are planned.
+reconciliation, session inspection, regular queue assembly, and remaining
+queue counts. Remaining LearningRepository and SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -96,9 +96,15 @@ The reader applies the active history cutoff, suppression, deck membership and
 developer extras in the original order. The final goal-count read still enters
 its original transaction through the repository.
 
-Next block: move the Home/widget daily queue summary and the per-deck remaining
-counts into the session reader. Preserve the plan creation boundary and count
-shared targets once globally and once within each of their decks.
+- [x] Move the Home/widget summary and per-deck remaining counts into `SessionReader`.
+
+The repository still creates or loads the daily plan before the reader applies
+the active history cutoff and suppression. The global summary counts each
+scheduled key once. A target shared across decks contributes to every deck
+that contains it.
+
+Next block: extract Browse availability and candidate selection from
+`LearningRepository`. Preserve the allowance, developer overrides, Browse credit ledger, and the separate exposure-write boundary.
 
 The two files:
 
