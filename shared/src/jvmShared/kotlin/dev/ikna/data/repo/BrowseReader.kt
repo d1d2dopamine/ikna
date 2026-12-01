@@ -148,10 +148,12 @@ internal class BrowseReader(
 
         val hidden = suppressedNow()
         if (force) {
-            val keys = chunkDao.packChunks(deckId)
+            // Each hidden target can remove at most one membership in this deck.
+            val scanLimit = BrowsePolicy.CANDIDATE_SCAN_LIMIT.toLong() + hidden.size
+            val keys = chunkDao.firstPackChunkIds(deckId, scanLimit)
                 .asSequence()
-                .filterNot { it.chunkId in hidden }
-                .map { it.chunkId + ":0" }
+                .filterNot { it in hidden }
+                .map { it + ":0" }
                 .take(BrowsePolicy.CANDIDATE_SCAN_LIMIT)
                 .toList()
             if (keys.isEmpty()) return emptyList()

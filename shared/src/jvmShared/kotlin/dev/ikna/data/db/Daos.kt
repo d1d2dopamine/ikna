@@ -155,6 +155,9 @@ interface ChunkDao {
     @Query("SELECT * FROM pack_chunks WHERE packId = :packId ORDER BY freqRank ASC, chunkId ASC")
     suspend fun packChunks(packId: String): List<PackChunkEntity>
 
+    @Query("SELECT chunkId FROM pack_chunks WHERE packId = :packId ORDER BY freqRank ASC, chunkId ASC LIMIT :limit")
+    suspend fun firstPackChunkIds(packId: String, limit: Long): List<String>
+
     @Query("SELECT chunkId FROM pack_chunks WHERE packId = :packId AND chunkId IN (:chunkIds)")
     suspend fun matchingPackChunkIds(packId: String, chunkIds: List<String>): List<String>
 
