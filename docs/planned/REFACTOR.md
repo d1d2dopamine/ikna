@@ -131,9 +131,16 @@ diagnostics uses the same guard for its preview. Both keep the first-run
 exception, the existing day boundary, and any ruling that already allows no
 new material.
 
-Next block: move the read-only developer diagnostics assembly out of
-`LearningRepository`. Keep the shared lock, settings read, and independent
-preview target at their existing boundaries.
+- [x] Move developer diagnostics assembly into `DeveloperDiagnosticsReader`.
+
+The repository still holds the shared lock and resolves the preview target from
+settings at the original point in the read sequence. The reader reuses the
+standalone governor signal path, reports the stored plan separately, and
+performs no writes.
+
+Next block: move the read-only required-plan completion check into
+`SessionReader`. Keep the repository's lock, transaction and cancellation
+checks, and preserve the classic required prefix and active review cutoff.
 
 The two files:
 

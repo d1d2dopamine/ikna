@@ -497,6 +497,42 @@ class EngineCoreAuditIntegrationTest {
     }
 
     @Test
+    fun `diagnostics previews stored or fallback load without changing the saved plan`() = runBlocking {
+        fixture { f ->
+            val repo = f.repo().apply {
+                autoLoad = false
+                dailyTargetOverride = 31
+            }
+            val storedPlan = DailyPlanEntity(repo.dayKey(NOW), "", 0, 40, 0, 0, "OK", 0, NOW)
+            f.db.planDao().upsert(storedPlan)
+            f.db.statsDao().upsertAll(listOf(20, 30, 40).mapIndexed { daysAgo, count ->
+                DailyStatEntity(repo.dayKey(NOW - daysAgo * DAY_MS), count, 0, 0L, 1.0, true)
+            })
+
+            suspend fun previewCapacity(setting: LearningRepository.LoadSetting?, expected: Int) {
+                var settingsReads = 0
+                repo.loadSettings = setting?.let { stored ->
+                    suspend {
+                        settingsReads++
+                        stored
+                    }
+                }
+                val diagnostics = repo.developerDiagnostics(NOW)
+                assertEquals(expected, diagnostics.capacity)
+                assertEquals(storedPlan.reason, diagnostics.planReason)
+                assertEquals(if (setting == null) 0 else 1, settingsReads)
+                assertEquals(31, repo.currentDailyTarget())
+            }
+
+            previewCapacity(LearningRepository.LoadSetting(auto = false, manual = 57), 57)
+            previewCapacity(LearningRepository.LoadSetting(auto = true, manual = 57), 34)
+            previewCapacity(null, 31)
+            assertEquals(storedPlan, f.db.planDao().plan(storedPlan.day))
+            assertTrue(f.db.governorDao().recent(1).isEmpty())
+        }
+    }
+
+    @Test
     fun `signal override only affects activity credit and reads no stored settings`() = runBlocking {
         fixture { f ->
             val repo = f.repo().apply {

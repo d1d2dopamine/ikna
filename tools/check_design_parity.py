@@ -903,9 +903,15 @@ class DesignContracts(unittest.TestCase):
                 self.assertIn('DeveloperDestination.' + destination, source)
         self.assertIn('if (container.isDeveloperMode)', android)
         self.assertIn('if (container.isDeveloperMode)', desktop)
-        inspection = repo.split('suspend fun developerDiagnostics(', 1)[1].split('// ---- maintenance', 1)[0]
-        for forbidden in ['ensureDailyPlan(', 'upsert(', 'insert(', 'settleBrowseCreditPoints', 'countIntroduced(']:
-            self.assertNotIn(forbidden, inspection)
+        entrypoint = repo.split('suspend fun developerDiagnostics(', 1)[1].split('// ---- maintenance', 1)[0]
+        inspection = read(SHARED, 'data/repo/DeveloperDiagnosticsReader.kt')
+        self.assertIn(
+            'DeveloperDiagnostics = writeLock.withLock {\n        developerDiagnosticsReader.read(now)',
+            entrypoint,
+        )
+        for source in [entrypoint, inspection]:
+            for forbidden in ['ensureDailyPlan(', 'upsert(', 'insert(', 'settleBrowseCreditPoints', 'countIntroduced(']:
+                self.assertNotIn(forbidden, source)
         self.assertIn('tools.checkBrowse(deck)', panel)
         self.assertIn('browseUnavailableText(availability)', panel)
         self.assertIn('throw cancelled', panel)

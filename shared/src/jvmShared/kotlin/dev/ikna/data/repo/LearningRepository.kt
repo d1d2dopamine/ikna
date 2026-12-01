@@ -23,7 +23,6 @@ import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.governor.GovernorSignalCollector
 import dev.ikna.domain.governor.GovernorSignals
-import dev.ikna.domain.governor.RiarManage
 import dev.ikna.domain.session.Level
 import dev.ikna.domain.session.classicOnly
 import dev.ikna.data.dev.DeveloperDiagnostics
@@ -193,6 +192,22 @@ class LearningRepository(
         statsDao = statsDao,
         planDayBoundary = { planDayBoundary },
         nightCutoffHour = { config.nightCutoffHour }
+    )
+
+    private val developerDiagnosticsReader = DeveloperDiagnosticsReader(
+        planDao = planDao,
+        reviewDao = reviewDao,
+        cardDao = cardDao,
+        chunkDao = chunkDao,
+        boundary = { boundary },
+        activeHistoryCutoff = ::activeHistoryCutoff,
+        suppressedNow = ::suppressedNow,
+        builder = ::builder,
+        previewTarget = ::readDiagnosticTarget,
+        signalReader = governorSignalReader,
+        baseConfig = baseConfig,
+        dailyPlanGovernor = dailyPlanGovernor,
+        developerAccess = { developerAccess?.invoke() }
     )
 
     private val dailyPlanService = DailyPlanService(
@@ -657,31 +672,16 @@ class LearningRepository(
 
     /** DEV inspection reads state without creating plans, awarding credits or recording answers. */
     suspend fun developerDiagnostics(now: Long = System.currentTimeMillis()): DeveloperDiagnostics = writeLock.withLock {
-        val plan = planDao.plan(dayKey(now))?.classicOnly()
-        val cutoff = activeHistoryCutoff()
-        val answered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()
-        val hidden = suppressedNow()
-        val pending = builder().materialize(plan?.ids.orEmpty())
-            .count { it.card.key !in answered && it.chunk.id !in hidden }
+        developerDiagnosticsReader.read(now)
+    }
+
+    private suspend fun readDiagnosticTarget(): Int {
         val stored = loadSettings?.invoke()
-        val target = when {
+        return when {
             stored?.auto == true -> autoTarget()
             stored != null -> stored.manual
             else -> currentDailyTarget()
         }
-        val signals = collectSignals(now, targetOverride = target)
-        val preview = RiarManage(baseConfig.copy(targetDailyReviews = target))
-        val decision = dailyPlanGovernor.withNightRule(preview.decide(signals), now)
-        DeveloperDiagnostics(
-            capturedAt = now, planReason = plan?.reason,
-            governorReason = decision.reason.name + (decision.gate?.let { "/" + it.name } ?: ""),
-            allowedNew = decision.allowedNew, capacity = decision.capacity,
-            pending = pending, planSize = plan?.plannedTotal ?: 0,
-            due = signals.dueToday, backlog = signals.backlog,
-            reviewRows = reviewDao.totalAfter(cutoff), retiredCards = cardDao.retiredCount(),
-            overrideEnabled = developerAccess?.invoke()?.active == true,
-            decks = chunkDao.packs().map { dev.ikna.data.dev.DeveloperDeck(it.id, it.title ?: it.id) }
-        )
     }
 
     // ---- maintenance ------------------------------------------------------
