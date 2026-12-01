@@ -82,20 +82,18 @@ class DeckRepository(
 ) {
     private val chunkDao: ChunkDao = database.chunkDao()
 
-    suspend fun decks(): List<DeckSummary> = chunkDao.packs().map { pack ->
+    // The full list does not need the per-deck phonetics check used by deck().
+    suspend fun decks(): List<DeckSummary> = chunkDao.decksWithCounts(KNOWN_STABILITY_DAYS).map { row ->
+        val pack = row.pack
         DeckSummary(
             id = pack.id,
             title = pack.title ?: pack.id,
             lang = pack.lang,
-            total = chunkDao.chunkCountFor(pack.id),
-            introduced = chunkDao.introducedCountFor(pack.id, pack.installedAt),
-            known = chunkDao.knownCountFor(pack.id, KNOWN_STABILITY_DAYS),
+            total = row.total,
+            introduced = row.introduced,
+            known = row.known,
             isActive = pack.isActive,
             installedAt = pack.installedAt
-            // Deliberately not asked here. This builds the whole deck list, and
-            // one more query per deck on a screen that already runs four is a
-            // cost paid by everybody to answer a question only the deck's own
-            // settings screen asks.
         )
     }
 

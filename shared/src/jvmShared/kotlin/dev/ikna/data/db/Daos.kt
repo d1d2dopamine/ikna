@@ -1,6 +1,7 @@
 package dev.ikna.data.db
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -25,6 +26,13 @@ private const val FIRST_RECORDED_TARGET_TIMES =
 private const val RECENT_ACTIVE_REVIEW_WINDOW =
     " FROM reviews WHERE id > :afterLocalId AND " + NOT_RETRACTED +
         " ORDER BY ts DESC, COALESCE(eventId, printf('%020d', id)) DESC LIMIT :limit"
+
+data class DeckWithCounts(
+    @Embedded val pack: PackEntity,
+    val total: Int,
+    val introduced: Int,
+    val known: Int
+)
 
 data class DeckProgressCounts(val packId: String, val total: Int, val known: Int, val studied: Int)
 
@@ -300,6 +308,20 @@ interface ChunkDao {
             "WHERE pc.packId = :packId AND c.level = 0 AND c.stability >= :minStability"
     )
     suspend fun knownCountFor(packId: String, minStability: Double): Int
+
+    /**
+     * Count each membership once. A retired schedule can still establish that
+     * the learner answered this target after the deck was installed.
+     */
+    @Query(
+        "SELECT p.*, COUNT(DISTINCT pc.chunkId) AS total, " +
+            "COUNT(DISTINCT CASE WHEN c.lastReviewAt >= p.installedAt THEN pc.chunkId END) AS introduced, " +
+            "COUNT(CASE WHEN c.level = 0 AND c.stability >= :minStability THEN 1 END) AS known " +
+            "FROM packs p LEFT JOIN pack_chunks pc ON pc.packId = p.id " +
+            "LEFT JOIN cards c ON c.chunkId = pc.chunkId " +
+            "GROUP BY p.id ORDER BY p.installedAt ASC, p.rowid ASC"
+    )
+    suspend fun decksWithCounts(minStability: Double): List<DeckWithCounts>
 
     @Query(
         "SELECT pc.packId, COUNT(*) AS total, " +
