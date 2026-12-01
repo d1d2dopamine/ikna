@@ -137,6 +137,31 @@ class StudyStatsRepositoryTest {
         } finally { db.close(); home.deleteRecursively() }
     }
 
+    @Test fun activityChartsKeepRepeatedClockHoursAndTheStudyDayBoundary() = runBlocking {
+        val home = Files.createTempDirectory("ikna-dev-stats-activity-charts-").toFile()
+        val db = openIknaDatabase(home.resolve("disposable.db"))
+        try {
+            val dao = db.reviewDao()
+            val timesUtc = listOf("00:30", "01:30", "02:30", "03:00", "04:00", "10:00",
+                "11:00", "16:00", "17:00", "21:00", "22:00")
+            val rows = timesUtc.mapIndexed { index, time ->
+                row("clock-$index", 0).copy(ts = Instant.parse("2026-10-25T${time}:00Z").toEpochMilli())
+            }
+            dao.insertAll(rows)
+            val retracted = dao.insert(rows.first().copy(chunkId = "retracted", eventId = "retracted"))
+            dao.insert(rows.last().copy(chunkId = "undo", eventId = "undo", rating = 0, undoOf = retracted))
+            dao.insert(rows.last().copy(chunkId = "positive-undo", eventId = "positive-undo", undoOf = 1000))
+
+            val insights = StudyStatsRepository(db).load(
+                Instant.parse("2026-10-25T22:30:00Z").toEpochMilli(), ZoneId.of("Europe/Berlin")
+            ).insights
+            assertEquals(listOf(2, 2, 2, 5), insights.rhythmBuckets)
+            assertEquals(listOf(3, 8), insights.dailyActivity84d.takeLast(2))
+            assertEquals(2, insights.activeDays84d)
+            assertEquals(2, insights.activeDays30d)
+        } finally { db.close(); home.deleteRecursively() }
+    }
+
     @Test fun projectedJournalKeepsExportOrderAndProfileValues() = runBlocking {
         val home = Files.createTempDirectory("ikna-dev-stats-projected-journal-").toFile()
         val db = openIknaDatabase(home.resolve("disposable.db"))

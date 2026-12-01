@@ -83,13 +83,24 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val localNow = Instant.ofEpochMilli(now).atZone(zone)
                     val todayStudyDate = if (localNow.hour < dayStartHour) localNow.toLocalDate().minusDays(1) else localNow.toLocalDate()
                     val firstHeatmapDate = todayStudyDate.minusDays((heatmapDays - 1).toLong())
+                    val rhythm = IntArray(4)
                     val dailyCounts = IntArray(heatmapDays)
                     for (r in rows84) {
                         if (r.undoOf != null || r.rating !in 1..4) continue
                         val zdt = Instant.ofEpochMilli(r.ts).atZone(zone)
-                        val d = if (zdt.hour < dayStartHour) zdt.toLocalDate().minusDays(1) else zdt.toLocalDate()
+                        val hour = zdt.hour
+                        val d = if (hour < dayStartHour) zdt.toLocalDate().minusDays(1) else zdt.toLocalDate()
                         val idx = ChronoUnit.DAYS.between(firstHeatmapDate, d).toInt()
                         if (idx in 0 until heatmapDays) dailyCounts[idx]++
+
+                        // Rhythm uses clock hours independently of the study-day boundary.
+                        val bucket = when (hour) {
+                            in 5..11 -> 0
+                            in 12..17 -> 1
+                            in 18..22 -> 2
+                            else -> 3
+                        }
+                        rhythm[bucket]++
                     }
                     val activeDays84d = dailyCounts.count { it > 0 }
                     val activeDays30d = dailyCounts.drop(heatmapDays - 30).count { it > 0 }
@@ -190,20 +201,6 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val history = reviewDao.studyHistorySummary(now, matureStability = 21.0)
                     val hundredthAnswerAtMs = reviewDao.studyAnswerTimeAtOffset(now, 99)
                     val fiveHundredthAnswerAtMs = reviewDao.studyAnswerTimeAtOffset(now, 499)
-
-                    // Study rhythm buckets over last 84 days: Morning (5-11), Afternoon (12-17), Evening (18-22), Night (23-4)
-                    val rhythm = IntArray(4)
-                    for (r in rows84) {
-                        if (r.undoOf != null || r.rating !in 1..4) continue
-                        val hour = Instant.ofEpochMilli(r.ts).atZone(zone).hour
-                        val bucket = when (hour) {
-                            in 5..11 -> 0
-                            in 12..17 -> 1
-                            in 18..22 -> 2
-                            else -> 3
-                        }
-                        rhythm[bucket]++
-                    }
 
                     // Recently learned / practiced real phrases from the learner's own cards
                     val recentChunkIds = practicedCards.map { it.chunkId }.distinct()
