@@ -383,6 +383,7 @@ val STRINGS_ES: Map<String, String> = mapOf(
     "dp.017" to "AFI",
     "dp.018" to "Desactivada",
     "dp.019" to "No se muestra nada",
+    "dp.020" to "Resumen",
     "add.036" to "cómo funciona",
     "add.037" to "ocultar",
     "add.038" to "Idioma que quieres aprender",

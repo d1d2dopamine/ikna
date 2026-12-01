@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.SolidColor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,7 +43,10 @@ import dev.ikna.data.repo.DeckSummary
 import dev.ikna.domain.phonetics.PhoneticsMode
 import dev.ikna.ui.decks.iknaCardWord
 import dev.ikna.ui.decks.iknaPercentDone
+import dev.ikna.ui.settings.IknaSettingsGroup
 import dev.ikna.ui.text.S
+import dev.ikna.ui.theme.IknaButtonTone
+import dev.ikna.ui.theme.IknaSegmentedControl
 import dev.ikna.ui.theme.iknaNumberStyle
 import dev.ikna.ui.theme.IknaPalette
 import dev.ikna.ui.theme.IknaProgress
@@ -173,217 +178,217 @@ fun DeckPane(
         }
     }
 
-    DesktopScrollablePane(current.title, onBack, icon = dev.ikna.ui.theme.IknaGlyph.SLIDERS) {
-        Spacer(Modifier.height(Space.xs))
-        Text(
-            text = current.total.toString() + " " + iknaCardWord(current.total),
-            style = iknaNumberStyle(MaterialTheme.typography.labelMedium),
-            color = palette.muted
-        )
-        Spacer(Modifier.height(Space.sm))
-        IknaDeckProgress(
-            introduced = current.introduced,
-            total = current.total,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(Space.md))
-        IknaDeckActions(
-            active = current.isActive,
-            changing = changing,
-            onStudy = onStudy,
-            onBrowse = {
-                scope.launch {
-                    val latest = runCatching {
-                        container.learningRepository.browseDeckAvailability(listOf(deckId))[deckId]
-                    }.getOrNull() ?: BrowseAvailability.blocked(BrowseUnavailableReason.CHECK_FAILED)
-                    if (latest.available) onBrowse()
-                    else actionNotice = browseUnavailableText(latest)
-                }
-            },
-            onToggle = { active ->
-                if (!changing) {
-                    changing = true
-                    scope.launch {
-                        try {
-                            container.deckRepository.setActive(deckId, active)
-                            container.learningRepository.invalidatePlan()
-                            deck = deck?.copy(isActive = active)
-                            actionNotice = null
-                            onChanged()
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            actionNotice = S.t("today.deck_change_failed")
-                        } finally {
-                            changing = false
-                        }
-                    }
-                }
-            }
-        )
-        dev.ikna.ui.decks.IknaHiddenDeckCards(deckId, settings.suppressed, container.deckRepository, container.settings)
-        actionNotice?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        Spacer(Modifier.height(28.dp))
-
-        SectionTitle(S.t("dp.013"), palette)
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().border(Space.hair, palette.line, dev.ikna.ui.theme.iknaControlShape()).padding(Space.md)) {
-            BasicTextField(value = title, onValueChange = { raw ->
-                val value = raw.take(dev.ikna.data.repo.DeckRepository.MAX_TITLE)
-                title = value; deck = deck?.copy(title = value)
-                scope.launch {
-                    runCatching { container.deckRepository.rename(deckId, value) }
-                        .onFailure { logLine("rename failed: " + it) }
-                    onChanged()
-                }
-            }, singleLine = true, textStyle = MaterialTheme.typography.titleMedium.copy(color = palette.ink),
-                cursorBrush = SolidColor(palette.ink), modifier = Modifier.fillMaxWidth())
-        }
-
-        Spacer(Modifier.height(28.dp))
-
-        Text(S.t("dp.003") + " · " + (current.lang.takeUnless { it == "custom" }
-            ?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.forLanguageTag(S.lang)) }
-            ?: S.t("deck.language_unknown")), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(Space.lg))
+    DesktopScrollablePane(current.title, onBack, readingWidth = 960.dp, icon = dev.ikna.ui.theme.IknaGlyph.SLIDERS) {
         val muted = palette.muted
-        if (current.hasPhonetics && current.lang in Phonetics.SUPPORTED) {
-            val mode = settings.phoneticsFor(deckId)
 
-            Text(
-                text = S.t("dp.014"),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(Modifier.height(Space.xs))
-            Text(
-                text = S.t("dp.015"),
-                style = MaterialTheme.typography.bodySmall,
-                color = muted
-            )
-            Spacer(Modifier.height(Space.md))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                IknaChip(
-                    label = S.t("dp.016"),
-                    selected = mode == PhoneticsMode.RESPELL,
-                    onClick = {
-                        scope.launch {
-                            container.settings.setDeckPhonetic(
-                                deckId,
-                                PhoneticsMode.RESPELL
-                            )
+        val overviewColumn: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                IknaSettingsGroup {
+                    Text(
+                        text = current.total.toString() + " " + iknaCardWord(current.total),
+                        style = iknaNumberStyle(MaterialTheme.typography.labelMedium),
+                        color = muted
+                    )
+                    IknaDeckProgress(
+                        introduced = current.introduced,
+                        total = current.total,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(Space.xs))
+                    IknaDeckActions(
+                        active = current.isActive,
+                        changing = changing,
+                        onStudy = onStudy,
+                        onBrowse = {
+                            scope.launch {
+                                val latest = runCatching {
+                                    container.learningRepository.browseDeckAvailability(listOf(deckId))[deckId]
+                                }.getOrNull() ?: BrowseAvailability.blocked(BrowseUnavailableReason.CHECK_FAILED)
+                                if (latest.available) onBrowse()
+                                else actionNotice = browseUnavailableText(latest)
+                            }
+                        },
+                        onToggle = { active ->
+                            if (!changing) {
+                                changing = true
+                                scope.launch {
+                                    try {
+                                        container.deckRepository.setActive(deckId, active)
+                                        container.learningRepository.invalidatePlan()
+                                        deck = deck?.copy(isActive = active)
+                                        actionNotice = null
+                                        onChanged()
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        actionNotice = S.t("today.deck_change_failed")
+                                    } finally {
+                                        changing = false
+                                    }
+                                }
+                            }
                         }
-                    }
-                )
-                IknaChip(
-                    label = S.t("dp.017"),
-                    selected = mode == PhoneticsMode.IPA,
-                    onClick = {
-                        scope.launch {
-                            container.settings.setDeckPhonetic(
-                                deckId,
-                                PhoneticsMode.IPA
-                            )
-                        }
-                    }
-                )
-                IknaChip(
-                    label = S.t("dp.018"),
-                    selected = mode == PhoneticsMode.OFF,
-                    onClick = {
-                        scope.launch {
-                            container.settings.setDeckPhonetic(
-                                deckId,
-                                PhoneticsMode.OFF
-                            )
-                        }
-                    }
-                )
-            }
-
-            Spacer(Modifier.height(Space.md))
-
-            // What the choice looks like, drawn by the same renderer
-            // the card uses rather than typed out beside it. A
-            // sample written by hand drifts out of agreement with
-            // the code; one that goes through the same function
-            // cannot.
-            Text(
-                text = Phonetics.sample(current.lang, mode)
-                    ?: S.t("dp.019"),
-                style = MaterialTheme.typography.bodySmall,
-                color = muted
-            )
-
-            Spacer(Modifier.height(Space.xl))
-        }
-        IknaDeckAppearance(
-            look = settings.lookFor(deckId),
-            defaultMonogram = dev.ikna.ui.decks.monogramOf(current.lang, current.title)
-        ) { label, tint ->
-            scope.launch { container.settings.setDeckLook(deckId, label, tint) }
-        }
-        dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
-        SectionTitle(S.t("dp.010"), palette)
-        Spacer(Modifier.height(10.dp))
-        IknaWideButton(if (adding) S.t("dp.011") else S.t("dp.010"), enabled = !adding, onClick = { addCards() })
-
-        Spacer(Modifier.height(28.dp))
-
-        SectionTitle(S.t("dp.006"), palette)
-        Spacer(Modifier.height(10.dp))
-        IknaWideButton(S.t("dp.006"), onClick = { exportDeck() })
-
-        val outcome = note
-        if (outcome != null) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = outcome,
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.ink
-            )
-        }
-
-        dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
-
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            IknaTextButton(
-                label = if (confirmDelete) S.t("dp.008") else S.t("dp.007"),
-                color = if (confirmDelete) MaterialTheme.colorScheme.error else palette.accent,
-                horizontalPadding = 0.dp,
-                onClick = {
-                    if (!confirmDelete) {
-                        confirmDelete = true
-                    } else {
-                        scope.launch {
-                            runCatching {
-                                container.deckRepository.delete(current.id)
-                                container.learningRepository.invalidatePlan()
-                            }.onSuccess { onDeleted() }.onFailure { note = S.t("set.057") }
-                        }
+                    )
+                    dev.ikna.ui.decks.IknaHiddenDeckCards(deckId, settings.suppressed, container.deckRepository, container.settings)
+                    actionNotice?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-            )
-            if (confirmDelete) {
-                IknaTextButton(
-                    label = S.t("prof.cancel"),
-                    color = palette.muted,
-                    onClick = { confirmDelete = false }
-                )
+
+                IknaSettingsGroup {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Space.sm)
+                    ) {
+                        IknaWideButton(
+                            label = if (adding) S.t("dp.011") else S.t("dp.010"),
+                            enabled = !adding,
+                            height = 46.dp,
+                            modifier = Modifier.weight(1f),
+                            onClick = { addCards() }
+                        )
+                        IknaWideButton(
+                            label = S.t("dp.006"),
+                            height = 46.dp,
+                            modifier = Modifier.weight(1f),
+                            onClick = { exportDeck() }
+                        )
+                    }
+                    val outcome = note
+                    if (outcome != null) {
+                        Text(
+                            text = outcome,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.ink
+                        )
+                    }
+                }
             }
         }
-        if (confirmDelete) {
-            Spacer(Modifier.height(8.dp))
-            Text(S.t("dp.009"), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+
+        val settingsColumn: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                IknaSettingsGroup {
+                    Text(
+                        text = S.t("dp.013"),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = muted
+                    )
+                    Box(Modifier.fillMaxWidth().border(Space.hair, palette.line, dev.ikna.ui.theme.iknaControlShape()).padding(Space.md)) {
+                        BasicTextField(value = title, onValueChange = { raw ->
+                            val value = raw.take(dev.ikna.data.repo.DeckRepository.MAX_TITLE)
+                            title = value; deck = deck?.copy(title = value)
+                            scope.launch {
+                                runCatching { container.deckRepository.rename(deckId, value) }
+                                    .onFailure { logLine("rename failed: " + it) }
+                                onChanged()
+                            }
+                        }, singleLine = true, textStyle = MaterialTheme.typography.titleMedium.copy(color = palette.ink),
+                            cursorBrush = SolidColor(palette.ink), modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.height(Space.xs))
+                    Text(
+                        text = S.t("dp.003") + " · " + (current.lang.takeUnless { it == "custom" }
+                            ?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.forLanguageTag(S.lang)) }
+                            ?: S.t("deck.language_unknown")),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted
+                    )
+                    if (current.hasPhonetics && current.lang in Phonetics.SUPPORTED) {
+                        Spacer(Modifier.height(Space.xs))
+                        Text(
+                            text = S.t("dp.014"),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = muted
+                        )
+                        Text(
+                            text = S.t("dp.015"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = muted
+                        )
+                        IknaSegmentedControl(
+                            options = listOf(
+                                PhoneticsMode.RESPELL to S.t("dp.016"),
+                                PhoneticsMode.IPA to S.t("dp.017"),
+                                PhoneticsMode.OFF to S.t("dp.018")
+                            ),
+                            selected = mode,
+                            onSelect = { next ->
+                                scope.launch { container.settings.setDeckPhonetic(deckId, next) }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = Phonetics.sample(current.lang, mode) ?: S.t("dp.019"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = muted
+                        )
+                    }
+                }
+
+                IknaSettingsGroup {
+                    IknaDeckAppearance(
+                        look = settings.lookFor(deckId),
+                        defaultMonogram = dev.ikna.ui.decks.monogramOf(current.lang, current.title)
+                    ) { label, tint ->
+                        scope.launch { container.settings.setDeckLook(deckId, label, tint) }
+                    }
+                }
+
+                IknaSettingsGroup {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        IknaButton(
+                            label = if (confirmDelete) S.t("dp.008") else S.t("dp.007"),
+                            palette = palette,
+                            tone = if (confirmDelete) IknaButtonTone.DESTRUCTIVE else IknaButtonTone.GHOST,
+                            onClick = {
+                                if (!confirmDelete) {
+                                    confirmDelete = true
+                                } else {
+                                    scope.launch {
+                                        runCatching {
+                                            container.deckRepository.delete(current.id)
+                                            container.learningRepository.invalidatePlan()
+                                        }.onSuccess { onDeleted() }.onFailure { note = S.t("set.057") }
+                                    }
+                                }
+                            }
+                        )
+                        if (confirmDelete) {
+                            IknaButton(
+                                label = S.t("prof.cancel"),
+                                palette = palette,
+                                tone = IknaButtonTone.GHOST,
+                                onClick = { confirmDelete = false }
+                            )
+                        }
+                    }
+                    if (confirmDelete) {
+                        Text(S.t("dp.009"), color = muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
         }
 
-        Spacer(Modifier.height(40.dp))
-
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth >= 680.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Space.lg)
+                ) {
+                    Box(Modifier.weight(1f)) { overviewColumn() }
+                    Box(Modifier.weight(1.05f)) { settingsColumn() }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                    overviewColumn()
+                    settingsColumn()
+                }
+            }
+        }
+        Spacer(Modifier.height(Space.lg))
     }
 }
 

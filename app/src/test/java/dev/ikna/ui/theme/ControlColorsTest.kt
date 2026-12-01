@@ -30,6 +30,9 @@ class ControlColorsTest {
                     assertTrue(name + " label", contrastRatio(label, surface) >= MIN_READABLE_CONTRAST)
                 }
             }
+            listOf(c.primaryFill, c.primaryHover, c.primaryPressed).forEach { surface ->
+                assertTrue(name + " primary label", contrastRatio(c.primaryLabel, surface) >= MIN_READABLE_CONTRAST)
+            }
         }
     }
 
@@ -108,6 +111,9 @@ class ControlColorsTest {
             assertEquals(background, p.background)
             surfaces(p, c).forEach { surface ->
                 assertTrue(values.toString(), contrastRatio(c.label, surface) >= MIN_READABLE_CONTRAST)
+            }
+            listOf(c.primaryFill, c.primaryHover, c.primaryPressed).forEach { surface ->
+                assertTrue(values.toString() + " primary", contrastRatio(c.primaryLabel, surface) >= MIN_READABLE_CONTRAST)
             }
         }
     }

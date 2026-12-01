@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
@@ -616,14 +617,20 @@ fun IknaIconButton(
     }
 }
 
+enum class IknaButtonTone {
+    PRIMARY,
+    SECONDARY,
+    GHOST,
+    DESTRUCTIVE
+}
+
 /**
- * Full-width rectangular button with a stable minimum height.
+ * Four-tier button with a stable minimum height.
  *
- * The usual height stays stable; larger text may wrap and grow the control
- * instead of clipping its label.
- *
- * [quiet] uses a readable subdued label without changing the geometry. Disabled
- * controls alone lose opacity; an enabled answer must not become hard to read.
+ * - PRIMARY: solid accent fill with high-contrast ink (1 main action per screen).
+ * - SECONDARY: soft tonal surface without a heavy resting border.
+ * - GHOST: borderless quiet action with a subtle hover wash.
+ * - DESTRUCTIVE: quiet red/terracotta tonal fill for irreversible actions.
  */
 @Composable
 fun IknaWideButton(
@@ -635,9 +642,16 @@ fun IknaWideButton(
     enabled: Boolean = true,
     height: Dp = 56.dp,
     fillWidth: Boolean = true,
-    soundCue: IknaSoundCue? = IknaSoundCue.TAP
+    soundCue: IknaSoundCue? = IknaSoundCue.TAP,
+    tone: IknaButtonTone? = null
 ) {
+    val resolvedTone = tone ?: when {
+        filled -> IknaButtonTone.PRIMARY
+        quiet -> IknaButtonTone.GHOST
+        else -> IknaButtonTone.SECONDARY
+    }
     val colors = LocalIknaControlColors.current
+    val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
@@ -653,12 +667,29 @@ fun IknaWideButton(
         ) else snap(),
         label = "wide-button-alpha"
     )
+    val secondaryBase = androidx.compose.ui.graphics.lerp(colors.idle, scheme.surfaceVariant, 0.55f)
     val fillColor by key(colors) { animateColorAsState(
-        targetValue = when {
-            enabled && pressed -> colors.pressed
-            enabled && hovered -> colors.hover
-            filled -> colors.fill
-            else -> colors.fill.copy(alpha = 0f)
+        targetValue = when (resolvedTone) {
+            IknaButtonTone.PRIMARY -> when {
+                enabled && pressed -> colors.primaryPressed
+                enabled && hovered -> colors.primaryHover
+                else -> colors.primaryFill
+            }
+            IknaButtonTone.SECONDARY -> when {
+                enabled && pressed -> colors.pressed
+                enabled && hovered -> colors.hover
+                else -> secondaryBase
+            }
+            IknaButtonTone.GHOST -> when {
+                enabled && pressed -> colors.pressed
+                enabled && hovered -> colors.idle
+                else -> colors.fill.copy(alpha = 0f)
+            }
+            IknaButtonTone.DESTRUCTIVE -> when {
+                enabled && pressed -> scheme.error.copy(alpha = 0.28f)
+                enabled && hovered -> scheme.error.copy(alpha = 0.20f)
+                else -> scheme.error.copy(alpha = 0.12f)
+            }
         },
         animationSpec = if (motionEnabled) tween(
             durationMillis = Motion.controlChangeDurationMillis,
@@ -666,13 +697,24 @@ fun IknaWideButton(
         ) else snap(),
         label = "wide-button-fill"
     ) }
-    val boundary = if (filled || (enabled && focused)) colors.mark else colors.outline
-    val boundaryAlpha = when {
-        filled || (enabled && focused) -> alpha
-        enabled && hovered -> alpha * 0.65f
-        else -> alpha * 0.36f
+    val boundary = when {
+        enabled && focused -> colors.mark
+        resolvedTone == IknaButtonTone.DESTRUCTIVE -> scheme.error
+        resolvedTone == IknaButtonTone.SECONDARY && enabled && hovered -> colors.outline
+        else -> Color.Transparent
     }
-    val restingSurface = if (!filled) colors.idle.copy(alpha = alpha) else Color.Transparent
+    val boundaryAlpha = when {
+        enabled && focused -> alpha
+        resolvedTone == IknaButtonTone.DESTRUCTIVE -> alpha * (if (hovered) 0.75f else 0.45f)
+        resolvedTone == IknaButtonTone.SECONDARY && enabled && hovered -> alpha * 0.55f
+        else -> 0f
+    }
+    val labelColor = when (resolvedTone) {
+        IknaButtonTone.PRIMARY -> colors.primaryLabel
+        IknaButtonTone.SECONDARY -> colors.label
+        IknaButtonTone.GHOST -> colors.quietLabel
+        IknaButtonTone.DESTRUCTIVE -> scheme.error
+    }
 
     Box(
         modifier = modifier
@@ -684,9 +726,12 @@ fun IknaWideButton(
                 scaleY = pressScale
             }
             .clip(iknaControlShape())
-            .background(restingSurface)
             .background(fillColor.copy(alpha = fillColor.alpha * alpha))
-            .border(if (enabled && focused) 2.dp else 1.dp, boundary.copy(alpha = boundaryAlpha), iknaControlShape())
+            .then(
+                if (boundaryAlpha > 0f) {
+                    Modifier.border(if (enabled && focused) 2.dp else 1.dp, boundary.copy(alpha = boundaryAlpha), iknaControlShape())
+                } else Modifier
+            )
             .hoverable(interaction, enabled = enabled)
             .then(if (enabled) Modifier.iknaPointerHand() else Modifier)
             .iknaSignalFrame(
@@ -707,17 +752,15 @@ fun IknaWideButton(
         Text(
             text = label,
             style = MaterialTheme.typography.titleSmall,
-            color = (if (quiet) colors.quietLabel else colors.label).copy(alpha = alpha),
+            fontWeight = if (resolvedTone == IknaButtonTone.PRIMARY) FontWeight.SemiBold else FontWeight.Medium,
+            color = labelColor.copy(alpha = alpha),
             textAlign = TextAlign.Center
         )
     }
 }
 
 /**
- * A text action with no container at all.
- *
- * Replaces TextButton, which draws no background either but still reserves a
- * pill-shaped ripple and a 20dp minimum corner radius around itself.
+ * A quiet ghost action with no container at rest and a soft hover wash.
  */
 @Composable
 fun IknaTextButton(
@@ -728,11 +771,18 @@ fun IknaTextButton(
     color: Color = MaterialTheme.colorScheme.onBackground,
     horizontalPadding: Dp = 8.dp
 ) {
+    val controlColors = LocalIknaControlColors.current
     val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
     val pressScale = iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.96f)
+    val hoverWash = when {
+        enabled && pressed -> controlColors.pressed.copy(alpha = 0.55f)
+        enabled && hovered -> controlColors.idle.copy(alpha = 0.85f)
+        else -> Color.Transparent
+    }
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.35f,
         animationSpec = if (motionEnabled) tween(
@@ -749,6 +799,8 @@ fun IknaTextButton(
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .clip(iknaControlShape())
+            .background(hoverWash, iknaControlShape())
             .hoverable(interaction, enabled = enabled)
             .then(if (enabled) Modifier.iknaPointerHand() else Modifier)
             .iknaSignalFrame(interaction, enabled = enabled)
@@ -771,6 +823,100 @@ fun IknaTextButton(
             color = color.copy(alpha = alpha),
             textAlign = TextAlign.Center
         )
+    }
+}
+
+/**
+ * Compact segmented control for mutually exclusive choices (mode, shape, phonetics).
+ * Replaces loose rows of bordered chips with one unified track and active segment.
+ */
+@Composable
+fun <T> IknaSegmentedControl(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val controlColors = LocalIknaControlColors.current
+    val motionEnabled = LocalIknaMotionEnabled.current
+    val sound = LocalIknaSoundFeedback.current
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    val outerShape = iknaControlShape()
+    val innerShape = RoundedCornerShape(if (rounded) 7.dp else 0.dp)
+    val trackFill = androidx.compose.ui.graphics.lerp(scheme.background, scheme.surfaceVariant, 0.45f)
+
+    Row(
+        modifier = modifier
+            .clip(outerShape)
+            .background(trackFill, outerShape)
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), outerShape)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        options.forEach { (value, label) ->
+            val isSelected = value == selected
+            val interaction = remember(value) { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
+            val pressed by interaction.collectIsPressedAsState()
+            val scale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.97f)
+            val segFill by animateColorAsState(
+                targetValue = when {
+                    isSelected -> controlColors.fill
+                    pressed -> controlColors.pressed.copy(alpha = 0.55f)
+                    hovered -> controlColors.idle.copy(alpha = 0.85f)
+                    else -> Color.Transparent
+                },
+                animationSpec = if (motionEnabled) tween(Motion.controlChangeDurationMillis) else snap(),
+                label = "seg-fill"
+            )
+            val segTextColor by animateColorAsState(
+                targetValue = if (isSelected) controlColors.label else scheme.onSurfaceVariant,
+                animationSpec = if (motionEnabled) tween(Motion.controlChangeDurationMillis) else snap(),
+                label = "seg-text"
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 36.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(innerShape)
+                    .background(segFill, innerShape)
+                    .then(
+                        if (isSelected) Modifier.border(1.dp, controlColors.mark.copy(alpha = 0.55f), innerShape)
+                        else Modifier
+                    )
+                    .semantics { this.selected = isSelected }
+                    .hoverable(interaction)
+                    .iknaPointerHand()
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.RadioButton
+                    ) {
+                        if (!isSelected) {
+                            sound.play(IknaSoundCue.TAP)
+                            onSelect(value)
+                        }
+                    }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = segTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }
 

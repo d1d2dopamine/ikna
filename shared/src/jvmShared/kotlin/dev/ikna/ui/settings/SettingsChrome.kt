@@ -14,17 +14,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.IknaAppearanceVariant
@@ -421,4 +424,173 @@ fun IknaSettingsToggleRow(
             label = title
         )
     }
+}
+
+/**
+ * Inset matte surface card grouping related settings controls so toggles and
+ * options never float naked across a wide patterned background.
+ */
+@Composable
+fun IknaSettingsGroup(
+    title: String? = null,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = iknaCardShape()
+    val fill = lerp(colors.background, colors.surfaceVariant, 0.36f)
+    val border = colors.outlineVariant.copy(alpha = 0.45f)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(fill, shape)
+            .border(1.dp, border, shape)
+            .padding(horizontal = Space.md, vertical = Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        if (!title.isNullOrBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurfaceVariant
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.85f)
+                    )
+                }
+            }
+        }
+        content()
+    }
+}
+
+/**
+ * Desktop vertical category sidebar for Settings (Option A): eliminates the
+ * endless vertical settings sheet by rendering only the active category.
+ */
+@Composable
+fun IknaSettingsSidebar(
+    categories: List<Pair<String, String>>,
+    selectedId: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val controlColors = LocalIknaControlColors.current
+    val motionEnabled = LocalIknaMotionEnabled.current
+    val sound = LocalIknaSoundFeedback.current
+    val shape = iknaControlShape()
+
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        categories.forEach { (id, label) ->
+            val active = id == selectedId
+            val interaction = remember(id) { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
+            val pressed by interaction.collectIsPressedAsState()
+            val scale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.98f)
+            val fill by animateColorAsState(
+                targetValue = when {
+                    active -> controlColors.fill
+                    pressed -> controlColors.pressed.copy(alpha = 0.65f)
+                    hovered -> controlColors.idle.copy(alpha = 0.90f)
+                    else -> Color.Transparent
+                },
+                animationSpec = if (motionEnabled) tween(Motion.controlChangeDurationMillis) else snap(),
+                label = "settings-nav-fill"
+            )
+            val inkColor by animateColorAsState(
+                targetValue = when {
+                    active -> colors.onBackground
+                    hovered -> colors.onBackground.copy(alpha = 0.88f)
+                    else -> colors.onSurfaceVariant
+                },
+                animationSpec = if (motionEnabled) tween(Motion.controlChangeDurationMillis) else snap(),
+                label = "settings-nav-ink"
+            )
+            val iconColor by animateColorAsState(
+                targetValue = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.78f),
+                animationSpec = if (motionEnabled) tween(Motion.controlChangeDurationMillis) else snap(),
+                label = "settings-nav-icon"
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 42.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(shape)
+                    .background(fill, shape)
+                    .then(
+                        if (active) Modifier.border(1.dp, controlColors.mark.copy(alpha = 0.40f), shape)
+                        else Modifier
+                    )
+                    .semantics { selected = active }
+                    .hoverable(interaction)
+                    .iknaPointerHand()
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Tab
+                    ) {
+                        if (!active) {
+                            sound.play(IknaSoundCue.TAP)
+                            onSelect(id)
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                IknaGlyphIcon(
+                    glyph = iknaSettingsSectionGlyph(id),
+                    color = iconColor,
+                    size = 15.dp
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                    color = inkColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Horizontal category selector for Settings on Android and narrow desktop windows.
+ */
+@Composable
+fun IknaSettingsCategoryTabs(
+    categories: List<Pair<String, String>>,
+    selectedId: String,
+    animations: Boolean,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = Edge
+) {
+    IknaSettingsJumpRow(
+        sections = categories,
+        activeId = selectedId,
+        animations = animations,
+        onJump = onSelect,
+        modifier = modifier,
+        horizontalPadding = horizontalPadding
+    )
 }

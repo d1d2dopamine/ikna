@@ -17,7 +17,11 @@ data class IknaControlColors(
     val label: Color,
     val quietLabel: Color,
     val outline: Color,
-    val mark: Color
+    val mark: Color,
+    val primaryFill: Color = fill,
+    val primaryHover: Color = hover,
+    val primaryPressed: Color = pressed,
+    val primaryLabel: Color = label
 )
 
 val LocalIknaControlColors = staticCompositionLocalOf { controlColors(DarkPalette) }
@@ -39,6 +43,11 @@ fun controlColors(p: IknaPalette): IknaControlColors {
     val pressed = readableFill(p, p.accent, if (p.light) CONTROL_PRESS_LIGHT else CONTROL_PRESS_DARK)
     val idle = readableFill(p, p.ink, CONTROL_IDLE_MIX)
     val surfaces = listOf(p.background, fill, hover, pressed, idle)
+    val primaryFill = primarySurface(p, 0.84f)
+    val primaryHover = primarySurface(p, 0.92f)
+    val primaryPressed = primarySurface(p, 0.74f)
+    val primarySurfaces = listOf(primaryFill, primaryHover, primaryPressed)
+    val primaryLabel = primaryInkFor(p, primarySurfaces)
     return IknaControlColors(
         fill = fill,
         hover = hover,
@@ -47,8 +56,27 @@ fun controlColors(p: IknaPalette): IknaControlColors {
         label = p.ink,
         quietLabel = quietMark(p.muted, p.ink, surfaces, QUIET_TEXT_CONTRAST),
         outline = quietMark(p.muted, p.ink, surfaces, MARK_CONTRAST),
-        mark = quietMark(p.accent, p.ink, surfaces, MARK_CONTRAST)
+        mark = quietMark(p.accent, p.ink, surfaces, MARK_CONTRAST),
+        primaryFill = primaryFill,
+        primaryHover = primaryHover,
+        primaryPressed = primaryPressed,
+        primaryLabel = primaryLabel
     )
+}
+
+/** Rich primary button fill softened slightly against background so near-white accents stay refined. */
+private fun primarySurface(p: IknaPalette, strength: Float): Color {
+    val accentLuma = relativeLuminance(p.accent)
+    val capped = if (!p.light && accentLuma > 0.72) (strength * 0.86f).coerceIn(0.60f, 0.85f) else strength
+    return blend(p.background, p.accent, capped)
+}
+
+/** Highest-contrast readable ink over the solid primary fill states. */
+private fun primaryInkFor(p: IknaPalette, surfaces: List<Color>): Color {
+    val candidates = listOf(p.background, p.ink, Color(0xFF0A0C0E), Color(0xFFF8F9FA))
+    return candidates.maxByOrNull { candidate ->
+        surfaces.minOf { surface -> contrastRatio(candidate, surface) }
+    } ?: p.background
 }
 
 /** A valid custom ink/background pair must stay readable on the derived fill. */

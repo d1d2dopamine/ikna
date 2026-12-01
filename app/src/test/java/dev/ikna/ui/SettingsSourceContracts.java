@@ -86,36 +86,39 @@ public final class SettingsSourceContracts {
 
     public void offscreenSettingsAreNotComposedEagerly() {
         String android = source(ANDROID + "ui/settings/SettingsScreen.kt");
-        has(android, "LazyColumn(", "Android settings must stay lazy");
-        has(android, "rememberLazyListState()", "Android must retain its lazy-list state");
-        lacks(android, ".verticalScroll(", "Do not restore an eager Android settings document");
+        has(android, "var selectedSection", "Android settings must track the active category");
+        has(android, "when (selectedSection)", "Android settings must compose only the selected category");
+        has(android, "IknaSettingsCategoryTabs(", "Android settings must render top category tabs");
+        has(android, "IknaSettingsGroup(", "Android settings must group controls into matte surfaces");
         lacks(android, "private fun Anchored(", "Do not restore measured global section anchors");
-        count(android, "item\\(key = ID_", 9, "Android settings section count");
+        count(android, "\\bID_[A-Z]+ -> \\{", 9, "Android settings category branch count");
 
         String desktop = source(DESKTOP + "SettingsPane.kt");
-        has(desktop, "LazyColumn(", "Desktop must use the same lazy section model");
-        has(desktop, "rememberLazyListState()", "Desktop must retain its lazy-list state");
-        lacks(desktop, ".verticalScroll(", "Do not restore an eager desktop settings document");
-        count(desktop, "item\\(key = \"", 8, "Desktop settings section count");
-        lacks(desktop, "item(key = \"speech\"", "Desktop has no configurable speech section");
-        lacks(desktop, "item(key = \"reminder\"", "Desktop has no configurable reminder section");
+        has(desktop, "var selectedSection", "Desktop settings must track the active category");
+        has(desktop, "when (selectedSection)", "Desktop settings must compose only the selected category");
+        has(desktop, "IknaSettingsSidebar(", "Desktop settings must render a left category sidebar on wide windows");
+        has(desktop, "IknaSettingsCategoryTabs(", "Desktop settings must render category tabs on narrow windows");
+        has(desktop, "IknaSettingsGroup(", "Desktop settings must group controls into matte surfaces");
+        count(desktop, "\"[a-z]+\" -> \\{", 8, "Desktop settings category branch count");
+        lacks(desktop, "\"speech\" ->", "Desktop has no configurable speech section");
+        lacks(desktop, "\"reminder\" ->", "Desktop has no configurable reminder section");
     }
 
     public void jumpStripTargetsLazyItemsWithoutGlobalSectionMeasurement() {
         String android = source(ANDROID + "ui/settings/SettingsScreen.kt");
         String chrome = source(SHARED + "ui/settings/SettingsChrome.kt");
         String desktop = source(DESKTOP + "SettingsPane.kt");
-        // Item observation moved to shared; destination scrolling stays in the host.
+        // Shared jump row retains lazy-list observation; settings pages switch categories directly without pixel anchors.
         has(chrome, "listState.layoutInfo", "The shared jump strip must follow the active lazy item");
         has(chrome, "resolveActiveSettingsSectionId(", "The shared jump strip must resolve the active section from visible lazy items");
-        has(android, "IknaSettingsJumpRow(", "Android must actually use the shared jump strip");
-        has(android, "listState = listState", "Android must pass its real list state");
-        has(android, "animateScrollToItem(targetIndex)", "Animated Android section navigation");
-        has(android, "scrollToItem(targetIndex)", "Non-animated Android section navigation");
+        has(chrome, "fun IknaSettingsCategoryTabs(", "The shared category tabs wrapper must exist");
+        has(chrome, "fun IknaSettingsSidebar(", "The shared desktop sidebar must exist");
+        has(android, "IknaSettingsCategoryTabs(", "Android must use the shared category tabs");
+        has(android, "LaunchedEffect(selectedSection)", "Android must reset scroll when switching category");
         lacks(android, "Anchored(ID_", "Navigation must not depend on global pixel measurement");
-        has(desktop, "IknaSettingsJumpRow(sections, listState, settings.animations", "Desktop must use shared observation");
-        has(desktop, "animateScrollToItem(index)", "Animated desktop section navigation");
-        has(desktop, "scrollToItem(index)", "Non-animated desktop section navigation");
+        has(desktop, "IknaSettingsSidebar(", "Desktop must use the shared category sidebar");
+        has(desktop, "IknaSettingsCategoryTabs(", "Desktop narrow windows must use the shared category tabs");
+        has(desktop, "LaunchedEffect(selectedSection)", "Desktop must reset scroll when switching category");
     }
 
     public void speechEngineWaitsUntilItsSectionIsVisible() {
@@ -140,20 +143,10 @@ public final class SettingsSourceContracts {
         if (chrome.indexOf(guard) >= chrome.indexOf("row.animateScrollTo(")) {
             throw new AssertionError("The fling guard must run before starting horizontal scroll animation");
         }
-        has(android, "IknaSettingsJumpRow(", "The guarded shared strip must be connected on Android");
-        has(android, "listState = listState", "The strip must observe the actual Android list");
+        has(android, "IknaSettingsCategoryTabs(", "The guarded shared strip must be connected on Android");
+        has(android, "scrollState.scrollTo(0)", "Switching Android categories resets scroll cleanly without a competing jump animation");
         lacks(android, "return@JumpRow", "No obsolete composable callback label");
         lacks(android, "return@IknaJumpRow", "Do not replace an obsolete callback label with another invalid label");
-        long typedItems = 0;
-        for (String line : android.split("\\r\\n|\\r|\\n", -1)) {
-            if (line.contains("item(key = ID_")
-                    && line.contains("contentType = SETTINGS_SECTION_CONTENT_TYPE")) {
-                typedItems++;
-            }
-        }
-        if (typedItems != 9) {
-            throw new AssertionError("All nine Android lazy sections must retain a common content type; found " + typedItems);
-        }
     }
 
     public void autoLoadModeShowsNoMeasuredNorm() {

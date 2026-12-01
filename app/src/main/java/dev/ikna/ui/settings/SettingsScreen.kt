@@ -43,13 +43,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +83,7 @@ import dev.ikna.data.prefs.IknaSettings
 import dev.ikna.data.prefs.LANGUAGE_SYSTEM
 import dev.ikna.data.prefs.ThemeMode
 import dev.ikna.ui.theme.BarHeight
+import dev.ikna.ui.theme.IknaButtonTone
 import dev.ikna.ui.theme.IknaChip
 import dev.ikna.ui.theme.IknaDialog
 import dev.ikna.ui.theme.IknaBottomBar
@@ -92,10 +92,12 @@ import dev.ikna.ui.theme.IknaGlyphIcon
 import dev.ikna.ui.theme.IknaHexField
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaRule
+import dev.ikna.ui.theme.IknaSegmentedControl
 import dev.ikna.ui.theme.IknaSwatch
 import dev.ikna.ui.theme.LocalIknaControlColors
 import dev.ikna.ui.theme.MIN_READABLE_CONTRAST
 import dev.ikna.ui.theme.Motion
+import dev.ikna.ui.theme.Space
 import dev.ikna.ui.theme.contrastRatio
 import dev.ikna.ui.theme.palettePreviewUsesGrey
 import dev.ikna.ui.theme.hexOf
@@ -202,12 +204,10 @@ fun SettingsScreen(
         routeSettled = true
     }
 
-    val listState = rememberLazyListState()
-    val speechSectionVisible by remember {
-        derivedStateOf {
-            listState.layoutInfo.visibleItemsInfo.any { it.index == SPEECH_SECTION_INDEX }
-        }
-    }
+    var selectedSection by remember { mutableStateOf(ID_LOAD) }
+    val scrollState = rememberScrollState()
+    LaunchedEffect(selectedSection) { scrollState.scrollTo(0) }
+    val speechSectionVisible = selectedSection == ID_SPEECH
 
 
     // Whether anything can speak at all. Which voice reads which deck is a
@@ -428,725 +428,622 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            // The jump row reads keyed sections near the top of the viewport.
-            IknaSettingsJumpRow(
-                sections = JUMPS,
-                listState = listState,
+            // Option A: category tabs switch the active settings category directly, eliminating the endless vertical sheet.
+            IknaSettingsCategoryTabs(
+                categories = JUMPS,
+                selectedId = selectedSection,
                 animations = settings.animations,
-                settled = routeSettled
-            ) { id ->
-                val targetIndex = JUMPS.indexOfFirst { it.first == id }
-                // Keep this lambda expression-only. A labelled return inherited the
-                // old JumpRow call name and became illegal after scroll observation
-                // moved into SettingsJumpRow.
-                if (targetIndex >= 0) {
-                    scope.launch {
-                        if (settings.animations) {
-                            listState.animateScrollToItem(targetIndex)
-                        } else {
-                            listState.scrollToItem(targetIndex)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
+                onSelect = { selectedSection = it }
+            )
+            Spacer(Modifier.height(8.dp))
             IknaRule(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f))
 
-            LazyColumn(
-                state = listState,
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 20.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 20.dp)
             ) {
-                item(key = ID_LOAD, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(S.t("set.013"), null, icon = iknaSettingsSectionGlyph(ID_LOAD), showBreak = false) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IknaChip(
-                                label = S.t("set.015"),
-                                selected = settings.autoLoad,
-                                onClick = { scope.launch { container.settings.setAutoLoad(true) } }
-                            )
-                            IknaChip(
-                                label = S.t("set.016"),
-                                selected = !settings.autoLoad,
-                                onClick = {
-                                    scope.launch {
-                                        container.settings.setManualLoad(settings.manualLoad)
-                                    }
-                                }
-                            )
-                        }
-                        // In AUTO the app shows no figure here: a number under
-                        // the mode chips reads as a daily norm, and the adaptive
-                        // load is the one thing this screen must not turn into a
-                        // quota (docs/ai-audits.md 7.2).
-                        if (!settings.autoLoad) {
-                            Spacer(Modifier.height(16.dp))
-                            IknaSettingsStepper(
-                                value = settings.manualLoad,
-                                enabled = !busy,
-                                onChange = { next ->
-                                    scope.launch { container.settings.setManualLoad(next) }
-                                }
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = S.t("set.018"),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                item(key = ID_LOOK, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(S.t("set.019"), null, icon = iknaSettingsSectionGlyph(ID_LOOK)) {
-                        // Which palette, then how it is lit. In that order, because
-                        // the palette is the app's face and the mode is only the lamp
-                        // pointed at it — and because the tiles below are the answer to
-                        // "what do these look like", which no list of words is.
-                        Text(
-                            text = S.t("set.114"),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        IknaPaletteTiles(
-                            selectedId = settings.paletteId,
-                            grey = palettePreviewUsesGrey(settings, systemDark = isSystemInDarkTheme()),
-                            onPick = { id -> scope.launch { container.settings.setPalette(id) } }
-                        )
-                        Spacer(Modifier.height(20.dp))
-                        Text(
-                            text = S.t("set.122"),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        // Two rows of two rather than one row of four: "как в системе"
-                        // is three words long in every language the app speaks, and
-                        // four chips on one line either truncate it or run off the
-                        // edge on a narrow phone.
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ThemeMode.entries.chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    pair.forEach { mode ->
-                                        IknaChip(
-                                            label = themeLabel(mode),
-                                            selected = settings.theme == mode,
-                                            modifier = Modifier.weight(1f),
-                                            onClick = {
-                                                scope.launch { container.settings.setTheme(mode) }
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(18.dp))
-                        Text(
-                            text = S.t("set.153"),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IknaChip(
-                                label = S.t("set.151"),
-                                selected = settings.appearanceVariant == IknaAppearanceVariant.ANGULAR,
-                                onClick = {
-                                    scope.launch {
-                                        container.settings.setAppearanceVariant(IknaAppearanceVariant.ANGULAR)
-                                    }
-                                }
-                            )
-                            IknaChip(
-                                label = S.t("set.152"),
-                                selected = settings.appearanceVariant == IknaAppearanceVariant.ROUNDED,
-                                onClick = {
-                                    scope.launch {
-                                        container.settings.setAppearanceVariant(IknaAppearanceVariant.ROUNDED)
-                                    }
-                                }
-                            )
-                        }
-                        if (settings.theme == ThemeMode.CUSTOM) {
-                            Spacer(Modifier.height(16.dp))
-                            SettingsCustomColors(
-                                settings = settings,
-                                onChange = { background, ink, muted, accent ->
-                                    scope.launch {
-                                        container.settings.setCustomColors(background, ink, muted, accent)
-                                    }
-                                }
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        IknaSettingsToggleRow(
-                            title = S.t("set.020"),
-                            subtitle = null,
-                            checked = settings.animations,
-                            onCheckedChange = { scope.launch { container.settings.setAnimations(it) } }
-                        )
-                        IknaSettingsToggleRow(
-                            title = S.t("set.ui_sounds"),
-                            subtitle = null,
-                            checked = settings.uiSounds,
-                            onCheckedChange = { scope.launch { container.settings.setUiSounds(it) } }
-                        )
-                        IknaSettingsToggleRow(
-                            title = S.t("set.022"),
-                            subtitle = null,
-                            checked = settings.haptics,
-                            onCheckedChange = { scope.launch { container.settings.setHaptics(it) } }
-                        )
-
-                        IknaSettingsToggleRow(
-                            title = S.t("bar.003"),
-                            subtitle = null,
-                            checked = settings.leftHanded,
-                            onCheckedChange = { scope.launch { container.settings.setLeftHanded(it) } }
-                        )
-                        IknaSettingsToggleRow(
-                            title = S.t("bar.dock_top"),
-                            subtitle = null,
-                            checked = settings.homeDockAtTop,
-                            onCheckedChange = { scope.launch { container.settings.setHomeDockAtTop(it) } }
-                        )
-                        IknaSettingsToggleRow(
-                            title = S.t("bar.dock_full"),
-                            subtitle = null,
-                            checked = settings.homeDockFullWidth,
-                            onCheckedChange = { scope.launch { container.settings.setHomeDockFullWidth(it) } }
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        dev.ikna.ui.decks.IknaDeckBackgroundSettings(
-                            background = settings.deckBackground,
-                            onBackground = { background -> scope.launch { container.settings.setDeckBackground(background) } }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        IknaSettingsToggleRow(
-                            title = S.t("deck.background_anim"),
-                            subtitle = null,
-                            checked = settings.deckBackgroundAnimation,
-                            onCheckedChange = { scope.launch { container.settings.setDeckBackgroundAnimation(it) } }
-                        )
-                    }
-                }
-
-                item(key = ID_LANGUAGE, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(S.t("set.024"), null, icon = iknaSettingsSectionGlyph(ID_LANGUAGE)) {
-                        // Two chips to a row rather than one full-width chip per
-                        // language. A section that grows by a row of forty-four
-                        // points for every language added is a section that becomes a
-                        // wall the moment the app speaks six languages instead of
-                        // three -- and past the fold it stops growing at all: what is
-                        // shown then is the phone's own setting and whatever is
-                        // chosen, with the rest one tap away.
-                        val folded = LANGUAGES.size > LANGUAGE_FOLD && !languagesOpen
-                        val shown = if (!folded) LANGUAGES else LANGUAGES.filter {
-                            it == LANGUAGE_SYSTEM || it == settings.language
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            shown.chunked(2).forEach { pair ->
-                                Row(
-                                    modifier = Modifier.height(IntrinsicSize.Min),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    pair.forEach { code ->
-                                        IknaChip(
-                                            label = languageLabel(code),
-                                            selected = settings.language == code,
-                                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                                            onClick = {
-                                                scope.launch { container.settings.setLanguage(code) }
-                                            }
-                                        )
-                                    }
-                                    // A last row of one must not stretch to the width
-                                    // of two, or the grid stops being a grid.
-                                    repeat(2 - pair.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                        }
-                        if (LANGUAGES.size > LANGUAGE_FOLD) {
-                            Spacer(Modifier.height(8.dp))
-                            IknaTextButton(
-                                label = if (languagesOpen) S.t("set.065") else S.t("set.128"),
-                                onClick = { languagesOpen = !languagesOpen },
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                item(key = ID_SPEECH, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(
-                        S.t("set.026") + " · " + S.t("set.123"),
-                        S.t("set.124") + " " + S.t("set.027"),
-                        icon = iknaSettingsSectionGlyph(ID_SPEECH)
-                    ) {
-                        SettingsSpeechSectionContent(
-                            context = context,
-                            container = container,
-                            settings = settings,
-                            speechStatus = speechStatus,
-                            scope = scope,
-                            onOpenVoice = onOpenVoice,
-                            onMessage = { message = it }
-                        )
-                    }
-                }
-
-                item(key = ID_FONT, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(
-                        S.t("set.040"),
-                        S.t("set.041"),
-                        icon = iknaSettingsSectionGlyph(ID_FONT)
-                    ) {
-                        SettingsFontSectionContent(
-                            container = container,
-                            settings = settings,
-                            busy = busy,
-                            scope = scope,
-                            onPickFont = { fontPicker.launch(arrayOf("*/*")) }
-                        )
-                    }
-                }
-
-                item(key = ID_REMINDER, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(S.t("set.047"), null, icon = iknaSettingsSectionGlyph(ID_REMINDER)) {
-                        SettingsReminderSectionContent(
-                            context = context,
-                            container = container,
-                            settings = settings,
-                            scope = scope,
-                            onRequestNotificationPermission = { notificationPermission.launch(it) }
-                        )
-                    }
-                }
-
-                item(key = ID_UPDATE, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(S.t("set.138"), S.t("set.139"), icon = iknaSettingsSectionGlyph(ID_UPDATE)) {
-                        SettingsUpdateSectionContent(
-                            context = context,
-                            container = container,
-                            settings = settings,
-                            scope = scope,
-                            updateBusy = updateBusy,
-                            updateFound = updateFound,
-                            updateNote = updateNote,
-                            updateDownload = updateDownload,
-                            onUpdateBusyChange = { updateBusy = it },
-                            onUpdateFoundChange = { updateFound = it },
-                            onUpdateNoteChange = { updateNote = it }
-                        )
-                    }
-                }
-
-                item(key = ID_DATA, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(
-                        S.t("set.052"),
-                        S.t("set.053"),
-                        icon = iknaSettingsSectionGlyph(ID_DATA)
-                    ) {
-                        LocalProfileSettingsCard(
-                            profileName = settings.profileName,
-                            onSaveName = { name -> scope.launch { container.settings.setProfileName(name) } }
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        if (!container.isDeveloperMode) {
-                            DeviceSyncSettings(
-                                controller = container.deviceSync,
-                                scannedCode = scannedSyncCode,
-                                onScannedCodeConsumed = { scannedSyncCode = null },
-                                onScanQr = {
-                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                        showQrScanner = true
-                                    } else {
-                                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                                    }
-                                },
-                                localProfileName = settings.profileName
-                            )
-                            SyncFilePanel(
-                                busy = syncFileBusy,
-                                statusMessage = syncFileStatus,
-                                isError = syncFileError,
-                                onExportFile = {
-                                    syncFileExportPicker.launch("ikna-sync.${dev.ikna.sync.SyncDeltaFile.FILE_EXTENSION}")
-                                },
-                                onMergeFile = {
-                                    syncFileMergePicker.launch(arrayOf("*/*"))
-                                }
-                            )
-                            Spacer(Modifier.height(16.dp))
-                        } else {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline)
-                                    .padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = S.t("sync.title"),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                Text(
-                                    text = S.t("sync.dev_notice"),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        IknaSettingsToggleRow(
-                            title = S.t("set.054"),
-                            subtitle = S.t("set.055"),
-                            checked = settings.autoExport,
-                            onCheckedChange = { scope.launch { container.settings.setAutoExport(it) } }
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IknaWideButton(
-                                label = S.t("set.056"),
-                                modifier = Modifier.weight(1f),
-                                height = 52.dp,
-                                enabled = !busy,
-                                onClick = {
-                                    scope.launch {
-                                        busy = true
-                                        val current = container.settings.current()
-                                        // Two files: the log, and the look. The second
-                                        // one is small and it is the difference between
-                                        // a restore that gives your app back and one
-                                        // that gives you a stranger's app with your
-                                        // history in it.
-                                        val outcome = withContext(Dispatchers.IO) {
-                                            runCatching {
-                                                val log = container.jsonExporter.export()
-                                                container.jsonExporter.exportSettings(
-                                                    SettingsBackup.encode(
-                                                        current,
-                                                        synthetic = container.isDeveloperMode
-                                                    )
-                                                )
-                                                log
-                                            }
+                when (selectedSection) {
+                    ID_LOAD -> {
+                        IknaSettingsSection(S.t("set.013"), null, icon = iknaSettingsSectionGlyph(ID_LOAD), showBreak = false) {
+                            IknaSettingsGroup {
+                                IknaSegmentedControl(
+                                    options = listOf(true to S.t("set.015"), false to S.t("set.016")),
+                                    selected = settings.autoLoad,
+                                    onSelect = { auto ->
+                                        scope.launch {
+                                            if (auto) container.settings.setAutoLoad(true)
+                                            else container.settings.setManualLoad(settings.manualLoad)
                                         }
-                                        busy = false
-                                        // An empty log is not a failure, and saying "не
-                                        // удалось" for it sends the user looking for a
-                                        // problem that does not exist.
-                                        message = when {
-                                            outcome.isFailure -> S.t("set.057")
-                                            outcome.getOrNull() == null ->
-                                                S.t("set.058")
-                                            else -> S.t("set.059")
-                                        }
-                                    }
-                                }
-                            )
-                            IknaWideButton(
-                                label = S.t("set.060"),
-                                modifier = Modifier.weight(1f),
-                                height = 52.dp,
-                                enabled = !busy,
-                                onClick = { restorePicker.launch(arrayOf("*/*")) }
-                            )
-                        }
-
-                        restoreMessage?.let { status ->
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                text = status,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        // Cards taken out of rotation by "this card is wrong".
-                        //
-                        // Marking a card wrong has to be one tap and no dialog, or it
-                        // will not be used and a bad card stays in the rotation. The
-                        // price of that is that it can be tapped by accident, and a
-                        // card removed by accident with no way back would be data loss
-                        // in an app whose whole promise is that nothing is lost. So the
-                        // door is here, it only appears when there is something behind
-                        // it, and it says how many.
-                        val quarantined = suppressedOf(settings.suppressed).size
-                        if (quarantined > 0) {
-                            Spacer(Modifier.height(20.dp))
-                            Text(
-                                text = S.t("set.135") + quarantined,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            IknaTextButton(
-                                label = S.t("set.136"),
-                                onClick = {
-                                    scope.launch {
-                                        container.settings.clearSuppressed()
-                                        // The day was planned without them in it.
-                                        container.learningRepository.invalidatePlan()
-                                        message = S.t("set.137")
-                                    }
-                                }
-                            )
-                        }
-
-                        Spacer(Modifier.height(20.dp))
-                        Text(
-                            text = S.t("diag.001"),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = S.t("diag.002"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        IknaTextButton(
-                            label = when {
-                                diagnosticsBusy -> S.t("diag.005")
-                                diagnosticsOpen -> S.t("diag.004")
-                                else -> S.t("diag.003")
-                            },
-                            onClick = {
-                                if (diagnosticsBusy) return@IknaTextButton
-                                if (diagnosticsOpen) {
-                                    diagnosticsOpen = false
-                                } else {
-                                    diagnosticsOpen = true
-                                    diagnosticsBusy = true
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) {
-                                            runCatching { collectDiagnostics(context, container) }
-                                        }
-                                        diagnostics = result.getOrNull()
-                                        diagnosticsBusy = false
-                                        if (result.isFailure) message = S.t("diag.008")
-                                    }
-                                }
-                            },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        val report = diagnostics
-                        if (diagnosticsOpen && report != null) {
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                text = report,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            IknaWideButton(
-                                label = S.t("diag.006"),
-                                height = 52.dp,
-                                onClick = {
-                                    context.getSystemService(ClipboardManager::class.java)
-                                        ?.setPrimaryClip(
-                                            ClipData.newPlainText("ikna diagnostics", report)
-                                        )
-                                    message = S.t("diag.007")
-                                }
-                            )
-                        }
-                    }
-                }
-
-                item(key = ID_ADVANCED, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(S.t("set.063"), null, icon = iknaSettingsSectionGlyph(ID_ADVANCED)) {
-                        if (container.isDeveloperMode) {
-                            dev.ikna.ui.dev.DeveloperProfileControls(
-                                profile = container.dataProfile, enabled = !developerRestarting,
-                                onSwitch = ::restartWithProfile
-                            )
-                            Spacer(Modifier.height(12.dp))
-                        }
-                        IknaTextButton(
-                            label = if (advancedOpen) S.t("set.065") else S.t("set.066"),
-                            onClick = { if (!developerRestarting) advancedOpen = !advancedOpen },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        if (advancedOpen) {
-                            Spacer(Modifier.height(16.dp))
-                            if (!container.isDeveloperMode) {
-                                dev.ikna.ui.dev.DeveloperProfileControls(
-                                    profile = container.dataProfile, enabled = !developerRestarting,
-                                    onSwitch = ::restartWithProfile
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
                                 )
-                            } else {
-                                container.developerTools?.let { tools ->
-                                    dev.ikna.ui.dev.DeveloperToolsPanel(
-                                        tools = tools, enabled = !developerRestarting,
-                                        applyProductLimits = settings.developerApplyProductLimits,
-                                        onOpen = onOpenDeveloper
+                                if (!settings.autoLoad) {
+                                    Spacer(Modifier.height(8.dp))
+                                    IknaSettingsStepper(
+                                        value = settings.manualLoad,
+                                        enabled = !busy,
+                                        onChange = { next ->
+                                            scope.launch { container.settings.setManualLoad(next) }
+                                        }
+                                    )
+                                    Text(
+                                        text = S.t("set.018"),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Spacer(Modifier.height(12.dp))
-                                dev.ikna.ui.dev.DeveloperScenarioControls(
-                                    scenarioId = settings.developerScenario, enabled = !developerRestarting,
-                                    onReseed = { scenario ->
-                                        check(!developerRestarting)
-                                        container.requestDeveloperScenario(scenario)
-                                        try { restartWithProfile(IknaDataProfile.DEVELOPER) }
-                                        catch (failure: Exception) {
-                                            container.cancelDeveloperScenarioRequest()
-                                            throw failure
-                                        }
-                                    }
-                                )
                             }
+                        }
+                    }
 
-                            Spacer(Modifier.height(18.dp))
-                            Text(
-                                text = S.t("set.144"),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            IknaSettingsToggleRow(
-                                title = S.t("pseudo.001"),
-                                subtitle = S.t("pseudo.002"),
-                                checked = settings.pseudoLocale,
-                                onCheckedChange = {
-                                    scope.launch { container.settings.setPseudoLocale(it) }
+                    ID_LOOK -> {
+                        IknaSettingsSection(S.t("set.019"), null, icon = iknaSettingsSectionGlyph(ID_LOOK), showBreak = false) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                                IknaSettingsGroup(title = S.t("set.114")) {
+                                    IknaPaletteTiles(
+                                        selectedId = settings.paletteId,
+                                        grey = palettePreviewUsesGrey(settings, systemDark = isSystemInDarkTheme()),
+                                        onPick = { id -> scope.launch { container.settings.setPalette(id) } }
+                                    )
                                 }
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            if (container.isDeveloperMode) {
-                                IknaWideButton(
-                                    label = S.t("set.067"),
-                                    height = 52.dp,
-                                    enabled = !busy,
-                                    onClick = {
-                                        scope.launch {
-                                            busy = true
-                                            withContext(Dispatchers.IO) {
-                                                container.components.rebuildFromReviews()
-                                            }
-                                            busy = false
-                                            message = S.t("set.068")
-                                        }
-                                    }
-                                )
-                            }
-                            // The way into the technical screen, in debug builds
-                            // only. This is not a hidden button: in a release build
-                            // the screen behind it is not compiled at all, and
-                            // `available` is a constant false, so the branch is gone
-                            // before R8 would have had a chance to look at it (R8 is
-                            // off here anyway). See ui/debug/DebugHooks.kt, of which
-                            // there are two.
-                            if (DebugHooks.available) {
-                                Spacer(Modifier.height(8.dp))
-                                IknaWideButton(
-                                    label = S.t("set.069"),
-                                    height = 52.dp,
-                                    onClick = onOpenDebug
-                                )
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            IknaTextButton(
-                                label = S.t("set.070"),
-                                onClick = { confirmReset = true },
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            Spacer(Modifier.height(24.dp))
-                            Text(
-                                text = S.t("set.071"),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = S.t("set.072"),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            IknaWideButton(
-                                label = if (wipeArmed) S.t("set.073") else S.t("set.074"),
-                                enabled = !busy,
-                                height = 60.dp,
-                                onClick = {
-                                    if (!wipeArmed) {
-                                        wipeArmed = true
-                                        message = S.t("set.075")
-                                    } else {
-                                        wipeArmed = false
-                                        busy = true
-                                        scope.launch {
-                                            try {
-                                                withContext(Dispatchers.IO) {
-                                                    backupJournalThenWipe(
-                                                        exportJournal = { container.jsonExporter.export() },
-                                                        exportSettings = {
-                                                            container.jsonExporter.exportSettings(
-                                                                SettingsBackup.encode(
-                                                                    container.settings.current(),
-                                                                    synthetic = container.isDeveloperMode
-                                                                )
-                                                            )
-                                                        },
-                                                        wipe = {
-                                                            container.wipeDatabase()
-                                                            container.settings.clearAll()
+                                IknaSettingsGroup {
+                                    Text(
+                                        text = S.t("set.122"),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        ThemeMode.entries.chunked(2).forEach { pair ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                pair.forEach { mode ->
+                                                    IknaChip(
+                                                        label = themeLabel(mode),
+                                                        selected = settings.theme == mode,
+                                                        modifier = Modifier.weight(1f),
+                                                        onClick = {
+                                                            scope.launch { container.settings.setTheme(mode) }
                                                         }
                                                     )
                                                 }
-                                                dev.ikna.ProfileRestartActivity.restart(context)
-                                            } catch (cancelled: CancellationException) {
-                                                throw cancelled
-                                            } catch (failure: Exception) {
-                                                message = S.t(if (failure is PreWipeBackupException)
-                                                    "wipe.001" else "wipe.002")
-                                            } finally {
-                                                busy = false
                                             }
                                         }
                                     }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = S.t("set.153"),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    IknaSegmentedControl(
+                                        options = listOf(
+                                            IknaAppearanceVariant.ANGULAR to S.t("set.151"),
+                                            IknaAppearanceVariant.ROUNDED to S.t("set.152")
+                                        ),
+                                        selected = settings.appearanceVariant,
+                                        onSelect = { variant ->
+                                            scope.launch { container.settings.setAppearanceVariant(variant) }
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    if (settings.theme == ThemeMode.CUSTOM) {
+                                        Spacer(Modifier.height(8.dp))
+                                        SettingsCustomColors(
+                                            settings = settings,
+                                            onChange = { background, ink, muted, accent ->
+                                                scope.launch {
+                                                    container.settings.setCustomColors(background, ink, muted, accent)
+                                                }
+                                            }
+                                        )
+                                    }
                                 }
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = if (wipeArmed) S.t("set.076") else S.t("set.077"),
-                                style = MaterialTheme.typography.bodySmall,
-                                // The palette decides what danger looks like, and on a
-                                // warm palette it is not a colour at all: see
-                                // dangerFor in Theme.kt.
-                                color = MaterialTheme.colorScheme.error
-                            )
+                                IknaSettingsGroup {
+                                    IknaSettingsToggleRow(
+                                        title = S.t("set.020"),
+                                        subtitle = null,
+                                        checked = settings.animations,
+                                        onCheckedChange = { scope.launch { container.settings.setAnimations(it) } }
+                                    )
+                                    IknaSettingsToggleRow(
+                                        title = S.t("set.ui_sounds"),
+                                        subtitle = null,
+                                        checked = settings.uiSounds,
+                                        onCheckedChange = { scope.launch { container.settings.setUiSounds(it) } }
+                                    )
+                                    IknaSettingsToggleRow(
+                                        title = S.t("set.022"),
+                                        subtitle = null,
+                                        checked = settings.haptics,
+                                        onCheckedChange = { scope.launch { container.settings.setHaptics(it) } }
+                                    )
+                                    IknaSettingsToggleRow(
+                                        title = S.t("deck.background_anim"),
+                                        subtitle = null,
+                                        checked = settings.deckBackgroundAnimation,
+                                        onCheckedChange = { scope.launch { container.settings.setDeckBackgroundAnimation(it) } }
+                                    )
+                                }
+                                IknaSettingsGroup {
+                                    IknaSettingsToggleRow(
+                                        title = S.t("bar.003"),
+                                        subtitle = null,
+                                        checked = settings.leftHanded,
+                                        onCheckedChange = { scope.launch { container.settings.setLeftHanded(it) } }
+                                    )
+                                    IknaSettingsToggleRow(
+                                        title = S.t("bar.dock_top"),
+                                        subtitle = null,
+                                        checked = settings.homeDockAtTop,
+                                        onCheckedChange = { scope.launch { container.settings.setHomeDockAtTop(it) } }
+                                    )
+                                    IknaSettingsToggleRow(
+                                        title = S.t("bar.dock_full"),
+                                        subtitle = null,
+                                        checked = settings.homeDockFullWidth,
+                                        onCheckedChange = { scope.launch { container.settings.setHomeDockFullWidth(it) } }
+                                    )
+                                }
+                                IknaSettingsGroup {
+                                    dev.ikna.ui.decks.IknaDeckBackgroundSettings(
+                                        background = settings.deckBackground,
+                                        onBackground = { background -> scope.launch { container.settings.setDeckBackground(background) } }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    ID_LANGUAGE -> {
+                        IknaSettingsSection(S.t("set.024"), null, icon = iknaSettingsSectionGlyph(ID_LANGUAGE), showBreak = false) {
+                            IknaSettingsGroup {
+                                val folded = LANGUAGES.size > LANGUAGE_FOLD && !languagesOpen
+                                val shown = if (!folded) LANGUAGES else LANGUAGES.filter {
+                                    it == LANGUAGE_SYSTEM || it == settings.language
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    shown.chunked(2).forEach { pair ->
+                                        Row(
+                                            modifier = Modifier.height(IntrinsicSize.Min),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            pair.forEach { code ->
+                                                IknaChip(
+                                                    label = languageLabel(code),
+                                                    selected = settings.language == code,
+                                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                                    onClick = {
+                                                        scope.launch { container.settings.setLanguage(code) }
+                                                    }
+                                                )
+                                            }
+                                            repeat(2 - pair.size) { Spacer(Modifier.weight(1f)) }
+                                        }
+                                    }
+                                }
+                                if (LANGUAGES.size > LANGUAGE_FOLD) {
+                                    IknaTextButton(
+                                        label = if (languagesOpen) S.t("set.065") else S.t("set.128"),
+                                        onClick = { languagesOpen = !languagesOpen },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    ID_SPEECH -> {
+                        IknaSettingsSection(
+                            S.t("set.026") + " · " + S.t("set.123"),
+                            S.t("set.124") + " " + S.t("set.027"),
+                            icon = iknaSettingsSectionGlyph(ID_SPEECH),
+                            showBreak = false
+                        ) {
+                            IknaSettingsGroup {
+                                SettingsSpeechSectionContent(
+                                    context = context,
+                                    container = container,
+                                    settings = settings,
+                                    speechStatus = speechStatus,
+                                    scope = scope,
+                                    onOpenVoice = onOpenVoice,
+                                    onMessage = { message = it }
+                                )
+                            }
+                        }
+                    }
+
+                    ID_FONT -> {
+                        IknaSettingsSection(
+                            S.t("set.040"),
+                            S.t("set.041"),
+                            icon = iknaSettingsSectionGlyph(ID_FONT),
+                            showBreak = false
+                        ) {
+                            IknaSettingsGroup {
+                                SettingsFontSectionContent(
+                                    container = container,
+                                    settings = settings,
+                                    busy = busy,
+                                    scope = scope,
+                                    onPickFont = { fontPicker.launch(arrayOf("*/*")) }
+                                )
+                            }
+                        }
+                    }
+
+                    ID_REMINDER -> {
+                        IknaSettingsSection(S.t("set.047"), null, icon = iknaSettingsSectionGlyph(ID_REMINDER), showBreak = false) {
+                            IknaSettingsGroup {
+                                SettingsReminderSectionContent(
+                                    context = context,
+                                    container = container,
+                                    settings = settings,
+                                    scope = scope,
+                                    onRequestNotificationPermission = { notificationPermission.launch(it) }
+                                )
+                            }
+                        }
+                    }
+
+                    ID_UPDATE -> {
+                        IknaSettingsSection(S.t("set.138"), S.t("set.139"), icon = iknaSettingsSectionGlyph(ID_UPDATE), showBreak = false) {
+                            IknaSettingsGroup {
+                                SettingsUpdateSectionContent(
+                                    context = context,
+                                    container = container,
+                                    settings = settings,
+                                    scope = scope,
+                                    updateBusy = updateBusy,
+                                    updateFound = updateFound,
+                                    updateNote = updateNote,
+                                    updateDownload = updateDownload,
+                                    onUpdateBusyChange = { updateBusy = it },
+                                    onUpdateFoundChange = { updateFound = it },
+                                    onUpdateNoteChange = { updateNote = it }
+                                )
+                            }
+                        }
+                    }
+
+                    ID_DATA -> {
+                        IknaSettingsSection(
+                            S.t("set.052"),
+                            S.t("set.053"),
+                            icon = iknaSettingsSectionGlyph(ID_DATA),
+                            showBreak = false
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                                LocalProfileSettingsCard(
+                                    profileName = settings.profileName,
+                                    onSaveName = { name -> scope.launch { container.settings.setProfileName(name) } }
+                                )
+                                if (!container.isDeveloperMode) {
+                                    DeviceSyncSettings(
+                                        controller = container.deviceSync,
+                                        scannedCode = scannedSyncCode,
+                                        onScannedCodeConsumed = { scannedSyncCode = null },
+                                        onScanQr = {
+                                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                                showQrScanner = true
+                                            } else {
+                                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                            }
+                                        },
+                                        localProfileName = settings.profileName
+                                    )
+                                    IknaSettingsGroup {
+                                        SyncFilePanel(
+                                            busy = syncFileBusy,
+                                            statusMessage = syncFileStatus,
+                                            isError = syncFileError,
+                                            onExportFile = {
+                                                syncFileExportPicker.launch("ikna-sync.${dev.ikna.sync.SyncDeltaFile.FILE_EXTENSION}")
+                                            },
+                                            onMergeFile = {
+                                                syncFileMergePicker.launch(arrayOf("*/*"))
+                                            }
+                                        )
+                                    }
+                                } else {
+                                    IknaSettingsGroup(title = S.t("sync.title")) {
+                                        Text(
+                                            text = S.t("sync.dev_notice"),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                IknaSettingsGroup {
+                                    IknaSettingsToggleRow(
+                                        title = S.t("set.054"),
+                                        subtitle = S.t("set.055"),
+                                        checked = settings.autoExport,
+                                        onCheckedChange = { scope.launch { container.settings.setAutoExport(it) } }
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        IknaWideButton(
+                                            label = S.t("set.056"),
+                                            modifier = Modifier.weight(1f),
+                                            height = 48.dp,
+                                            enabled = !busy,
+                                            onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                    val current = container.settings.current()
+                                                    val outcome = withContext(Dispatchers.IO) {
+                                                        runCatching {
+                                                            val log = container.jsonExporter.export()
+                                                            container.jsonExporter.exportSettings(
+                                                                SettingsBackup.encode(
+                                                                    current,
+                                                                    synthetic = container.isDeveloperMode
+                                                                )
+                                                            )
+                                                            log
+                                                        }
+                                                    }
+                                                    busy = false
+                                                    message = when {
+                                                        outcome.isFailure -> S.t("set.057")
+                                                        outcome.getOrNull() == null -> S.t("set.058")
+                                                        else -> S.t("set.059")
+                                                    }
+                                                }
+                                            }
+                                        )
+                                        IknaWideButton(
+                                            label = S.t("set.060"),
+                                            modifier = Modifier.weight(1f),
+                                            height = 48.dp,
+                                            enabled = !busy,
+                                            onClick = { restorePicker.launch(arrayOf("*/*")) }
+                                        )
+                                    }
+                                    restoreMessage?.let { status ->
+                                        Text(
+                                            text = status,
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    val quarantined = suppressedOf(settings.suppressed).size
+                                    if (quarantined > 0) {
+                                        Text(
+                                            text = S.t("set.135") + quarantined,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        IknaTextButton(
+                                            label = S.t("set.136"),
+                                            onClick = {
+                                                scope.launch {
+                                                    container.settings.clearSuppressed()
+                                                    container.learningRepository.invalidatePlan()
+                                                    message = S.t("set.137")
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                                IknaSettingsGroup(title = S.t("diag.001"), subtitle = S.t("diag.002")) {
+                                    IknaTextButton(
+                                        label = when {
+                                            diagnosticsBusy -> S.t("diag.005")
+                                            diagnosticsOpen -> S.t("diag.004")
+                                            else -> S.t("diag.003")
+                                        },
+                                        onClick = {
+                                            if (diagnosticsBusy) return@IknaTextButton
+                                            if (diagnosticsOpen) {
+                                                diagnosticsOpen = false
+                                            } else {
+                                                diagnosticsOpen = true
+                                                diagnosticsBusy = true
+                                                scope.launch {
+                                                    val result = withContext(Dispatchers.IO) {
+                                                        runCatching { collectDiagnostics(context, container) }
+                                                    }
+                                                    diagnostics = result.getOrNull()
+                                                    diagnosticsBusy = false
+                                                    if (result.isFailure) message = S.t("diag.008")
+                                                }
+                                            }
+                                        },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    val report = diagnostics
+                                    if (diagnosticsOpen && report != null) {
+                                        Text(
+                                            text = report,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        IknaWideButton(
+                                            label = S.t("diag.006"),
+                                            height = 48.dp,
+                                            onClick = {
+                                                context.getSystemService(ClipboardManager::class.java)
+                                                    ?.setPrimaryClip(
+                                                        ClipData.newPlainText("ikna diagnostics", report)
+                                                    )
+                                                message = S.t("diag.007")
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ID_ADVANCED -> {
+                        IknaSettingsSection(S.t("set.063"), null, icon = iknaSettingsSectionGlyph(ID_ADVANCED), showBreak = false) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                                if (container.isDeveloperMode) {
+                                    IknaSettingsGroup {
+                                        dev.ikna.ui.dev.DeveloperProfileControls(
+                                            profile = container.dataProfile, enabled = !developerRestarting,
+                                            onSwitch = ::restartWithProfile
+                                        )
+                                    }
+                                }
+                                IknaSettingsGroup {
+                                    IknaTextButton(
+                                        label = if (advancedOpen) S.t("set.065") else S.t("set.066"),
+                                        onClick = { if (!developerRestarting) advancedOpen = !advancedOpen },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (advancedOpen) {
+                                        if (!container.isDeveloperMode) {
+                                            dev.ikna.ui.dev.DeveloperProfileControls(
+                                                profile = container.dataProfile, enabled = !developerRestarting,
+                                                onSwitch = ::restartWithProfile
+                                            )
+                                        } else {
+                                            container.developerTools?.let { tools ->
+                                                dev.ikna.ui.dev.DeveloperToolsPanel(
+                                                    tools = tools, enabled = !developerRestarting,
+                                                    applyProductLimits = settings.developerApplyProductLimits,
+                                                    onOpen = onOpenDeveloper
+                                                )
+                                            }
+                                            dev.ikna.ui.dev.DeveloperScenarioControls(
+                                                scenarioId = settings.developerScenario, enabled = !developerRestarting,
+                                                onReseed = { scenario ->
+                                                    check(!developerRestarting)
+                                                    container.requestDeveloperScenario(scenario)
+                                                    try { restartWithProfile(IknaDataProfile.DEVELOPER) }
+                                                    catch (failure: Exception) {
+                                                        container.cancelDeveloperScenarioRequest()
+                                                        throw failure
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        Text(
+                                            text = S.t("set.144"),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        IknaSettingsToggleRow(
+                                            title = S.t("pseudo.001"),
+                                            subtitle = S.t("pseudo.002"),
+                                            checked = settings.pseudoLocale,
+                                            onCheckedChange = {
+                                                scope.launch { container.settings.setPseudoLocale(it) }
+                                            }
+                                        )
+                                        if (container.isDeveloperMode) {
+                                            IknaWideButton(
+                                                label = S.t("set.067"),
+                                                height = 48.dp,
+                                                enabled = !busy,
+                                                onClick = {
+                                                    scope.launch {
+                                                        busy = true
+                                                        withContext(Dispatchers.IO) {
+                                                            container.components.rebuildFromReviews()
+                                                        }
+                                                        busy = false
+                                                        message = S.t("set.068")
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        if (DebugHooks.available) {
+                                            IknaWideButton(
+                                                label = S.t("set.069"),
+                                                height = 48.dp,
+                                                onClick = onOpenDebug
+                                            )
+                                        }
+                                        IknaTextButton(
+                                            label = S.t("set.070"),
+                                            onClick = { confirmReset = true },
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                if (advancedOpen) {
+                                    IknaSettingsGroup(title = S.t("set.071"), subtitle = S.t("set.072")) {
+                                        IknaWideButton(
+                                            label = if (wipeArmed) S.t("set.073") else S.t("set.074"),
+                                            enabled = !busy,
+                                            height = 52.dp,
+                                            tone = if (wipeArmed) IknaButtonTone.DESTRUCTIVE else IknaButtonTone.SECONDARY,
+                                            onClick = {
+                                                if (!wipeArmed) {
+                                                    wipeArmed = true
+                                                    message = S.t("set.075")
+                                                } else {
+                                                    wipeArmed = false
+                                                    busy = true
+                                                    scope.launch {
+                                                        try {
+                                                            withContext(Dispatchers.IO) {
+                                                                backupJournalThenWipe(
+                                                                    exportJournal = { container.jsonExporter.export() },
+                                                                    exportSettings = {
+                                                                        container.jsonExporter.exportSettings(
+                                                                            SettingsBackup.encode(
+                                                                                container.settings.current(),
+                                                                                synthetic = container.isDeveloperMode
+                                                                            )
+                                                                        )
+                                                                    },
+                                                                    wipe = {
+                                                                        container.wipeDatabase()
+                                                                        container.settings.clearAll()
+                                                                    }
+                                                                )
+                                                            }
+                                                            dev.ikna.ProfileRestartActivity.restart(context)
+                                                        } catch (cancelled: CancellationException) {
+                                                            throw cancelled
+                                                        } catch (failure: Exception) {
+                                                            message = S.t(if (failure is PreWipeBackupException)
+                                                                "wipe.001" else "wipe.002")
+                                                        } finally {
+                                                            busy = false
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        )
+                                        if (wipeArmed && !busy) {
+                                            IknaTextButton(
+                                                label = S.t("set.082"),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                onClick = {
+                                                    wipeArmed = false
+                                                    message = null
+                                                }
+                                            )
+                                        }
+                                        Text(
+                                            text = if (wipeArmed) S.t("set.076") else S.t("set.077"),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
 
                 if (message != null) {
-                    item(key = "settings-message") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Spacer(Modifier.height(20.dp))
-                            Text(
-                                text = message.orEmpty(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = message.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                item(key = "settings-bottom-space") {
-                    Spacer(Modifier.height(40.dp))
-                }
+                Spacer(Modifier.height(40.dp))
             }
         }
         IknaBottomBar(modifier = Modifier.align(Alignment.BottomCenter)) {

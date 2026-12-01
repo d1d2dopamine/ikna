@@ -218,16 +218,18 @@ fun IknaBrandPatternBackdrop(
 fun IknaHomeBackdrop(
     background: DeckBackground,
     modifier: Modifier = Modifier,
-    animated: Boolean = LocalIknaDeckBackgroundAnimated.current
+    animated: Boolean = LocalIknaDeckBackgroundAnimated.current,
+    preview: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val isPureBlack = colors.background.luminance() < 0.01f
+    val boost = preview || isPureBlack
     val fill = modifier.fillMaxSize()
     when (background) {
         DeckBackground.CLASSIC -> {
             val phase = rememberBackdropPhase(animated, durationMillis = 9000, label = "classic-backdrop")
             Box(fill.background(colors.background)) {
-                IknaMemoryField(seed = 0x1A4B_7C2D, animated = animated, phase = phase)
+                IknaMemoryField(seed = 0x1A4B_7C2D, animated = animated, phase = phase, preview = preview)
             }
         }
         DeckBackground.TONAL -> {
@@ -236,13 +238,13 @@ fun IknaHomeBackdrop(
             val topMix = 0.48f + 0.08f * wave
             val midStop = (0.55f + 0.11f * wave).coerceIn(0.32f, 0.78f)
             val bottomMix = 0.18f - 0.05f * wave
-            val topColor = if (isPureBlack) {
-                lerp(colors.background, colors.onSurface, 0.14f + 0.03f * wave)
+            val topColor = if (boost) {
+                lerp(colors.background, colors.onSurface, 0.16f + 0.03f * wave)
             } else {
                 lerp(colors.background, colors.surface, topMix)
             }
-            val bottomColor = if (isPureBlack) {
-                lerp(colors.background, colors.primary, 0.16f - 0.03f * wave)
+            val bottomColor = if (boost) {
+                lerp(colors.background, colors.primary, 0.18f - 0.03f * wave)
             } else {
                 lerp(colors.background, colors.primary, bottomMix * 0.45f)
             }
@@ -262,7 +264,7 @@ fun IknaHomeBackdrop(
             val orbitX = if (animated) 0.055f * cos(TAU * phase) else 0f
             val orbitY = if (animated) 0.045f * sin(TAU * phase) else 0f
             val breathe = if (animated) 0.08f * sin(TAU * phase) else 0f
-            val glowMix = (if (isPureBlack) 0.28f else 0.16f) + if (animated) (if (isPureBlack) 0.05f else 0.03f) * cos(TAU * phase) else 0f
+            val glowMix = (if (boost) 0.30f else 0.16f) + if (animated) (if (boost) 0.05f else 0.03f) * cos(TAU * phase) else 0f
             Canvas(fill) {
                 drawRect(
                     Brush.radialGradient(
@@ -276,9 +278,9 @@ fun IknaHomeBackdrop(
         DeckBackground.GRID -> {
             val phase = rememberBackdropPhase(animated, durationMillis = 16000, label = "grid-backdrop")
             Canvas(fill.background(colors.background)) {
-                val pitch = 24.dp.toPx()
+                val pitch = (if (preview) 16.dp else 24.dp).toPx()
                 val drift = if (animated) phase * pitch else 0f
-                val line = colors.onSurfaceVariant.copy(alpha = if (isPureBlack) 0.24f else 0.13f)
+                val line = colors.onSurfaceVariant.copy(alpha = if (boost) 0.28f else 0.13f)
                 val columns = (size.width / pitch).toInt() + 1
                 val rows = (size.height / pitch).toInt() + 1
                 for (column in 0..columns) {
@@ -297,14 +299,14 @@ fun IknaHomeBackdrop(
         }
         DeckBackground.EMBLEM -> {
             Box(fill.background(colors.background)) {
-                IknaBrandPatternBackdrop(animated = animated, intensity = 0.72f)
+                IknaBrandPatternBackdrop(animated = animated, intensity = if (preview) 1.35f else 0.72f)
             }
         }
         DeckBackground.DOTS -> {
             val phase = rememberBackdropPhase(animated, durationMillis = 10000, label = "dots-backdrop")
             Canvas(fill.background(colors.background)) {
-                val pitch = 18.dp.toPx()
-                val baseRadius = 1.35.dp.toPx()
+                val pitch = (if (preview) 13.dp else 18.dp).toPx()
+                val baseRadius = (if (preview) 1.6.dp else 1.35.dp).toPx()
                 val columns = (size.width / pitch).toInt() + 1
                 val rows = (size.height / pitch).toInt() + 1
                 val angle = TAU * phase
@@ -314,12 +316,12 @@ fun IknaHomeBackdrop(
                     for (col in 0..columns) {
                         val x = col * pitch + pitch * 0.5f
                         if (x > size.width) break
-                        val wave = if (animated) 0.5f + 0.5f * sin(angle - row * 0.32f - col * 0.24f) else 0.35f
+                        val wave = if (animated) 0.5f + 0.5f * sin(angle - row * 0.32f - col * 0.24f) else 0.45f
                         val isAccent = ((row * 7 + col * 11) % 19) == 0
                         val color = if (isAccent) {
-                            colors.primary.copy(alpha = if (isPureBlack) 0.22f + 0.24f * wave else 0.10f + 0.14f * wave)
+                            colors.primary.copy(alpha = if (boost) 0.34f + 0.24f * wave else 0.10f + 0.14f * wave)
                         } else {
-                            colors.onSurfaceVariant.copy(alpha = if (isPureBlack) 0.18f + 0.18f * wave else 0.08f + 0.10f * wave)
+                            colors.onSurfaceVariant.copy(alpha = if (boost) 0.26f + 0.18f * wave else 0.08f + 0.10f * wave)
                         }
                         drawCircle(
                             color = color,
@@ -333,11 +335,11 @@ fun IknaHomeBackdrop(
         DeckBackground.DIAGONAL -> {
             val phase = rememberBackdropPhase(animated, durationMillis = 48000, label = "diagonal-backdrop")
             Canvas(fill.background(colors.background).clipToBounds()) {
-                val pitch = 22.dp.toPx()
+                val pitch = (if (preview) 15.dp else 22.dp).toPx()
                 // Every 6th line is accented, so drifting by 6 * pitch loops seamlessly.
                 val drift = if (animated) phase * pitch * 6f else 0f
-                val line = colors.onSurfaceVariant.copy(alpha = if (isPureBlack) 0.22f else 0.12f)
-                val accentLine = colors.primary.copy(alpha = if (isPureBlack) 0.26f else 0.11f)
+                val line = colors.onSurfaceVariant.copy(alpha = if (boost) 0.28f else 0.12f)
+                val accentLine = colors.primary.copy(alpha = if (boost) 0.34f else 0.11f)
                 val span = hypot(size.width, size.height) * 0.75f
                 val count = ceil((span * 2f) / pitch).toInt() + 2
                 val originY = size.height * 0.5f - (count / 2) * pitch
@@ -363,7 +365,7 @@ fun IknaHomeBackdrop(
                 val stepPx = (w / 32f).coerceAtLeast(10f)
                 for (layer in 0 until layers) {
                     val baseFrac = 0.42f + layer * 0.15f
-                    val amp = (14.dp.toPx()) * (0.7f + 0.25f * layer)
+                    val amp = (if (preview) 9.dp else 14.dp).toPx() * (0.7f + 0.25f * layer)
                     val speed = if (layer % 2 == 0) 1f else -1f
                     val shift = if (animated) TAU * phase * speed + layer * 1.4f else layer * 1.4f
                     val path = Path().apply {
@@ -379,12 +381,12 @@ fun IknaHomeBackdrop(
                         close()
                     }
                     val tint = if (layer == layers - 1) {
-                        lerp(colors.background, colors.primary, if (isPureBlack) 0.20f else 0.09f)
+                        lerp(colors.background, colors.primary, if (boost) 0.24f else 0.09f)
                     } else {
                         lerp(
                             colors.background,
                             colors.onSurface,
-                            if (isPureBlack) 0.08f + layer * 0.04f else 0.035f + layer * 0.018f
+                            if (boost) 0.09f + layer * 0.04f else 0.035f + layer * 0.018f
                         )
                     }
                     drawPath(path, color = tint)
@@ -400,13 +402,14 @@ private fun IknaMemoryField(
     seed: Int,
     animated: Boolean = false,
     phase: Float = 0f,
+    preview: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     val isPureBlack = colors.background.luminance() < 0.01f
     val ink = colors.onSurfaceVariant
     val accent = colors.primary
-    val boost = if (isPureBlack) 1.85f else 1f
+    val boost = if (preview || isPureBlack) 2.1f else 1f
     Canvas(modifier = modifier.fillMaxSize()) {
         val pitch = 7.dp.toPx()
         val dot = 1.25.dp.toPx()

@@ -582,6 +582,7 @@ val STRINGS_PL: Map<String, String> = mapOf(
 	"dp.017" to "IPA",
 	"dp.018" to "Wyłączona",
 	"dp.019" to "Nic nie jest pokazywane",
+	"dp.020" to "Przegląd",
 	"add.036" to "jak to działa",
 	"add.037" to "ukryj",
 	"add.038" to "Język, którego się uczysz",

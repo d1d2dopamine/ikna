@@ -1,20 +1,24 @@
 package dev.ikna.ui.stats
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,11 +51,21 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import dev.ikna.data.prefs.IknaAppearanceVariant
 import dev.ikna.data.repo.ProfileDeckProgress
 import dev.ikna.data.repo.ProfileLanguageSummary
@@ -385,6 +400,7 @@ fun IknaLocalProfileCard(
     val badges = remember(snapshot, zone, S.lang, S.pseudo) {
         buildFactualProfileBadges(snapshot?.insights, zone, dateFmt)
     }
+    val earnedBadges = remember(badges) { badges.filter { it.earned } }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -473,14 +489,41 @@ fun IknaLocalProfileCard(
                         .padding(top = 12.dp, start = 2.dp, end = 2.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = displayName,
-                        style = if (compactHeader) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (compactHeader) {
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (earnedBadges.isNotEmpty()) {
+                            ProfileEarnedBadgesRow(
+                                badges = earnedBadges,
+                                modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = displayName,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (earnedBadges.isNotEmpty()) {
+                                ProfileEarnedBadgesRow(badges = earnedBadges)
+                            }
+                        }
+                    }
 
                     Text(
                         text = profileBio.trim().ifEmpty { S.t("prof.local_note") },
@@ -661,9 +704,8 @@ fun IknaLocalProfileCard(
             )
 
             if (activeTab == ProfileTab.OVERVIEW) {
-                // OVERVIEW TAB: Open editorial layout matching Analytics — zero box-in-box clutter.
+                // OVERVIEW TAB: Open editorial layout — earned badges live compactly in the header.
                 val hasLanguages = ins.languages.isNotEmpty()
-                val hasBadges = badges.isNotEmpty()
                 val hasRhythm = ins.rhythmBuckets.size == 4 && ins.rhythmBuckets.any { it > 0 }
                 val milestones = buildList<Pair<String, String>> {
                     ins.memberSinceMs?.let { add(S.t("prof.milestone_first") to dateFmt.format(Instant.ofEpochMilli(it).atZone(zone))) }
@@ -677,15 +719,7 @@ fun IknaLocalProfileCard(
                     LanguagesSection(languages = ins.languages)
                 }
 
-                if (hasLanguages && (hasBadges || hasBottom)) {
-                    IknaChapterBreak(verticalPadding = Space.xs)
-                }
-
-                if (hasBadges) {
-                    ProfileBadgesSection(badges = badges, hairline = hairline)
-                }
-
-                if (hasBadges && hasBottom) {
+                if (hasLanguages && hasBottom) {
                     IknaChapterBreak(verticalPadding = Space.xs)
                 }
 
@@ -1248,7 +1282,7 @@ internal fun buildFactualProfileBadges(
 private fun ProfileBadgeEmblem(
     kind: ProfileBadgeKind,
     earned: Boolean,
-    size: Dp = 20.dp
+    size: Dp = 16.dp
 ) {
     val colors = MaterialTheme.colorScheme
     val tint = if (earned) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.38f)
@@ -1257,225 +1291,255 @@ private fun ProfileBadgeEmblem(
         val h = this.size.height
         val cx = w / 2f
         val cy = h / 2f
-        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val strokeWidth = (w * 0.09f).coerceAtLeast(1.15.dp.toPx())
+        val fineWidth = (strokeWidth * 0.78f).coerceAtLeast(1.dp.toPx())
+        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (kind) {
             ProfileBadgeKind.FIRST_SESSION -> {
-                // Compass / seed node
-                drawCircle(color = tint, radius = w * 0.38f, style = stroke)
-                drawCircle(color = tint, radius = w * 0.13f)
+                // Seed compass: crisp ring + cardinal ticks + warm core
+                drawCircle(color = tint, radius = w * 0.36f, style = stroke)
+                drawCircle(color = tint, radius = w * 0.14f)
+                val inner = w * 0.36f
+                val outer = w * 0.47f
+                drawLine(tint.copy(alpha = 0.75f), Offset(cx, cy - inner), Offset(cx, cy - outer), strokeWidth = fineWidth, cap = StrokeCap.Round)
+                drawLine(tint.copy(alpha = 0.75f), Offset(cx, cy + inner), Offset(cx, cy + outer), strokeWidth = fineWidth, cap = StrokeCap.Round)
+                drawLine(tint.copy(alpha = 0.75f), Offset(cx - inner, cy), Offset(cx - outer, cy), strokeWidth = fineWidth, cap = StrokeCap.Round)
+                drawLine(tint.copy(alpha = 0.75f), Offset(cx + inner, cy), Offset(cx + outer, cy), strokeWidth = fineWidth, cap = StrokeCap.Round)
             }
             ProfileBadgeKind.HUNDRED_ANSWERS -> {
-                // Crisp cadence diamond
+                // Faceted cadence diamond with solid inner gem
                 val diamond = Path().apply {
-                    moveTo(cx, h * 0.10f)
-                    lineTo(w * 0.90f, cy)
-                    lineTo(cx, h * 0.90f)
-                    lineTo(w * 0.10f, cy)
+                    moveTo(cx, h * 0.08f)
+                    lineTo(w * 0.92f, cy)
+                    lineTo(cx, h * 0.92f)
+                    lineTo(w * 0.08f, cy)
                     close()
                 }
                 drawPath(diamond, color = tint, style = stroke)
                 if (earned) {
-                    drawCircle(color = tint, radius = w * 0.12f)
+                    val innerGem = Path().apply {
+                        moveTo(cx, h * 0.32f)
+                        lineTo(w * 0.68f, cy)
+                        lineTo(cx, h * 0.68f)
+                        lineTo(w * 0.32f, cy)
+                        close()
+                    }
+                    drawPath(innerGem, color = tint.copy(alpha = 0.85f))
                 }
             }
             ProfileBadgeKind.FIRST_MATURE -> {
-                // Deep memory hexagonal prism
+                // Deep memory hexagonal prism with central axis & crown facet
                 val hex = Path().apply {
-                    moveTo(cx, h * 0.08f)
-                    lineTo(w * 0.86f, h * 0.29f)
-                    lineTo(w * 0.86f, h * 0.71f)
-                    lineTo(cx, h * 0.92f)
-                    lineTo(w * 0.14f, h * 0.71f)
-                    lineTo(w * 0.14f, h * 0.29f)
+                    moveTo(cx, h * 0.07f)
+                    lineTo(w * 0.87f, h * 0.28f)
+                    lineTo(w * 0.87f, h * 0.72f)
+                    lineTo(cx, h * 0.93f)
+                    lineTo(w * 0.13f, h * 0.72f)
+                    lineTo(w * 0.13f, h * 0.28f)
                     close()
                 }
                 drawPath(hex, color = tint, style = stroke)
-                drawLine(tint, Offset(cx, h * 0.30f), Offset(cx, h * 0.70f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, Offset(cx, h * 0.28f), Offset(cx, h * 0.72f), strokeWidth = fineWidth, cap = StrokeCap.Round)
+                drawCircle(color = tint, radius = w * 0.09f, center = Offset(cx, cy))
             }
             ProfileBadgeKind.MULTILINGUAL -> {
-                // Twin interlocked orbits
-                drawCircle(color = tint, radius = w * 0.28f, center = Offset(w * 0.37f, cy), style = stroke)
-                drawCircle(color = tint, radius = w * 0.28f, center = Offset(w * 0.63f, cy), style = stroke)
+                // Twin interlocked orbits with shared nexus dot
+                drawCircle(color = tint, radius = w * 0.28f, center = Offset(w * 0.36f, cy), style = stroke)
+                drawCircle(color = tint, radius = w * 0.28f, center = Offset(w * 0.64f, cy), style = stroke)
+                drawCircle(color = tint, radius = w * 0.085f, center = Offset(cx, cy))
             }
             ProfileBadgeKind.FIVE_HUNDRED_ANSWERS -> {
-                // Archive lattice (3x3 geometric frame)
-                val pad = w * 0.16f
+                // Archive lattice (signature ikna 3x3 frame with lit center node)
+                val pad = w * 0.14f
                 drawRoundRect(
                     color = tint,
                     topLeft = Offset(pad, pad),
                     size = Size(w - pad * 2f, h - pad * 2f),
-                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                    cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx()),
                     style = stroke
                 )
-                drawLine(tint, Offset(cx, pad), Offset(cx, h - pad), strokeWidth = 1.2.dp.toPx())
-                drawLine(tint, Offset(pad, cy), Offset(w - pad, cy), strokeWidth = 1.2.dp.toPx())
+                drawLine(tint.copy(alpha = 0.72f), Offset(cx, pad), Offset(cx, h - pad), strokeWidth = fineWidth)
+                drawLine(tint.copy(alpha = 0.72f), Offset(pad, cy), Offset(w - pad, cy), strokeWidth = fineWidth)
+                drawCircle(color = tint, radius = w * 0.11f, center = Offset(cx, cy))
             }
         }
     }
 }
 
+private class BadgePillPositionProvider(
+    private val gapPx: Int,
+    private val edgePx: Int
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize
+    ): IntOffset {
+        val centeredX = anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2
+        val maxX = (windowSize.width - edgePx - popupContentSize.width).coerceAtLeast(0)
+        val x = centeredX.coerceIn(edgePx.coerceAtMost(maxX), maxX)
+        val aboveY = anchorBounds.top - gapPx - popupContentSize.height
+        val belowY = anchorBounds.bottom + gapPx
+        val maxY = (windowSize.height - edgePx - popupContentSize.height).coerceAtLeast(0)
+        val y = if (aboveY >= edgePx) aboveY else belowY.coerceIn(edgePx.coerceAtMost(maxY), maxY)
+        return IntOffset(x, y)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProfileBadgesSection(
+private fun ProfileEarnedBadgesRow(
     badges: List<FactualProfileBadge>,
-    hairline: Color
+    modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.colorScheme
-    val earnedCount = badges.count { it.earned }
-    val tileShape = iknaTileShape()
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = S.t("prof.badges_title"),
-                style = MaterialTheme.typography.titleSmall,
-                color = colors.onBackground
-            )
-            Text(
-                text = "$earnedCount/${badges.size}",
-                style = iknaNumberStyle(MaterialTheme.typography.bodySmall),
-                color = colors.onSurfaceVariant
+    if (badges.isEmpty()) return
+    var pinnedKind by remember { mutableStateOf<ProfileBadgeKind?>(null) }
+    val badgesLabel = S.t("prof.badges_title")
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        badges.forEach { badge ->
+            ProfileBadgeMedallion(
+                badge = badge,
+                badgesLabel = badgesLabel,
+                pinned = pinnedKind == badge.kind,
+                onTogglePin = {
+                    pinnedKind = if (pinnedKind == badge.kind) null else badge.kind
+                },
+                onDismissPin = {
+                    if (pinnedKind == badge.kind) pinnedKind = null
+                }
             )
         }
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (maxWidth >= 760.dp) {
-                // Single balanced row of equal-height tiles on wide desktop windows — full titles without truncation.
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Space.sm)
-                ) {
-                    badges.forEach { badge ->
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .background(
-                                    color = if (badge.earned) colors.primary.copy(alpha = 0.08f) else colors.surface.copy(alpha = 0.45f),
-                                    shape = tileShape
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = if (badge.earned) colors.primary.copy(alpha = 0.36f) else hairline.copy(alpha = 0.55f),
-                                    shape = tileShape
-                                )
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            ProfileBadgeEmblem(
-                                kind = badge.kind,
-                                earned = badge.earned,
-                                size = 18.dp
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = badge.title,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (badge.earned) FontWeight.Medium else FontWeight.Normal,
-                                    color = if (badge.earned) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.70f),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = badge.detail,
-                                    style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
-                                    color = if (badge.earned) colors.primary.copy(alpha = 0.90f) else colors.onSurfaceVariant.copy(alpha = 0.60f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            } else if (maxWidth >= 500.dp) {
-                // Two-row balanced grid on medium widths so localised badge titles never clip.
-                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    badges.chunked(3).forEach { rowBadges ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(Space.sm)
-                        ) {
-                            rowBadges.forEach { badge ->
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .background(
-                                            color = if (badge.earned) colors.primary.copy(alpha = 0.08f) else colors.surface.copy(alpha = 0.45f),
-                                            shape = tileShape
-                                        )
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (badge.earned) colors.primary.copy(alpha = 0.36f) else hairline.copy(alpha = 0.55f),
-                                            shape = tileShape
-                                        )
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    ProfileBadgeEmblem(
-                                        kind = badge.kind,
-                                        earned = badge.earned,
-                                        size = 18.dp
-                                    )
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(
-                                            text = badge.title,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = if (badge.earned) FontWeight.Medium else FontWeight.Normal,
-                                            color = if (badge.earned) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.70f),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = badge.detail,
-                                            style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
-                                            color = if (badge.earned) colors.primary.copy(alpha = 0.90f) else colors.onSurfaceVariant.copy(alpha = 0.60f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                            repeat(3 - rowBadges.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
-                }
+    }
+}
+
+@Composable
+private fun ProfileBadgeMedallion(
+    badge: FactualProfileBadge,
+    badgesLabel: String,
+    pinned: Boolean,
+    onTogglePin: () -> Unit,
+    onDismissPin: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    val shape = if (rounded) CircleShape else RoundedCornerShape(4.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val active = hovered || pinned
+
+    val bg by animateColorAsState(
+        targetValue = colors.primary.copy(alpha = if (active) 0.24f else 0.13f).compositeOver(colors.surface),
+        animationSpec = tween(durationMillis = 120),
+        label = "badge_medallion_bg"
+    )
+    val rim by animateColorAsState(
+        targetValue = colors.primary.copy(alpha = if (active) 0.86f else 0.42f),
+        animationSpec = tween(durationMillis = 120),
+        label = "badge_medallion_rim"
+    )
+    val density = LocalDensity.current
+    val pillPosition = remember(density) {
+        BadgePillPositionProvider(
+            gapPx = with(density) { 8.dp.roundToPx() },
+            edgePx = with(density) { 12.dp.roundToPx() }
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(shape)
+            .background(bg, shape)
+            .border(1.dp, rim, shape)
+            .hoverable(interaction)
+            .iknaPointerHand()
+            .semantics {
+                contentDescription = "$badgesLabel: ${badge.title} — ${badge.detail}"
+            }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onTogglePin
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val inset = 2.5.dp.toPx()
+            val innerRim = colors.primary.copy(alpha = if (active) 0.28f else 0.15f)
+            if (rounded) {
+                drawCircle(
+                    color = innerRim,
+                    radius = (size.minDimension / 2f) - inset,
+                    style = Stroke(width = 0.8.dp.toPx())
+                )
             } else {
-                // Clean editorial list on mobile & narrow panes — zero truncation, zero box-in-box clutter.
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    badges.forEachIndexed { idx, badge ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ProfileBadgeEmblem(
-                                kind = badge.kind,
-                                earned = badge.earned,
-                                size = 18.dp
-                            )
+                drawRoundRect(
+                    color = innerRim,
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                    style = Stroke(width = 0.8.dp.toPx())
+                )
+            }
+        }
+        ProfileBadgeEmblem(
+            kind = badge.kind,
+            earned = true,
+            size = 15.dp
+        )
+
+        if (active) {
+            val pillShape = if (rounded) RoundedCornerShape(999.dp) else RoundedCornerShape(2.dp)
+            val pillBg = colors.surfaceVariant.copy(alpha = 0.96f).compositeOver(colors.background)
+            Popup(
+                popupPositionProvider = pillPosition,
+                onDismissRequest = onDismissPin,
+                properties = PopupProperties(focusable = pinned)
+            ) {
+                Surface(
+                    shape = pillShape,
+                    color = pillBg,
+                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.48f)),
+                    shadowElevation = 6.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ProfileBadgeEmblem(
+                            kind = badge.kind,
+                            earned = true,
+                            size = 13.dp
+                        )
+                        Text(
+                            text = badge.title,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onBackground,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        if (badge.detail.isNotBlank()) {
                             Text(
-                                text = badge.title,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = if (badge.earned) FontWeight.Medium else FontWeight.Normal,
-                                color = if (badge.earned) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.72f),
+                                text = "·",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.55f),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                softWrap = false
                             )
                             Text(
                                 text = badge.detail,
                                 style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
-                                color = if (badge.earned) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.62f),
+                                color = colors.primary,
                                 maxLines = 1,
                                 softWrap = false
                             )
-                        }
-                        if (idx < badges.lastIndex) {
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(hairline.copy(alpha = 0.35f)))
                         }
                     }
                 }

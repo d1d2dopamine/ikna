@@ -384,6 +384,7 @@ val STRINGS_PT: Map<String, String> = linkedMapOf(
     "dp.017" to "AFI",
     "dp.018" to "Desativada",
     "dp.019" to "Nenhuma linha é exibida",
+    "dp.020" to "Visão geral",
     "add.036" to "como funciona",
     "add.037" to "ocultar",
     "add.038" to "Idioma que você quer estudar",

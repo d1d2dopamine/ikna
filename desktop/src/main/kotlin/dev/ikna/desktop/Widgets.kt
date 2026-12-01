@@ -61,10 +61,11 @@ fun IknaButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     filled: Boolean = false,
+    tone: dev.ikna.ui.theme.IknaButtonTone? = null,
     onClick: () -> Unit
 ) {
     IknaWideButton(label, onClick, modifier = modifier.handCursor(), enabled = enabled,
-        filled = filled, height = 38.dp, fillWidth = false)
+        filled = filled, height = 38.dp, fillWidth = false, tone = tone)
 }
 
 /**

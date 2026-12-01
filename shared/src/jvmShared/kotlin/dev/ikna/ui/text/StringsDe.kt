@@ -229,6 +229,7 @@ val STRINGS_DE: Map<String, String> = mapOf(
     "dp.017" to "IPA",
     "dp.018" to "Aus",
     "dp.019" to "Es wird nichts angezeigt",
+    "dp.020" to "Übersicht",
     "add.036" to "so funktioniert es", "add.037" to "ausblenden", "add.038" to "Lernsprache",
     "add.040" to "Was das Modell erstellen soll", "add.041" to "Anzahl der Karten", "add.042" to "Sprache der Bedeutungen",
     "add.043" to "Anfang", "add.044" to "kann ein Gespräch führen", "add.045" to "fließend", "add.046" to "Niveau",
