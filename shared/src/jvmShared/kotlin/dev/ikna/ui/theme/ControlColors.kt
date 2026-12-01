@@ -43,11 +43,14 @@ fun controlColors(p: IknaPalette): IknaControlColors {
     val pressed = readableFill(p, p.accent, if (p.light) CONTROL_PRESS_LIGHT else CONTROL_PRESS_DARK)
     val idle = readableFill(p, p.ink, CONTROL_IDLE_MIX)
     val surfaces = listOf(p.background, fill, hover, pressed, idle)
-    val primaryFill = primarySurface(p, 0.84f)
-    val primaryHover = primarySurface(p, 0.92f)
-    val primaryPressed = primarySurface(p, 0.74f)
-    val primarySurfaces = listOf(primaryFill, primaryHover, primaryPressed)
-    val primaryLabel = primaryInkFor(p, primarySurfaces)
+    val basePrimaryFill = primarySurface(p, 0.84f)
+    val basePrimaryHover = primarySurface(p, 0.92f)
+    val basePrimaryPressed = primarySurface(p, 0.74f)
+    val primaryLabel = primaryInkFor(p, listOf(basePrimaryFill, basePrimaryHover, basePrimaryPressed))
+    val primaryNudgeTarget = if (relativeLuminance(primaryLabel) >= 0.25) Color.Black else Color.White
+    val primaryFill = ensurePrimaryReadable(basePrimaryFill, primaryLabel, primaryNudgeTarget)
+    val primaryHover = ensurePrimaryReadable(basePrimaryHover, primaryLabel, primaryNudgeTarget)
+    val primaryPressed = ensurePrimaryReadable(basePrimaryPressed, primaryLabel, primaryNudgeTarget)
     return IknaControlColors(
         fill = fill,
         hover = hover,
@@ -77,6 +80,23 @@ private fun primaryInkFor(p: IknaPalette, surfaces: List<Color>): Color {
     return candidates.maxByOrNull { candidate ->
         surfaces.minOf { surface -> contrastRatio(candidate, surface) }
     } ?: p.background
+}
+
+/** Gently nudges mid-luminance primary fills (e.g. warm amber/ember) to guarantee >= 4.5:1 contrast. */
+private fun ensurePrimaryReadable(surface: Color, label: Color, nudgeTarget: Color): Color {
+    val minimum = MIN_READABLE_CONTRAST + 0.05
+    if (contrastRatio(label, surface) >= minimum) return surface
+    var low = 0f
+    var high = 1f
+    repeat(20) {
+        val mid = (low + high) / 2f
+        if (contrastRatio(label, blend(surface, nudgeTarget, mid)) >= minimum) {
+            high = mid
+        } else {
+            low = mid
+        }
+    }
+    return blend(surface, nudgeTarget, high)
 }
 
 /** A valid custom ink/background pair must stay readable on the derived fill. */
