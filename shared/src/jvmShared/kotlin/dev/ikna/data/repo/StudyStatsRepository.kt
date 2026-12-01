@@ -33,7 +33,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
         val from = days?.let { studyWindowStart(now, it, zone, dayStartHour) } ?: 0L
         val report = db.useReaderConnection { connection ->
             connection.deferredTransaction {
-                val rows = db.reviewDao().studyAnswersBetween(from, now)
+                val rows = db.reviewDao().studyAnswerRowsBetween(from, now)
                 val evidence = studyEvidence(rows, from, now)
                 StatsExportReport(
                     days?.let { exportTime(from) }, exportTime(now), zone.id, dayStartHour,
@@ -57,7 +57,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val weekStart = studyWindowStart(now, 7, zone, dayStartHour)
                     val monthStart = studyWindowStart(now, 30, zone, dayStartHour)
                     val reviewDao = db.reviewDao()
-                    val rows84 = reviewDao.studyAnswersBetween(maxOf(0L, heatmapStart), now)
+                    val rows84 = reviewDao.studyAnswerRowsBetween(maxOf(0L, heatmapStart), now)
                     val rows = rows84.filter { it.ts >= monthStart }
                     val evidence = mapOf(
                         7 to studyEvidence(rows, weekStart, now),

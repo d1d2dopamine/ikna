@@ -1,6 +1,6 @@
 package dev.ikna.data.repo
 
-import dev.ikna.data.db.ReviewEntity
+import dev.ikna.data.db.StudyAnswerRow
 import java.time.Instant
 import java.time.ZoneId
 
@@ -98,14 +98,14 @@ internal fun studyWindowStart(now: Long, days: Int, zone: ZoneId, dayStartHour: 
 }
 
 /** Input is the DAO's non-retracted journal; ids, not spellings, define a learning target. */
-internal fun studyEvidence(rows: List<ReviewEntity>, from: Long, until: Long): StudyEvidence {
+internal fun studyEvidence(rows: List<StudyAnswerRow>, from: Long, until: Long): StudyEvidence {
     val answers = rows.filter { it.ts in from..until && it.undoOf == null && it.rating in 1..4 }
     val repeats = answers.filter { it.prevIsNew == false }
     val recovered = mutableListOf<TargetEvidence>()
     val attention = mutableListOf<TargetEvidence>()
     // A first-contact answer or unknown old snapshot is not evidence of recall.
     answers.groupBy { it.chunkId }.forEach { (id, history) ->
-        val sorted = history.sortedWith(compareBy<ReviewEntity> { it.ts }.thenBy { it.id })
+        val sorted = history.sortedWith(compareBy<StudyAnswerRow> { it.ts }.thenBy { it.id })
         // Retired question levels remain in history. Never manufacture a sequence
         // by combining answers to different question types for one target.
         val latestLevel = sorted.last().level

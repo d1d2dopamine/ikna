@@ -1,6 +1,6 @@
 package dev.ikna.data.repo
 
-import dev.ikna.data.db.ReviewEntity
+import dev.ikna.data.db.StudyAnswerRow
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.test.*
@@ -8,8 +8,7 @@ import kotlin.test.*
 class StudyStatsTest {
     private fun row(id: Long, target: String = "dev-target", rating: Int = 3,
         ts: Long = id, previousNew: Boolean? = false, level: Int = 0, undoOf: Long? = null) =
-        ReviewEntity(id, target, level, ts, rating, 1.0, 1.0, 2.0, 5.0, 5.0, 1000, false,
-            prevIsNew = previousNew, undoOf = undoOf)
+        StudyAnswerRow(id, target, level, ts, rating, durationMs = 1000, prevIsNew = previousNew, undoOf = undoOf)
 
     @Test fun countsTargetsByIdentityAndKeepsUnknownSeparate() {
         val facts = studyEvidence(listOf(

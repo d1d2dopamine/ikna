@@ -5,9 +5,11 @@ import dev.ikna.data.db.ChunkEntity
 import dev.ikna.data.db.PackChunkEntity
 import dev.ikna.data.db.PackEntity
 import dev.ikna.data.db.ReviewEntity
+import dev.ikna.data.db.StudyAnswerRow
 import dev.ikna.data.db.openIknaDatabase
 import dev.ikna.data.repo.ProfileDeckProgress
 import dev.ikna.data.repo.ProfileLanguageSummary
+import dev.ikna.data.repo.StatsExportFormat
 import dev.ikna.data.repo.StudyStatsRepository
 import java.nio.file.Files
 import java.time.Instant
@@ -132,6 +134,42 @@ class StudyStatsRepositoryTest {
             assertEquals(1, insights.dailyActivity84d.first())
             assertEquals(1, insights.dailyActivity84d.last())
             assertEquals(1, stats.week.answers)
+        } finally { db.close(); home.deleteRecursively() }
+    }
+
+    @Test fun projectedJournalKeepsExportOrderAndProfileValues() = runBlocking {
+        val home = Files.createTempDirectory("ikna-dev-stats-projected-journal-").toFile()
+        val db = openIknaDatabase(home.resolve("disposable.db"))
+        try {
+            val dao = db.reviewDao()
+            val lower = Instant.parse("2026-10-06T04:00:00Z").toEpochMilli()
+            val retracted = dao.insert(row("old", 0).copy(ts = lower))
+            dao.insertAll(listOf(
+                row("z-first-insert", 0).copy(eventId = "z", durationMs = 90_000),
+                row("a-last-insert", 0, previousNew = null).copy(eventId = "a", level = 1, durationMs = 30_000),
+                row("legacy", 0, previousNew = true).copy(eventId = null, durationMs = 60_000),
+                row("undo", 0, rating = 0, undoOf = retracted),
+                row("before-window", 0).copy(ts = lower - 1),
+                row("start", 0).copy(ts = lower),
+                row("after-window", 0).copy(ts = now + 1)
+            ))
+            val full = dao.studyAnswersBetween(lower, now)
+            val projected = dao.studyAnswerRowsBetween(lower, now)
+            assertEquals(full.map { StudyAnswerRow(it.id, it.chunkId, it.level, it.ts, it.rating,
+                it.durationMs, it.prevIsNew, it.undoOf) }, projected)
+            val order = listOf("start", "legacy", "a-last-insert", "z-first-insert")
+            assertEquals(order, projected.map { it.chunkId })
+
+            val repo = StudyStatsRepository(db)
+            val zone = ZoneId.of("UTC")
+            val profile = repo.load(now, zone)
+            assertEquals(4, profile.week.answers)
+            assertEquals(1, profile.week.unclassifiedAnswers)
+            assertEquals(3, profile.insights.studyMinutes30d)
+            assertEquals(60, profile.insights.medianSecPerCard30d)
+            val csv = repo.export(7, StatsExportFormat.CSV, now, zone)
+            assertEquals(order, csv.lineSequence().filter { it.startsWith("review,") }
+                .map { it.split(',')[4].trim('"') }.toList())
         } finally { db.close(); home.deleteRecursively() }
     }
 

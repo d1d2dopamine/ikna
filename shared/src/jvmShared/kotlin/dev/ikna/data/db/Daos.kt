@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.Flow
 private const val NOT_RETRACTED =
     "rating > 0 AND id NOT IN (SELECT undoOf FROM reviews WHERE undoOf IS NOT NULL)"
 
+private const val STUDY_ANSWERS_BETWEEN =
+    " FROM reviews WHERE ts BETWEEN :from AND :until AND " + NOT_RETRACTED +
+        " AND rating BETWEEN 1 AND 4 ORDER BY ts ASC, COALESCE(eventId, printf('%020d', id)) ASC"
+
 private const val VALID_STUDY_ANSWER =
     NOT_RETRACTED + " AND rating BETWEEN 1 AND 4 AND undoOf IS NULL"
 
@@ -541,6 +545,17 @@ interface CardDao {
     fun cardCountFlow(): Flow<Int>
 }
 
+data class StudyAnswerRow(
+    val id: Long,
+    val chunkId: String,
+    val level: Int,
+    val ts: Long,
+    val rating: Int,
+    val durationMs: Long,
+    val prevIsNew: Boolean?,
+    val undoOf: Long?
+)
+
 data class StudyHistorySummary(
     val totalAnswers: Int,
     val memberSinceMs: Long?,
@@ -653,10 +668,12 @@ interface ReviewDao {
     @Query("SELECT COUNT(DISTINCT chunkId) FROM reviews WHERE id > :afterLocalId AND " + NOT_RETRACTED)
     suspend fun distinctTargetCountAfter(afterLocalId: Long): Int
 
-    /** Statistics uses one bounded, chronological, undo-aware journal snapshot. */
-    @Query("SELECT * FROM reviews WHERE ts BETWEEN :from AND :until AND " + NOT_RETRACTED +
-        " AND rating BETWEEN 1 AND 4 ORDER BY ts ASC, COALESCE(eventId, printf('%020d', id)) ASC")
+    @Query("SELECT *" + STUDY_ANSWERS_BETWEEN)
     suspend fun studyAnswersBetween(from: Long, until: Long): List<ReviewEntity>
+
+    /** Statistics uses one bounded, chronological, undo-aware journal snapshot. */
+    @Query("SELECT id, chunkId, level, ts, rating, durationMs, prevIsNew, undoOf" + STUDY_ANSWERS_BETWEEN)
+    suspend fun studyAnswerRowsBetween(from: Long, until: Long): List<StudyAnswerRow>
 
     @Query(
         "SELECT COUNT(*) AS totalAnswers, MIN(ts) AS memberSinceMs, " +
