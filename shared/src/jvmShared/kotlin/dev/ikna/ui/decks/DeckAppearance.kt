@@ -35,7 +35,7 @@ fun IknaDeckAppearance(
 ) {
     val colors = MaterialTheme.colorScheme
     val muted = colors.onSurfaceVariant
-    val tintColor = deckTintColor(look.tint)
+    val tintColor = DeckTints.getOrNull(look.tint)
     val previewFill = tintColor?.copy(alpha = 0.16f) ?: colors.surfaceVariant.copy(alpha = 0.35f)
     val previewBorder = tintColor?.copy(alpha = 0.72f) ?: colors.outline
     val previewInk = tintColor ?: colors.onBackground
