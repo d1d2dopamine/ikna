@@ -2,6 +2,7 @@ package dev.ikna.desktop
 
 import dev.ikna.data.db.CardDao
 import dev.ikna.data.db.CardEntity
+import dev.ikna.data.db.ChunkDao
 import dev.ikna.data.db.ChunkEntity
 import dev.ikna.data.db.ChunkTokenEntity
 import dev.ikna.data.db.DailyPlanEntity
@@ -12,8 +13,10 @@ import dev.ikna.data.db.PlanDao
 import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.data.db.openIknaDatabase
+import dev.ikna.data.export.ReviewRecord
 import dev.ikna.data.repo.ComponentRepository
 import dev.ikna.data.repo.LearningRepository
+import dev.ikna.data.repo.TodayStudySummary
 import dev.ikna.data.repo.gradingWindowFromReviews
 import dev.ikna.data.repo.outcomeRating
 import dev.ikna.domain.fsrs.DAY_MS
@@ -56,9 +59,10 @@ class EngineCoreAuditIntegrationTest {
         fun repo(
             statsDao: StatsDao = db.statsDao(),
             planDao: PlanDao = db.planDao(),
-            cardDao: CardDao = db.cardDao()
+            cardDao: CardDao = db.cardDao(),
+            chunkDao: ChunkDao = db.chunkDao()
         ) = LearningRepository(
-            db, cardDao, db.chunkDao(), db.reviewDao(), statsDao,
+            db, cardDao, chunkDao, db.reviewDao(), statsDao,
             db.governorDao(), planDao, db.browseDao(),
             components, Scheduler(dayStartHour = config.dayStartHour), ChunkSelector(), config
         ).also { it.suppressedChunks = { hidden } }
@@ -298,6 +302,51 @@ class EngineCoreAuditIntegrationTest {
             val repo = f.repo()
             assertEquals(mapOf("pack" to 2), repo.remainingByDeck(NOW))
             assertEquals(2, repo.todayStudySummary(NOW).remaining)
+        }
+    }
+
+    @Test
+    fun `queue counts use schedules and target existence without loading presentation`() = runBlocking {
+        fixture { f ->
+            val chunks = f.db.chunkDao()
+            val cards = f.db.cardDao()
+            val reviews = f.db.reviewDao()
+            for (pack in listOf("pack-a", "pack-b")) chunks.upsertPack(PackEntity(pack, 1, "en", 8, NOW))
+            val ids = listOf("shared:target", "new", "retired", "missing-content",
+                "missing-schedule", "hidden", "answered-hidden", "new-with-reps")
+            chunks.insertChunksIgnore(ids.filter { it != "missing-content" }.mapIndexed { i, id ->
+                ChunkEntity(id, "pack-a", "en", id, "sentence $id", "meaning $id", 0, id.length, i)
+            })
+            chunks.upsertPackChunks(ids.mapIndexed { i, id ->
+                PackChunkEntity(if (id == "new") "pack-b" else "pack-a", id, i)
+            } + PackChunkEntity("pack-b", "shared:target", 10))
+            cards.upsertAll(ids.filter { it != "missing-schedule" }.map { id ->
+                CardEntity(id, if (id == "retired") 1 else 0, 25.0, 5.0, NOW, null, NOW,
+                    reps = if (id == "new") 0 else 2, isNew = id == "new" || id == "new-with-reps")
+            })
+            f.db.planDao().upsert(DailyPlanEntity(DAY,
+                ids.joinToString(",") { "$it:${if (it == "retired") 1 else 0}" },
+                ids.size, 40, 0, 0, "RETURN_MODE", 0, NOW))
+            val answer = ReviewRecord(chunkId = "answered-hidden", ts = NOW, rating = 3,
+                durationMs = 100, eventId = "queue-answer").toEntity()
+            val answerId = reviews.insert(answer)
+            f.hidden = setOf("hidden", "answered-hidden")
+            val repo = f.repo(chunkDao = object : ChunkDao by chunks {
+                override suspend fun chunks(ids: List<String>) = error("queue counts do not load full chunks")
+                override suspend fun contextsForChunks(chunkIds: List<String>) = error("queue counts do not load contexts")
+            })
+
+            val expected = TodayStudySummary(3, started = true, returning = true,
+                reviewOnly = false, reviewOnlyReason = GovernorReason.RETURN_MODE)
+            assertEquals(expected, repo.todayStudySummary(NOW))
+            assertEquals(3, repo.remainingTodayCount(NOW))
+            assertEquals(mapOf("pack-a" to 2, "pack-b" to 2), repo.remainingByDeck(NOW))
+
+            f.hidden += "new"
+            assertEquals(expected.copy(remaining = 2, reviewOnly = true), repo.todayStudySummary(NOW))
+            reviews.insert(answer.copy(rating = 0, undoOf = answerId, eventId = "queue-undo"))
+            assertEquals(expected.copy(remaining = 2, started = false, reviewOnly = true), repo.todayStudySummary(NOW))
+            assertEquals(mapOf("pack-a" to 2, "pack-b" to 1), repo.remainingByDeck(NOW))
         }
     }
 

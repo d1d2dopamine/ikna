@@ -173,6 +173,9 @@ interface ChunkDao {
     @Query("SELECT * FROM chunks WHERE id IN (:ids)")
     suspend fun chunks(ids: List<String>): List<ChunkEntity>
 
+    @Query("SELECT id FROM chunks WHERE id IN (:ids)")
+    suspend fun existingChunkIds(ids: List<String>): List<String>
+
     /**
      * Local concordance over installed content, by scan.
      *

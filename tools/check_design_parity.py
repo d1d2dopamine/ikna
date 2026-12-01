@@ -918,7 +918,7 @@ class DesignContracts(unittest.TestCase):
 
         self.assertIn('suspend fun remainingTodayCount(', repo)
         summary = reader.split('suspend fun todayStudySummary(', 1)[1].split('suspend fun remainingByDeck(', 1)[0]
-        self.assertIn('.map { it.card.key }', summary)
+        self.assertIn('.map { it.key }', summary)
         self.assertIn('.distinct()', summary)
         self.assertIn('hasScheduledCards = cardDao.hasAny()', repo)
         self.assertIn('suspend fun hasAny(): Boolean', dao)

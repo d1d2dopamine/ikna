@@ -1,6 +1,7 @@
 package dev.ikna.data.repo
 
 import dev.ikna.data.db.CardDao
+import dev.ikna.data.db.CardEntity
 import dev.ikna.data.db.ChunkDao
 import dev.ikna.data.db.DailyPlanEntity
 import dev.ikna.data.db.HistoryBoundaryEntity
@@ -129,13 +130,13 @@ internal class SessionReader(
         val cutoff = activeHistoryCutoff()
         val answered = reviewDao.answeredKeysSinceAfter(boundary().startOfDay(now), cutoff).toSet()
         val hidden = suppressedNow()
-        val materialized = builder().materialize(plan.ids)
-        val pending = materialized.filterNot { it.chunk.id in hidden || it.card.key in answered }
+        val materialized = readQueueCards(plan.ids)
+        val pending = materialized.filterNot { it.chunkId in hidden || it.key in answered }
         return TodayStudySummary(
-            remaining = pending.map { it.card.key }.distinct().size,
-            started = materialized.any { it.card.key in answered },
+            remaining = pending.map { it.key }.distinct().size,
+            started = materialized.any { it.key in answered },
             returning = plan.reason == GovernorReason.RETURN_MODE.name,
-            reviewOnly = pending.isNotEmpty() && pending.none { it.isFirstContact },
+            reviewOnly = pending.isNotEmpty() && pending.none { it.isNew && it.reps == 0 },
             reviewOnlyReason = if (plan.allowedNew == 0) {
                 runCatching { GovernorReason.valueOf(plan.reason) }.getOrNull()
             } else null
@@ -154,18 +155,28 @@ internal class SessionReader(
         val cutoff = activeHistoryCutoff()
         val answered = reviewDao.answeredKeysSinceAfter(boundary().startOfDay(now), cutoff).toSet()
         val hidden = suppressedNow()
-        val pending = builder().materialize(plan.ids)
-            .filterNot { it.chunk.id in hidden || it.card.key in answered }
+        val pending = readQueueCards(plan.ids)
+            .filterNot { it.chunkId in hidden || it.key in answered }
         if (pending.isEmpty()) return emptyMap()
-        val memberships = chunkDao.membershipsFor(pending.map { it.chunk.id }.distinct())
+        val memberships = chunkDao.membershipsFor(pending.map { it.chunkId }.distinct())
             .groupBy { it.chunkId }
         val counts = linkedMapOf<String, Int>()
         for (card in pending) {
-            for (membership in memberships[card.chunk.id].orEmpty()) {
+            for (membership in memberships[card.chunkId].orEmpty()) {
                 counts[membership.packId] = (counts[membership.packId] ?: 0) + 1
             }
         }
         return counts
+    }
+
+    /** The counters need a classic schedule and an existing target, in stored plan order. */
+    private suspend fun readQueueCards(keys: List<String>): List<CardEntity> {
+        if (keys.isEmpty()) return emptyList()
+        val cards = cardDao.byKeys(keys).filter { it.level == 0 }.associateBy { it.key }
+        if (cards.isEmpty()) return emptyList()
+
+        val existing = chunkDao.existingChunkIds(cards.values.map { it.chunkId }).toHashSet()
+        return keys.mapNotNull { key -> cards[key]?.takeIf { it.chunkId in existing } }
     }
 
     private suspend fun cardsInScope(cards: List<SessionCard>, deckId: String?): List<SessionCard> {
