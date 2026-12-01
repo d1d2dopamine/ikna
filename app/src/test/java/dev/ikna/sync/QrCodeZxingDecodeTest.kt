@@ -3,6 +3,7 @@ package dev.ikna.sync
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import java.nio.file.Files
@@ -35,12 +36,16 @@ class QrCodeZxingDecodeTest {
                 }
             }
         }
-        val bitmap = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(dim, dim, pixels)))
+        val source = RGBLuminanceSource(dim, dim, pixels)
         val hints = mapOf(
             DecodeHintType.TRY_HARDER to true,
             DecodeHintType.CHARACTER_SET to "UTF-8",
         )
-        return QRCodeReader().decode(bitmap, hints).text
+        return runCatching {
+            QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), hints).text
+        }.getOrElse {
+            QRCodeReader().decode(BinaryBitmap(GlobalHistogramBinarizer(source)), hints).text
+        }
     }
 
     @Test

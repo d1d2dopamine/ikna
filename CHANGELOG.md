@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0 press
+
+See [docs/RELEASE-NOTES-0.15.0.md](docs/RELEASE-NOTES-0.15.0.md) for the full release summary.
+
+- Add silent in-app updates on Windows (NSIS `/S /RELAUNCH=1` and Portable) and Linux (AppImage) with live download progress and automatic restart, plus an opt-in **Test builds (`main`)** channel on Android and Desktop backed by a rolling `main-stable` CI prerelease.
+- Upgrade device sync with zero-storage E2EE internet sync, unpair confirmation, decoupled manual/auto sync, compact QR v2, inviter-driven LAN sync with stage progress and live diagnostic log, clock-skew and VPN hardening, safety snapshots, SHA-256 verification, gzip LAN payloads, and a 48 MiB profile cap.
+- Refine the local Profile across Desktop and Android with an open editorial layout matching Analytics, typographic monogram avatars, even badge rows, live refresh, factual badges, and cleaned-up built-in cover banners (removing `obsidian` and accent-line tick artifacts in `horizon` and `prism`).
+- Extract `JournalReplayEngine` and decompose `LearningRepository` into focused transactional services alongside 20+ SQLite projection and single-query performance optimizations, 999-bind SQLite batching, TTS timing guards, and expanded integration tests.
+
 ## 0.14.0 press
 
 See [docs/RELEASE-NOTES-0.14.0.md](docs/RELEASE-NOTES-0.14.0.md) for the full release summary.

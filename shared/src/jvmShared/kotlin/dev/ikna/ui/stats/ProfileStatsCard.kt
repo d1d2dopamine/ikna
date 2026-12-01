@@ -1022,36 +1022,42 @@ private fun ProfileBannerPresetCanvas(
                 }
             }
             "grid" -> {
-                // Quiet architectural concentric meridian arcs radiating from upper-right, leaving avatar zone calm.
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(deepSurface, surface)
-                    )
-                )
-                val center = Offset(w * 0.88f, h * 0.12f)
-                val maxRadius = w * 0.78f
-                val ringCount = 8
-                for (i in 1..ringCount) {
-                    val t = i.toFloat() / ringCount
-                    val radius = maxRadius * (0.14f + t * 0.86f)
-                    val isFocal = i == 3
-                    drawCircle(
-                        color = if (isFocal) {
-                            accent.copy(alpha = 0.52f)
-                        } else {
-                            ink.copy(alpha = (0.15f - t * 0.09f).coerceAtLeast(0.05f))
-                        },
-                        radius = radius,
-                        center = center,
-                        style = Stroke(width = if (isFocal) hairline * 1.4f else hairline)
-                    )
+                // Precision drafting index card: micro crosshair intersections + architectural framing + focal cluster.
+                drawRect(deepSurface)
+                val cols = 12
+                val rows = 4
+                val stepX = w / cols
+                val stepY = h / rows
+                val crossArm = minOf(stepX, stepY) * 0.11f
+                // Fine horizontal baseline rules (index-card rhythm)
+                for (r in 1 until rows) {
+                    val y = r * stepY
+                    drawLine(ink.copy(alpha = 0.07f), Offset(0f, y), Offset(w, y), strokeWidth = hairline * 0.8f)
                 }
-                // Subtle diagonal latitude ray anchored to the center
-                drawLine(
-                    color = ink.copy(alpha = 0.07f),
-                    start = center,
-                    end = Offset(w * 0.24f, h),
-                    strokeWidth = hairline
+                // Precision '+' registration crosshairs at intersections
+                for (r in 1 until rows) {
+                    for (c in 1 until cols) {
+                        val ix = c * stepX
+                        val iy = r * stepY
+                        val emphasis = c >= cols - 4 && r <= 2
+                        val markColor = if (emphasis) accent.copy(alpha = 0.42f) else ink.copy(alpha = 0.18f)
+                        drawLine(markColor, Offset(ix - crossArm, iy), Offset(ix + crossArm, iy), hairline)
+                        drawLine(markColor, Offset(ix, iy - crossArm), Offset(ix, iy + crossArm), hairline)
+                    }
+                }
+                // Highlighted coordinate cell on upper-right
+                val cellX = (cols - 3) * stepX
+                val cellY = 1f * stepY
+                drawRect(
+                    color = accent.copy(alpha = 0.10f),
+                    topLeft = Offset(cellX, cellY),
+                    size = Size(stepX, stepY)
+                )
+                drawRect(
+                    color = accent.copy(alpha = 0.45f),
+                    topLeft = Offset(cellX, cellY),
+                    size = Size(stepX, stepY),
+                    style = Stroke(width = hairline)
                 )
             }
             "prism" -> {
