@@ -60,7 +60,8 @@ class EngineCoreAuditIntegrationTest {
             statsDao: StatsDao = db.statsDao(),
             planDao: PlanDao = db.planDao(),
             cardDao: CardDao = db.cardDao(),
-            chunkDao: ChunkDao = db.chunkDao()
+            chunkDao: ChunkDao = db.chunkDao(),
+            config: GovernorConfig = this.config
         ) = LearningRepository(
             db, cardDao, chunkDao, db.reviewDao(), statsDao,
             db.governorDao(), planDao, db.browseDao(),
@@ -278,6 +279,61 @@ class EngineCoreAuditIntegrationTest {
             repo.ensureDailyPlan(NOW)
             assertEquals(separate, f.db.governorDao().recent(1).single().forecastAvg3d, 0.0)
             assertEquals(listOf(NOW to (NOW + 3 * DAY_MS)), windows)
+        }
+    }
+
+    @Test
+    fun `empty and wrapped plan forecast windows retain the standalone read path`() = runBlocking {
+        for ((horizon, now) in listOf(0 to NOW, 3 to (Long.MAX_VALUE - DAY_MS))) {
+            fixture { f ->
+                val cards = f.db.cardDao()
+                val windows = mutableListOf<Pair<Long, Long>>()
+                val repo = f.repo(
+                    config = f.config.copy(forecastHorizonDays = horizon),
+                    cardDao = object : CardDao by cards {
+                        override suspend fun dueBetween(from: Long, to: Long): Int {
+                            windows.add(from to to)
+                            return cards.dueBetween(from, to)
+                        }
+                    }
+                )
+                val expected = (1..horizon).map { day ->
+                    now + (day - 1) * DAY_MS to now + day * DAY_MS
+                }
+                val standalone = repo.collectSignals(now)
+                assertEquals(expected, windows)
+                windows.clear()
+
+                repo.ensureDailyPlan(now)
+                assertEquals(expected, windows)
+                assertEquals(standalone.forecastAvg3d, f.db.governorDao().recent(1).single().forecastAvg3d, 0.0)
+            }
+        }
+    }
+
+    @Test
+    fun `signal override only affects activity credit and reads no stored settings`() = runBlocking {
+        fixture { f ->
+            val repo = f.repo().apply {
+                autoLoad = false
+                dailyTargetOverride = 40
+            }
+            f.db.statsDao().upsert(DailyStatEntity(repo.dayKey(NOW), 3, 0, 0L, 1.0, false, 3))
+            var settingsReads = 0
+            repo.loadSettings = {
+                settingsReads++
+                LearningRepository.LoadSetting(auto = false, manual = 30)
+            }
+
+            val normal = repo.collectSignals(NOW)
+            assertEquals(3 / (40 * f.config.idleCreditRatio), normal.activityRatio, 0.0)
+            val overridden = repo.collectSignals(NOW, targetOverride = 20)
+            assertEquals(normal.copy(activityRatio = 3 / (20 * f.config.idleCreditRatio)), overridden)
+            assertEquals(0, settingsReads)
+
+            repo.ensureDailyPlan(NOW)
+            assertEquals(1, settingsReads)
+            assertEquals(3 / (30 * f.config.idleCreditRatio), f.db.governorDao().recent(1).single().activityRatio, 0.0)
         }
     }
 

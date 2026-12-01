@@ -4,7 +4,8 @@ Status: extractions on `refactoring` cover the statistics digest, daily-plan
 persistence and assembly, daily review statistics, post-answer progression,
 answer recording, undo, manual plan extensions, and wrong-card plan
 reconciliation, session inspection, regular queue assembly, and remaining
-queue counts and Browse availability. Remaining LearningRepository and SettingsScreen splits are planned.
+queue counts, Browse availability, and governor signal collection. Remaining
+LearningRepository and SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -110,8 +111,16 @@ shared lock for opening Browse and recording an exposure, and writes an exposure
 only through the visibility entry point. The reader keeps the allowance,
 credit settlement, developer blockers, and candidate reads in the same order.
 
-Next block: extract governor signal collection from `LearningRepository`.
-Keep the plan transaction's forecast path and the standalone per-day reads.
+- [x] Move governor signal collection into `GovernorSignalReader`.
+
+The repository still reads load settings at the existing boundary, owns the
+plan transaction, and delegates standalone signal reads without adding a lock.
+The reader keeps the active-history cutoff, target override, per-day standalone
+forecast, and the combined forecast for a valid window in the plan transaction.
+
+Next block: move the governor's historical day-window reads (clean days, return
+gap, first study day, and overheating) out of `ChunkIntroductionService` while
+preserving their day boundary and read order.
 
 The two files:
 

@@ -162,13 +162,13 @@ class FullGradingChecks(unittest.TestCase):
                     self.assert_normalized_input_accounting(source.replace(old, new, 1))
 
     def test_live_restore_and_undo_use_input_outcome_not_derived_hard_as_failure(self):
-        live = (SHARED / "data/repo/LearningRepository.kt").read_text()
+        signals = (SHARED / "data/repo/GovernorSignalReader.kt").read_text()
         answer = (SHARED / "data/repo/AnswerService.kt").read_text()
         undo = (SHARED / "data/repo/UndoService.kt").read_text()
         daily_stats = (SHARED / "data/repo/DailyReviewStats.kt").read_text()
         daos = (SHARED / "data/db/Daos.kt").read_text()
         recent = daos.split("suspend fun recentAfter(", 1)[1].split("suspend fun recentOutcomeCounts(", 1)[0]
-        self.assertIn("recentOutcomeCounts(cutoff, config.recentWindowSize, DERIVED_GRADING_VERSION)", live)
+        self.assertIn("recentOutcomeCounts(cutoff, config.recentWindowSize, DERIVED_GRADING_VERSION)", signals)
         self.assertIn("WHEN gradingVersion = :derivedVersion THEN COALESCE(inputRating, rating) ELSE rating END", recent)
         self.assertIn("COUNT(CASE WHEN outcome >= 3 THEN 1 END)", recent)
         self.assertIn("RECENT_ACTIVE_REVIEW_WINDOW", recent)

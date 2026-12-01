@@ -16,11 +16,9 @@ import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.domain.fsrs.ComponentPrior
 import dev.ikna.domain.fsrs.DAY_MS
-import dev.ikna.domain.grading.DERIVED_GRADING_VERSION
 import dev.ikna.domain.fsrs.Rating
 import dev.ikna.domain.fsrs.Scheduler
 import dev.ikna.domain.governor.ChunkSelector
-import dev.ikna.domain.governor.CleanStreak
 import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorDecision
 import dev.ikna.domain.governor.GovernorReason
@@ -40,10 +38,6 @@ import dev.ikna.domain.session.SessionPlan
 import dev.ikna.domain.session.CommittedSessionSnapshot
 import dev.ikna.domain.session.ReviewPurpose
 import dev.ikna.domain.time.DayBoundary
-import java.time.Instant
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
-import kotlin.math.max
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -181,6 +175,17 @@ class LearningRepository(
         )
     }
 
+    private val governorSignalReader = GovernorSignalReader(
+        cardDao = cardDao,
+        reviewDao = reviewDao,
+        statsDao = statsDao,
+        configProvider = { config },
+        boundary = { boundary },
+        activeHistoryCutoff = ::activeHistoryCutoff,
+        currentDailyTarget = ::currentDailyTarget,
+        introductionService = { introductionService }
+    )
+
     private val dailyPlanService = DailyPlanService(
         cardDao = cardDao,
         reviewDao = reviewDao,
@@ -188,7 +193,7 @@ class LearningRepository(
         governor = DailyPlanGovernor(governorDao, statsDao),
         introductionService = { introductionService },
         config = { config },
-        collectSignals = { now -> collectSignals(now, targetOverride = null, inPlanTransaction = true) },
+        collectSignals = { now -> governorSignalReader.collect(now, targetOverride = null, inPlanTransaction = true) },
         activeHistoryCutoff = { activeHistoryCutoff() },
         startOfDay = { startOfDay(it) }
     )
@@ -383,20 +388,7 @@ class LearningRepository(
     //    come back a fifth of a session at a time, with return mode capping the
     //    day after a long absence. Two mechanisms for one problem meant the
     //    queue was being softened twice.
-    //
-    // expectedForCredit() stays: activityRatio still needs to know what a fully
-    // used day looks like.
 
-    /**
-     * How much work counts as a day fully used. Deliberately generous: a third
-     * of the norm buys the whole day, because the goal is a queue that stays
-     * small, not a quota that has to be met.
-     */
-    private suspend fun expectedForCredit(targetOverride: Int? = null): Double =
-        max(
-            config.dailyMinimumCards.toDouble(),
-            (targetOverride ?: currentDailyTarget()) * config.idleCreditRatio
-        )
 
     /**
      * The share of the last week that was actually used, 0..1.
@@ -407,18 +399,8 @@ class LearningRepository(
      * the queue turns into a pile. A brand new account reads as fully active, so
      * a first day is never punished for having no history.
      */
-    suspend fun activityRatio(now: Long = System.currentTimeMillis(), targetOverride: Int? = null): Double {
-        val window = config.activityWindowDays
-        val all = statsDao.lastDays(window * 3)
-        return GovernorSignalCollector.computeActivityRatio(
-            recentDays = all,
-            todayKey = dayKey(now),
-            cutoffKey = dayKey(now - (window - 1) * DAY_MS),
-            windowDays = window,
-            activeDaysPerWeek = config.activeDaysPerWeek,
-            expectedForCredit = expectedForCredit(targetOverride)
-        )
-    }
+    suspend fun activityRatio(now: Long = System.currentTimeMillis(), targetOverride: Int? = null): Double =
+        governorSignalReader.activityRatio(now, targetOverride)
 
     /**
      * The measured size of a normal day.
@@ -453,67 +435,10 @@ class LearningRepository(
         statsService.activityMap(days, now)
 
     suspend fun collectSignals(now: Long, targetOverride: Int? = null): GovernorSignals =
-        collectSignals(now, targetOverride, inPlanTransaction = false)
-
-    private suspend fun collectSignals(
-        now: Long, targetOverride: Int?, inPlanTransaction: Boolean
-    ): GovernorSignals {
-        val dueToday = cardDao.dueCount(now)
-        val backlog = cardDao.amnestyCount()
-
-        val horizonDays = config.forecastHorizonDays
-        val forecastEnd = now + horizonDays * DAY_MS
-        // Inside the plan transaction, adjacent (from, to] windows share one
-        // snapshot. Keep the per-day reads for other callers and wrapped bounds.
-        val forecastTotal = if (inPlanTransaction && horizonDays > 0 && forecastEnd > now) {
-            cardDao.dueBetween(now, forecastEnd)
-        } else {
-            (1..horizonDays).sumOf { day ->
-                cardDao.dueBetween(now + (day - 1) * DAY_MS, now + day * DAY_MS)
-            }
-        }
-        val forecastAvg = forecastTotal.toDouble() / max(1, horizonDays)
-
-        val cutoff = activeHistoryCutoff()
-        val recent = reviewDao.recentOutcomeCounts(cutoff, config.recentWindowSize, DERIVED_GRADING_VERSION)
-        val accuracy = if (recent.sampleSize == 0) 1.0 else recent.recalled.toDouble() / recent.sampleSize
-
-        val lastTs = reviewDao.lastReviewTsAfter(cutoff)
-        val daysSince = if (lastTs == null) 0
-        else ((startOfDay(now) - startOfDay(lastTs)) / DAY_MS).toInt()
-
-        val today = statsDao.day(dayKey(now))
-        val cleanDays = countCleanDays(now)
-        val valveWindowStart = dayKey(now - config.safetyValveDays * DAY_MS)
-
-        return GovernorSignals(
-            dueToday = dueToday,
-            forecastAvg3d = forecastAvg,
-            backlog = backlog,
-            accuracyRecent = accuracy,
-            activityRatio = activityRatio(now, targetOverride),
-            daysSinceLastSession = daysSince,
-            daysSinceStart = daysSinceStart(now),
-            reviewsDoneToday = today?.reviewsDone ?: 0,
-            cleanDays = cleanDays,
-            newIntroducedLastWeek = statsDao.newIntroducedSince(valveWindowStart) ?: 0,
-            totalReviews = reviewDao.totalAfter(cutoff),
-            hasScheduledCards = cardDao.hasAny(),
-            daysSinceReturn = daysSinceReturn(now),
-            overheated = overheating(now)
-        )
-    }
-
-    private suspend fun overheating(now: Long): Boolean = introductionService.overheating(now)
-
-    private suspend fun daysSinceReturn(now: Long): Int? = introductionService.daysSinceReturn(now, RETURN_SCAN_DAYS)
-
-    private suspend fun daysSinceStart(now: Long): Int = introductionService.daysSinceStart(now)
+        governorSignalReader.collect(now, targetOverride, inPlanTransaction = false)
 
     private fun withNightRule(decision: GovernorDecision, now: Long): GovernorDecision =
         introductionService.withNightRule(decision, now)
-
-    private suspend fun countCleanDays(now: Long): Int = introductionService.countCleanDays(now, CLEAN_DAY_SCAN)
 
     private suspend fun uncountIntroduced(ts: Long) = introductionService.uncountIntroduced(ts)
 
@@ -837,10 +762,6 @@ class LearningRepository(
     }
 
     private companion object {
-        /** How far back countCleanDays and daysSinceReturn look, in days. */
-        const val CLEAN_DAY_SCAN = 30
-        const val RETURN_SCAN_DAYS = 90
-
         const val AUTO_WINDOW_DAYS = 14
         const val AUTO_COLD_START = 25
         const val AUTO_MIN = 12
