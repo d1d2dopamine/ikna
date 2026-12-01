@@ -40,7 +40,6 @@ import dev.ikna.domain.session.ReviewSignals
 import dev.ikna.domain.session.SessionCard
 import dev.ikna.domain.session.SessionPlan
 import dev.ikna.domain.session.CommittedSessionSnapshot
-import dev.ikna.domain.session.SessionObservation
 import dev.ikna.domain.session.ReviewPurpose
 import dev.ikna.domain.time.DayBoundary
 import java.time.Instant
@@ -211,6 +210,22 @@ class LearningRepository(
         activeHistoryCutoff = ::activeHistoryCutoff,
         dayKey = ::dayKey,
         startOfDay = ::startOfDay,
+        suppressedNow = ::suppressedNow,
+        builder = ::builder
+    )
+
+    private val sessionReader = SessionReader(
+        planDao = planDao,
+        reviewDao = reviewDao,
+        statsDao = statsDao,
+        cardDao = cardDao,
+        chunkDao = chunkDao,
+        dailyReviewStats = dailyReviewStats,
+        boundary = { boundary },
+        activeHistoryCutoff = ::activeHistoryCutoff,
+        historyBoundary = { db.historyBoundaryDao().current() },
+        configuredHistoryBoundary = { syncHistoryBoundary?.invoke() },
+        historyBoundaryToken = { historyBoundaryToken?.invoke() },
         suppressedNow = ::suppressedNow,
         builder = ::builder
     )
@@ -524,33 +539,7 @@ class LearningRepository(
         val caller = currentCoroutineContext()
         caller.ensureActive()
         db.inTransaction {
-            val day = dayKey(now)
-            val start = startOfDay(now)
-            val cutoff = activeHistoryCutoff()
-            val stored = planDao.plan(day)
-            val observation = SessionObservation(day, start, reviewDao.maxId(), reviewDao.rawCount(),
-                stored, db.historyBoundaryDao().current(), syncHistoryBoundary?.invoke(), historyBoundaryToken?.invoke())
-            val answered = reviewDao.answeredKeysSinceAfter(start, cutoff).toSet()
-            val factual = statsDao.day(day)?.reviewsDone ?: 0
-            val goal = dailyReviewStats.admissionReviewsDone(factual, now)
-            val active = stored?.classicOnly()
-            val required = active?.let(::requiredIds)
-            val complete = required != null && BrowsePolicy.requiredComplete(required, answered)
-            val plan = active?.let {
-                val hidden = suppressedNow()
-                val all = builder().materialize(it.ids).filterNot { card -> card.chunk.id in hidden }
-                val scope = sessionScope(all, deckId)
-                val pending = scope.filterNot { card -> card.card.key in answered }
-                val storedReason = runCatching { GovernorReason.valueOf(it.reason) }.getOrDefault(GovernorReason.OK)
-                SessionPlan(cards = pending, plannedTotal = it.plannedTotal, answeredToday = factual,
-                    reason = if (pending.isEmpty() && untouchedIn(deckId) == 0) GovernorReason.PACK_EXHAUSTED else storedReason,
-                    nextDueAt = cardDao.nextDueAt(now), deckId = deckId,
-                    deckTitle = deckId?.let { id -> chunkDao.pack(id)?.title ?: id },
-                    sessionTotal = scope.size, sessionDone = scope.size - pending.size,
-                    goalAnswersToday = goal)
-            }
-            caller.ensureActive()
-            CommittedSessionSnapshot(observation, plan, answered, complete, factual, goal)
+            sessionReader.inspect(deckId, now).also { caller.ensureActive() }
         }.also { caller.ensureActive() }
     }
 
@@ -577,7 +566,7 @@ class LearningRepository(
         val hiddenNow = suppressedNow()
         val all = builder().materialize(plan.ids)
             .filterNot { it.chunk.id in hiddenNow }
-        val scope = sessionScope(all, deckId)
+        val scope = sessionReader.cardsInScope(all, deckId)
         val pending = scope.filterNot { it.card.key in answered }
 
         val storedReason = runCatching { GovernorReason.valueOf(plan.reason) }
@@ -589,7 +578,7 @@ class LearningRepository(
         // can count does it here. Without this the end of a deck was reported as
         // "everything is repeated, the next ones are not due yet" — a promise of
         // cards that are never coming.
-        val reason = if (pending.isEmpty() && untouchedIn(deckId) == 0) {
+        val reason = if (pending.isEmpty() && sessionReader.untouchedIn(deckId) == 0) {
             GovernorReason.PACK_EXHAUSTED
         } else {
             storedReason
@@ -621,28 +610,6 @@ class LearningRepository(
             goalAnswersToday = goalAnswersToday(now)
         )
     }
-
-    private suspend fun sessionScope(cards: List<SessionCard>, deckId: String?): List<SessionCard> {
-        if (deckId == null) return cards
-        val chunkIds = cards.map { it.chunk.id }.distinct()
-        val targets = when {
-            chunkIds.isEmpty() -> return emptyList()
-            chunkIds.size <= SESSION_MEMBERSHIP_QUERY_LIMIT ->
-                chunkDao.matchingPackChunkIds(deckId, chunkIds).toHashSet()
-            // Keep one SQLite snapshot for oversized plans and stay under the bind limit.
-            else -> chunkDao.packChunks(deckId).mapTo(HashSet()) { it.chunkId }
-        }
-        return cards.filter { it.chunk.id in targets }
-    }
-
-    /**
-     * Chunks never met, in one deck or across every active deck.
-     *
-     * Zero does not mean the deck is over for good — its cards keep coming back
-     * for review — it means there is nothing left in it to meet for a first time.
-     */
-    private suspend fun untouchedIn(deckId: String?): Int =
-        if (deckId == null) chunkDao.untouchedCount() else chunkDao.untouchedCountFor(deckId)
 
     /**
      * How many unique questions are still owed by the whole app today.
@@ -1100,7 +1067,6 @@ class LearningRepository(
     }
 
     private companion object {
-        const val SESSION_MEMBERSHIP_QUERY_LIMIT = 400
         /** How far back countCleanDays and daysSinceReturn look, in days. */
         const val CLEAN_DAY_SCAN = 30
         const val RETURN_SCAN_DAYS = 90

@@ -3,7 +3,8 @@
 Status: extractions on `refactoring` cover the statistics digest, daily-plan
 persistence and assembly, daily review statistics, post-answer progression,
 answer recording, undo, manual plan extensions, and wrong-card plan
-reconciliation. Remaining LearningRepository and SettingsScreen splits are planned.
+reconciliation, and session inspection. Remaining LearningRepository and
+SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -81,8 +82,16 @@ Room transaction. `WrongCardPlanReconciliation` adjusts the required and extra
 portions of the plan, recalculates completion after the plan write, and returns
 today's introduction credit under the existing conditions.
 
-Next block: extract the read-only session inspection from `LearningRepository`,
-preserving its transaction, snapshot boundaries, and deck filtering.
+- [x] Move read-only session inspection into `SessionReader`.
+
+The repository still owns the lock, transaction and originating caller's
+cancellation checks. The reader keeps the stored plan in the observation and
+uses a classic-only view for the pending queue. The regular session builder and
+inspection still share the same membership and exhaustion checks.
+
+Next block: extract the regular session queue assembly from `LearningRepository`.
+Keep plan creation, developer extras, and existing read boundaries in their
+current order.
 
 The two files:
 
