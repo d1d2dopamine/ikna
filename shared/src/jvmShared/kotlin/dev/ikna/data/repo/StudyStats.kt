@@ -97,19 +97,61 @@ internal fun studyWindowStart(now: Long, days: Int, zone: ZoneId, dayStartHour: 
     return date.minusDays(days.toLong() - 1).atTime(dayStartHour, 0).atZone(zone).toInstant().toEpochMilli()
 }
 
+private val studyHistoryOrder = compareBy<StudyAnswerRow> { it.ts }.thenBy { it.id }
+
 /** Input is the DAO's non-retracted journal; ids, not spellings, define a learning target. */
-internal fun studyEvidence(rows: List<StudyAnswerRow>, from: Long, until: Long): StudyEvidence {
-    val answers = rows.filter { it.ts in from..until && it.undoOf == null && it.rating in 1..4 }
-    val repeats = answers.filter { it.prevIsNew == false }
+internal fun studyEvidence(rows: List<StudyAnswerRow>, from: Long, until: Long): StudyEvidence =
+    summarizeStudyHistories(orderedStudyHistories(rows, from, until), from)
+
+/** Score the two profile windows from one set of ordered per-target histories. */
+internal fun studyEvidenceForPeriods(
+    rows: List<StudyAnswerRow>, weekStart: Long, monthStart: Long, until: Long
+): Pair<StudyEvidence, StudyEvidence> {
+    val histories = orderedStudyHistories(rows, minOf(weekStart, monthStart), until)
+    return summarizeStudyHistories(histories, weekStart) to summarizeStudyHistories(histories, monthStart)
+}
+
+private fun orderedStudyHistories(
+    rows: List<StudyAnswerRow>, from: Long, until: Long
+): Map<String, List<StudyAnswerRow>> {
+    val histories = linkedMapOf<String, MutableList<StudyAnswerRow>>()
+    for (row in rows) {
+        if (row.ts !in from..until || row.undoOf != null || row.rating !in 1..4) continue
+        histories.getOrPut(row.chunkId) { mutableListOf() }.add(row)
+    }
+    histories.values.forEach { it.sortWith(studyHistoryOrder) }
+    return histories
+}
+
+private fun summarizeStudyHistories(histories: Map<String, List<StudyAnswerRow>>, from: Long): StudyEvidence {
+    var targets = 0
+    var answers = 0
+    var repeats = 0
+    var recalled = 0
+    var unclassified = 0
     val recovered = mutableListOf<TargetEvidence>()
     val attention = mutableListOf<TargetEvidence>()
-    // A first-contact answer or unknown old snapshot is not evidence of recall.
-    answers.groupBy { it.chunkId }.forEach { (id, history) ->
-        val sorted = history.sortedWith(compareBy<StudyAnswerRow> { it.ts }.thenBy { it.id })
+    for ((id, history) in histories) {
+        if (history.last().ts < from) continue
+        val inWindow = if (history.first().ts >= from) history
+            else history.subList(history.indexOfFirst { it.ts >= from }, history.size)
+        targets++
+        answers += inWindow.size
+        for (row in inWindow) {
+            when (row.prevIsNew) {
+                false -> {
+                    repeats++
+                    if (row.rating >= 2) recalled++
+                }
+                null -> unclassified++
+                true -> Unit
+            }
+        }
+
         // Retired question levels remain in history. Never manufacture a sequence
         // by combining answers to different question types for one target.
-        val latestLevel = sorted.last().level
-        val ordered = sorted.filter { it.level == latestLevel }
+        val latestLevel = inWindow.last().level
+        val ordered = inWindow.filter { it.level == latestLevel }
         val lastMiss = ordered.indexOfLast { it.rating == 1 }
         val misses = ordered.count { it.rating == 1 && it.prevIsNew == false }
         // Unknown/first-contact successes do not supply recall evidence, but
@@ -122,11 +164,11 @@ internal fun studyEvidence(rows: List<StudyAnswerRow>, from: Long, until: Long):
     }
     val ordering = compareByDescending<TargetEvidence> { it.lastAt }.thenBy { it.id }
     return StudyEvidence(
-        targets = answers.map { it.chunkId }.distinct().size,
-        answers = answers.size,
-        repeats = repeats.size,
-        recalled = repeats.count { it.rating >= 2 },
-        unclassified = answers.count { it.prevIsNew == null },
+        targets = targets,
+        answers = answers,
+        repeats = repeats,
+        recalled = recalled,
+        unclassified = unclassified,
         recovered = recovered.sortedWith(ordering),
         attention = attention.sortedWith(ordering)
     )

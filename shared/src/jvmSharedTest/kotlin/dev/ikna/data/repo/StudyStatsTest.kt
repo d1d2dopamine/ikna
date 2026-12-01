@@ -62,6 +62,28 @@ class StudyStatsTest {
         assertEquals(1, studyEvidence(rows, 0, 10).recovered.size)
     }
 
+    @Test fun profileWindowsKeepIndependentRecoveryAndTheLocalOrderOfTiedAnswers() {
+        val rows = listOf(
+            row(1, "month-recovery", rating = 1, ts = 10),
+            row(2, "month-recovery", ts = 20), row(3, "month-recovery", ts = 21),
+            row(4, "week-recovery", rating = 1, ts = 20),
+            row(5, "week-recovery", ts = 20), row(6, "week-recovery", ts = 22),
+            row(7, "retired-level", rating = 1, ts = 20),
+            row(8, "retired-level", ts = 20), row(9, "retired-level", ts = 20, level = 1),
+            row(10, "older-only", ts = 19, previousNew = null),
+            row(11, "future", ts = 31), row(12, "undo", ts = 30, undoOf = 1)
+        ).reversed()
+        val (week, month) = studyEvidenceForPeriods(rows, weekStart = 20, monthStart = 10, until = 30)
+        assertEquals(studyEvidence(rows, 20, 30), week)
+        assertEquals(studyEvidence(rows, 10, 30), month)
+        assertEquals(listOf("week-recovery"), week.recovered.map { it.id })
+        assertEquals(listOf("week-recovery", "month-recovery"), month.recovered.map { it.id })
+        assertEquals(3, week.targets)
+        assertEquals(4, month.targets)
+        assertEquals(0, week.unclassified)
+        assertEquals(1, month.unclassified)
+    }
+
     @Test fun studyDaysUseLocalFourAmIncludingDstAndBeforeBoundary() {
         val zone = ZoneId.of("Europe/Berlin")
         assertEquals(Instant.parse("2026-03-23T03:00:00Z").toEpochMilli(),

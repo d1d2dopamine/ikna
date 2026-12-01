@@ -59,10 +59,8 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val reviewDao = db.reviewDao()
                     val rows84 = reviewDao.studyAnswerRowsBetween(maxOf(0L, heatmapStart), now)
                     val rows = rows84.filter { it.ts >= monthStart }
-                    val evidence = mapOf(
-                        7 to studyEvidence(rows, weekStart, now),
-                        30 to studyEvidence(rows, monthStart, now)
-                    )
+                    val (weekEvidence, monthEvidence) = studyEvidenceForPeriods(rows, weekStart, monthStart, now)
+                    val evidence = mapOf(7 to weekEvidence, 30 to monthEvidence)
                     val ids = evidence.values.flatMap { it.recovered + it.attention }.map { it.id }.distinct()
                     // Keep SQLite's bind-variable limit independent of retained history size.
                     val chunks = ids.chunked(400).flatMap { db.chunkDao().chunks(it) }.associateBy { it.id }
