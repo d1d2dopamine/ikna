@@ -2,8 +2,8 @@
 
 Status: extractions on `refactoring` cover the statistics digest, daily-plan
 persistence and assembly, daily review statistics, post-answer progression,
-answer recording, undo, and manual plan extensions. Remaining
-LearningRepository and SettingsScreen splits are planned.
+answer recording, undo, manual plan extensions, and wrong-card plan
+reconciliation. Remaining LearningRepository and SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -74,9 +74,15 @@ The repository keeps the shared write lock and checks history writability before
 adding reviews. The extension reuses plan assembly under that same lock and uses
 one candidate selector for both the read-only availability probe and the write.
 
-Next block: separate wrong-card suppression and plan reconciliation from
-`LearningRepository`, preserving today's introduction accounting and the existing
-settings-write and database transaction order.
+- [x] Separate wrong-card suppression and plan reconciliation.
+
+The repository keeps the write lock and persists suppression before opening the
+Room transaction. `WrongCardPlanReconciliation` adjusts the required and extra
+portions of the plan, recalculates completion after the plan write, and returns
+today's introduction credit under the existing conditions.
+
+Next block: extract the read-only session inspection from `LearningRepository`,
+preserving its transaction, snapshot boundaries, and deck filtering.
 
 The two files:
 

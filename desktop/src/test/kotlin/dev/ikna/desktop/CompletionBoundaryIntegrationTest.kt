@@ -182,6 +182,48 @@ class CompletionBoundaryIntegrationTest {
         }
     }
 
+    @Test fun `hiding a wrong card reconciles both parts of the plan and returns todays credit`() = runBlocking {
+        fixture { f ->
+            val repo = f.repo()
+            val plan = f.db.planDao().plan(DAY)!!.copy(
+                plannedIds = "required:0,hard:0,required:0,other:0", plannedTotal = 4, extraRequested = 2
+            )
+            f.db.planDao().upsert(plan)
+            f.db.reviewDao().insert(ReviewRecord(
+                chunkId = "hard", ts = NOW - 1, rating = Rating.GOOD.value,
+                durationMs = 100, eventId = "retained-review"
+            ).toEntity())
+            val stats = f.db.statsDao().day(DAY)!!.copy(
+                reviewsDone = 1, correctCount = 1, activeMs = 100, newIntroduced = 2
+            )
+            f.db.statsDao().upsert(stats)
+            val card = SessionCard(
+                f.db.cardDao().card("required", 0)!!, f.db.chunkDao().chunk("required")!!,
+                Level.RECOGNITION, fromAmnesty = false
+            )
+            val before = state(f)
+            val hidden = mutableListOf<String>()
+            repo.onSuppress = { id ->
+                assertEquals(before, state(f))
+                hidden += id
+            }
+            repo.markWrong(card, NOW)
+
+            assertEquals(listOf("required"), hidden)
+            assertEquals(before.copy(
+                plan = plan.copy(plannedIds = "hard:0,other:0", plannedTotal = 2, extraRequested = 1),
+                stats = listOf(stats.copy(newIntroduced = 1, planCompleted = true))
+            ), state(f))
+
+            f.db.planDao().clear()
+            val withoutPlan = state(f)
+            repo.onSuppress = { hidden += it }
+            repo.markWrong(card, NOW)
+            assertEquals(listOf("required", "required"), hidden)
+            assertEquals(withoutPlan, state(f))
+        }
+    }
+
     @Test fun `an existing extras-only plan keeps its unanswered voluntary work`() = runBlocking {
         fixture { f ->
             f.db.planDao().upsert(DailyPlanEntity(DAY, "other:0", 1, 40, 0, 0, "NO_HEADROOM", 1, NOW))

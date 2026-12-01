@@ -215,6 +215,15 @@ class LearningRepository(
         builder = ::builder
     )
 
+    private val wrongCardPlanReconciliation = WrongCardPlanReconciliation(
+        planDao = planDao,
+        cardDao = cardDao,
+        statsDao = statsDao,
+        dailyReviewStats = dailyReviewStats,
+        dayKey = ::dayKey,
+        uncountIntroduced = ::uncountIntroduced
+    )
+
     private val dailyPlanProgression by lazy {
         DailyPlanProgression(
             planDao = planDao,
@@ -917,71 +926,14 @@ class LearningRepository(
     suspend fun extraReviewAvailable(deckId: String?, now: Long): Boolean =
         writeLock.withLock { dailyPlanExtension.available(deckId, now) }
 
-    /**
-     * The third answer: this card is wrong.
-     *
-     * Until now the only way to react to a false card was to rate it "did not
-     * know", which is the worst possible outcome twice over. FSRS reads that as
-     * a lapse and starts showing the card MORE often, so a hallucination earns
-     * more of the learner's time than a true card does; and the day's accuracy
-     * falls, which is a number the governor reads before deciding whether any new
-     * material is allowed. One bad line in an imported deck could shut the door
-     * on new cards for a week.
-     *
-     * So this writes no review, no rating and no statistic. Nothing about the day
-     * changes except that the card leaves it: the log stays honest, the accuracy
-     * stays untouched, and the schedule never sees the card again at any level,
-     * because being false is a property of the fact and not of how it was asked.
-     *
-     * The rows in `cards` are deliberately left alone. Deleting them would throw
-     * away the history of a card that may simply have been mistyped, and the
-     * filter costs nothing; a chunk taken back out of the list becomes askable
-     * again with its schedule intact.
-     */
+    /** Hide the target and reconcile today's plan while keeping its schedule and journal. */
     suspend fun markWrong(sessionCard: SessionCard, now: Long = System.currentTimeMillis()) =
-        writeLock.withLock { checkHistoryWritable(); markWrongLocked(sessionCard, now) }
-
-    private suspend fun markWrongLocked(sessionCard: SessionCard, now: Long) {
-        val chunkId = sessionCard.chunk.id
-        onSuppress?.invoke(chunkId)
-
-        db.inTransaction {
-            val plan = planDao.plan(dayKey(now))?.classicOnly() ?: return@inTransaction
-            // Every level of the chunk leaves the plan, not just the one on screen.
-            val requiredCount = (plan.ids.size - plan.extraRequested).coerceAtLeast(0)
-            val required = plan.ids.take(requiredCount)
-            val extras = plan.ids.drop(requiredCount)
-            val keptRequired = required.filterNot { it.substringBeforeLast(':') == chunkId }
-            val keptExtras = extras.filterNot { it.substringBeforeLast(':') == chunkId }
-            val kept = keptRequired + keptExtras
-            val removed = plan.ids.size - kept.size
-            if (removed > 0) {
-                planDao.upsert(
-                    plan.copy(
-                        plannedIds = kept.joinToString(","),
-                        plannedTotal = kept.size,
-                        extraRequested = keptExtras.size
-                    )
-                )
-                statsDao.day(plan.day)?.let { stat ->
-                    statsDao.upsert(
-                        stat.copy(
-                            planCompleted = dailyReviewStats.planCompleted(plan.day, stat.reviewsDone, now)
-                        )
-                    )
-                }
-            }
-
-            // A chunk met for the first time today and thrown away was never learned,
-            // so the day's new-material budget is handed back and a real card can take
-            // its place. A chunk from an earlier day keeps its history: those answers
-            // happened, whatever the card turned out to be.
-            val card = cardDao.card(chunkId, sessionCard.level.value)
-            if (card != null && card.isNew && dayKey(card.introducedAt) == dayKey(now)) {
-                uncountIntroduced(now)
-            }
+        writeLock.withLock {
+            checkHistoryWritable()
+            // The setting is persisted before entering the Room transaction.
+            onSuppress?.invoke(sessionCard.chunk.id)
+            db.inTransaction { wrongCardPlanReconciliation.removeFromPlan(sessionCard, now) }
         }
-    }
 
     /**
      * Commit the schedule, immutable answer and all derived DB writes together.
