@@ -907,6 +907,11 @@ val STRINGS_PL: Map<String, String> = mapOf(
 	"upd.023" to "Pobieranie się nie udało — połączenie zerwane albo plik przyszedł niecały. Można powtórzyć lub wziąć plik w przeglądarce.",
 	"upd.024" to "POWTÓRZ",
 	"upd.025" to "W PRZEGLĄDARCE",
+	"upd.026" to "Instalowanie aktualizacji i ponowne uruchamianie ikna…",
+	"upd.027" to "Plik aktualizacji został pobrany, a folder został otwarty.",
+	"upd.028" to "Aplikacja sama pobierze i cicho zainstaluje aktualizację bez kreatora, a potem uruchomi się ponownie. Karty, postęp i ustawienia pozostaną na miejscu.",
+	"upd.029" to "Wersje testowe (main)",
+	"upd.030" to "Pobieraj najnowszy zweryfikowany commit gałęzi main do testowania zmian przed oficjalnym wydaniem.",
 
 	"cat.001" to "Katalog talii",
 	"cat.002" to "Zdania pochodzą z Tatoeby, formy słów z Wikisłownika. Licencja i autorstwo są pokazane przed pobraniem.",

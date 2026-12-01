@@ -40,7 +40,10 @@ kotlin {
         // an intermediate source set it does not know about is silently left
         // out of every compilation.
         val commonMain by getting
-        val jvmShared by creating { dependsOn(commonMain) }
+        val jvmShared by creating {
+            dependsOn(commonMain)
+            kotlin.srcDir(layout.buildDirectory.dir("generated/buildCommit"))
+        }
         val androidMain by getting { dependsOn(jvmShared) }
         val desktopMain by getting {
             dependsOn(jvmShared)
@@ -159,4 +162,41 @@ android {
     // src/main folder that has nothing else in it.
     sourceSets["main"].manifest.srcFile("src/androidMain/AndroidManifest.xml")
     sourceSets["main"].res.srcDir("src/androidMain/res")
+}
+
+val buildCommitOutputDir = layout.buildDirectory.dir("generated/buildCommit")
+val generateBuildCommit by tasks.registering {
+    val commit = providers.environmentVariable("GITHUB_SHA")
+        .orElse(providers.provider {
+            runCatching {
+                val proc = ProcessBuilder("git", "rev-parse", "HEAD")
+                    .directory(rootProject.projectDir)
+                    .redirectErrorStream(true)
+                    .start()
+                val text = proc.inputStream.bufferedReader().readText().trim()
+                if (proc.waitFor() == 0 && text.matches(Regex("[0-9a-fA-F]{7,40}"))) text else ""
+            }.getOrDefault("")
+        })
+        .map { it.trim().lowercase().take(12) }
+    inputs.property("commit", commit)
+    outputs.dir(buildCommitOutputDir)
+    doLast {
+        val sha = commit.get()
+        val file = buildCommitOutputDir.get().file("dev/ikna/data/update/BuildCommit.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            "package dev.ikna.data.update\n\nconst val IKNA_BUILD_COMMIT: String = \"$sha\"\n",
+            Charsets.UTF_8
+        )
+    }
+}
+
+tasks.matching {
+    it.name.startsWith("compile") && it.name.contains("Kotlin")
+}.configureEach {
+    dependsOn(generateBuildCommit)
+}
+
+tasks.matching { it.name.startsWith("ksp") }.configureEach {
+    dependsOn(generateBuildCommit)
 }

@@ -22,12 +22,13 @@ data class UpdateAsset(
 
 /** A release that is newer than the one running. */
 data class UpdateRelease(
-    /** The version as the tag names it, e.g. "0.5.0 press". */
+    /** The version as the tag names it, e.g. "0.5.0 press" or "main · b4797bf". */
     val version: String,
     val tag: String,
     val notes: String,
     val apkUrl: String,
-    val sizeBytes: Long
+    val sizeBytes: Long,
+    val isMainCommit: Boolean = false
 )
 
 enum class DesktopUpdatePackage {
@@ -37,8 +38,42 @@ enum class DesktopUpdatePackage {
 data class DesktopUpdateRelease(
     val version: String,
     val notes: String,
-    val packages: Map<DesktopUpdatePackage, UpdateAsset>
+    val packages: Map<DesktopUpdatePackage, UpdateAsset>,
+    val tag: String = "",
+    val isMainCommit: Boolean = false
 )
+
+/** Rolling prerelease tag updated by CI on every verified push to main. */
+const val MAIN_STABLE_TAG: String = "main-stable"
+
+private val HEX_COMMIT_REGEX = Regex("^[0-9a-f]{7,40}$")
+private val BODY_COMMIT_REGEX = Regex("(?im)^commit:\\s*([0-9a-f]{7,40})\\b")
+private val NAME_COMMIT_REGEX = Regex("\\(([0-9a-f]{7,40})\\)", RegexOption.IGNORE_CASE)
+
+/** Extracts a lowercased hex commit SHA from release metadata, or "" if absent. */
+fun extractCommitSha(targetCommitish: String, body: String, name: String): String {
+    BODY_COMMIT_REGEX.find(body)?.groupValues?.getOrNull(1)?.let { return it.lowercase(Locale.ROOT) }
+    val target = targetCommitish.trim().lowercase(Locale.ROOT)
+    if (HEX_COMMIT_REGEX.matches(target)) return target
+    NAME_COMMIT_REGEX.find(name)?.groupValues?.getOrNull(1)?.let { return it.lowercase(Locale.ROOT) }
+    return ""
+}
+
+/** True when [remoteCommit] is a valid hex SHA distinct from [installedCommit]. */
+fun isNewerCommit(installedCommit: String, remoteCommit: String): Boolean {
+    val remote = remoteCommit.trim().lowercase(Locale.ROOT)
+    if (!HEX_COMMIT_REGEX.matches(remote)) return false
+    val installed = installedCommit.trim().lowercase(Locale.ROOT)
+    if (installed.length < 7) return true
+    val prefix = minOf(installed.length, remote.length)
+    return !remote.startsWith(installed.take(prefix))
+}
+
+/** Formats the installed version together with a short commit hash when available. */
+fun formatInstalledBuildLabel(version: String, commit: String = IKNA_BUILD_COMMIT): String {
+    val short = commit.trim().lowercase(Locale.ROOT).take(7)
+    return if (short.length == 7 && HEX_COMMIT_REGEX.matches(short)) "$version ($short)" else version
+}
 
 fun pickDesktopAssets(
     assets: List<UpdateAsset>,

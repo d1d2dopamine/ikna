@@ -39,4 +39,15 @@ class ProfileStatsCardTest {
         assertEquals("90%", base.recallPercentText)
         assertEquals("—", base.copy(repeatAnswers = 4, recalledRepeatAnswers = 4).recallPercentText)
     }
+
+    @Test
+    fun retiredObsidianBannerFallsBackToAuroraAndFivePresetsRemain() {
+        val ids = PROFILE_BANNER_PRESETS.map { it.id }
+        assertEquals(listOf("horizon", "aurora", "topo", "grid", "prism"), ids)
+        assertEquals("aurora", resolveBannerPresetId(""))
+        assertEquals("aurora", resolveBannerPresetId("preset:obsidian"))
+        assertEquals("horizon", resolveBannerPresetId("preset:horizon"))
+        assertEquals("prism", resolveBannerPresetId("preset:prism"))
+        assertEquals(null, resolveBannerPresetId("/tmp/custom-banner.png"))
+    }
 }

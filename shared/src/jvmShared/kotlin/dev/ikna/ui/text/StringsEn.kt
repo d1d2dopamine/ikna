@@ -907,6 +907,11 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	"upd.023" to "The download failed — the connection dropped, or the file arrived short. Retry, or take the file in the browser.",
 	"upd.024" to "RETRY",
 	"upd.025" to "IN THE BROWSER",
+	"upd.026" to "Installing the update and restarting ikna…",
+	"upd.027" to "The update file is downloaded and its folder has been opened.",
+	"upd.028" to "The app downloads and installs the update silently without a setup wizard, then restarts. Cards, progress and settings stay.",
+	"upd.029" to "Test builds (main)",
+	"upd.030" to "Receive the latest verified commit from the main branch for testing before an official release.",
 
 	"cat.001" to "Deck catalogue",
 	"cat.002" to "The sentences come from Tatoeba, the word forms from Wiktionary. The licence and the credit are shown before the download.",

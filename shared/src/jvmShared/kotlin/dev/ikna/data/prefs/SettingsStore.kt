@@ -283,6 +283,12 @@ data class IknaSettings(
      */
     val updateCheck: Boolean = true,
     /**
+     * Opt-in channel for testing the latest verified `main` commit build
+     * (`main-stable` prerelease). Off by default so ordinary installs only see
+     * tagged releases.
+     */
+    val updateMainChannel: Boolean = false,
+    /**
      * A version the user has pressed "skip" on, e.g. "0.5.0 press".
      *
      * Skipping silences that one version and nothing else -- the next release
@@ -361,6 +367,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val swipesDone = intPreferencesKey("swipesDone")
         val answerMs = intPreferencesKey("answerMs")
         val updateCheck = booleanPreferencesKey("updateCheck")
+        val updateMainChannel = booleanPreferencesKey("updateMainChannel")
         val updateSkipped = stringPreferencesKey("updateSkipped")
         val updateCheckedAt = longPreferencesKey("updateCheckedAt")
         val profileName = stringPreferencesKey("profileName")
@@ -441,6 +448,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             swipesDone = p[Keys.swipesDone] ?: defaults.swipesDone,
             answerMs = p[Keys.answerMs] ?: defaults.answerMs,
             updateCheck = p[Keys.updateCheck] ?: defaults.updateCheck,
+            updateMainChannel = p[Keys.updateMainChannel] ?: defaults.updateMainChannel,
             updateSkipped = p[Keys.updateSkipped] ?: defaults.updateSkipped,
             updateCheckedAt = p[Keys.updateCheckedAt] ?: defaults.updateCheckedAt,
             profileName = p[Keys.profileName] ?: defaults.profileName,
@@ -601,6 +609,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     }
 
     suspend fun setUpdateCheck(on: Boolean) = put { it[Keys.updateCheck] = on }
+
+    suspend fun setUpdateMainChannel(on: Boolean) = put { it[Keys.updateMainChannel] = on }
 
     /**
      * Remembers that this version was waved away, and when the asking happened.

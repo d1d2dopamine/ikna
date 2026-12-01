@@ -602,6 +602,7 @@ fun main(args: Array<String>) {
                             closeWindow()
                         }
                     },
+                    onQuitForUpdate = closeWindow,
                     titleBar = { palette, showWordmark ->
                         if (customTitleBar && windowState.placement != WindowPlacement.Fullscreen) {
                             IknaWindowTitleBar(

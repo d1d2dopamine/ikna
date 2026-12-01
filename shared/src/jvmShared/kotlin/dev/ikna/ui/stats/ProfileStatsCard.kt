@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -227,17 +228,22 @@ fun buildProfileStatsCardData(
 }
 
 /**
- * Circular user avatar photo, or a quiet recessed '+' circle to choose a photo from the device.
+ * Circular user avatar photo, or a calm typographic monogram (or '+' in edit mode).
  */
 @Composable
 fun IknaProfileAvatar(
     avatarPath: String,
     size: Dp = 74.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    displayName: String = "",
+    showAddHint: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val bitmap = remember(avatarPath) {
         if (avatarPath.isBlank()) null else loadProfileAvatarBitmap(avatarPath)
+    }
+    val initial = remember(displayName) {
+        displayName.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString().orEmpty()
     }
 
     Box(
@@ -245,7 +251,7 @@ fun IknaProfileAvatar(
             .size(size)
             .clip(CircleShape)
             .background(colors.surface, CircleShape)
-            .border(1.dp, colors.outline.copy(alpha = 0.55f), CircleShape),
+            .border(1.dp, colors.outline.copy(alpha = 0.50f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
@@ -255,12 +261,19 @@ fun IknaProfileAvatar(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+        } else if (initial.isNotEmpty() && !showAddHint) {
+            Text(
+                text = initial,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.primary
+            )
         } else {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = this.size.width / 2f
                 val cy = this.size.height / 2f
-                val arm = this.size.minDimension * 0.16f
-                val stroke = 2.dp.toPx()
+                val arm = this.size.minDimension * 0.14f
+                val stroke = 1.75.dp.toPx()
                 drawLine(
                     color = colors.onSurfaceVariant,
                     start = Offset(cx - arm, cy),
@@ -366,58 +379,124 @@ fun IknaLocalProfileCard(
     val badges = remember(snapshot, zone, S.lang, S.pseudo) {
         buildFactualProfileBadges(snapshot?.insights, zone, dateFmt)
     }
-    val earnedBadges = remember(badges) { badges.filter { it.earned } }
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Space.lg)
     ) {
-        // 1. Hero Profile Header (X / Discord-inspired silhouette, quiet Ikna craft)
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                ProfileCoverBanner(
-                    bannerPath = profileBanner,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(136.dp)
-                        .then(
-                            if (editing && onPickBanner != null) Modifier.clickable(onClick = onPickBanner) else Modifier
-                        )
-                )
+        // 1. Hero Profile Header — quiet editorial framing, adaptive for desktop and mobile
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val compactHeader = maxWidth < 440.dp
+            val bannerHeight = if (compactHeader) 108.dp else 132.dp
+            val avatarOuter = if (compactHeader) 74.dp else 82.dp
+            val avatarInner = avatarOuter - 6.dp
+            val avatarTopOffset = bannerHeight - avatarOuter / 2
 
-                // Overlapping avatar + top-right badge tray & outlined pill actions
-                Row(
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    ProfileCoverBanner(
+                        bannerPath = profileBanner,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(bannerHeight)
+                            .then(
+                                if (editing && onPickBanner != null) Modifier.clickable(onClick = onPickBanner) else Modifier
+                            )
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = avatarTopOffset, start = 14.dp, end = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(avatarOuter)
+                                .background(colors.background, CircleShape)
+                                .padding(3.dp)
+                        ) {
+                            IknaProfileAvatar(
+                                avatarPath = profileAvatar,
+                                size = avatarInner,
+                                displayName = displayName,
+                                showAddHint = editing,
+                                modifier = if (onPickAvatar != null) {
+                                    Modifier.clickable(onClick = onPickAvatar)
+                                } else {
+                                    Modifier
+                                }
+                            )
+                        }
+
+                        if (!compactHeader) {
+                            Box(modifier = Modifier.padding(bottom = 2.dp)) {
+                                ProfileHeaderActions(
+                                    editing = editing,
+                                    snapshot = snapshot,
+                                    exportingPng = exportingPng,
+                                    onToggleEdit = {
+                                        editing = !editing
+                                        if (editing) {
+                                            draftName = profileName
+                                            draftBio = profileBio
+                                        }
+                                    },
+                                    onExportPng = { snap ->
+                                        onExportPng(
+                                            buildProfileStatsCardData(
+                                                profileName = profileName,
+                                                snapshot = snap,
+                                                palette = palette,
+                                                paletteDisplayName = paletteDisplayName,
+                                                profileBio = profileBio,
+                                                profileAvatar = profileAvatar
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 92.dp, start = 16.dp, end = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
+                        .padding(top = 12.dp, start = 2.dp, end = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(88.dp)
-                            .background(colors.background, CircleShape)
-                            .padding(4.dp)
-                    ) {
-                        IknaProfileAvatar(
-                            avatarPath = profileAvatar,
-                            size = 80.dp,
-                            modifier = if (onPickAvatar != null) {
-                                Modifier.clickable(onClick = onPickAvatar)
-                            } else {
-                                Modifier
-                            }
+                    Text(
+                        text = displayName,
+                        style = if (compactHeader) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Text(
+                        text = profileBio.trim().ifEmpty { S.t("prof.local_note") },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (identityMeta.isNotBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = identityMeta,
+                            style = iknaNumberStyle(MaterialTheme.typography.bodySmall),
+                            color = colors.onSurfaceVariant.copy(alpha = 0.82f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    Row(
-                        modifier = Modifier.padding(bottom = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (earnedBadges.isNotEmpty()) {
-                            ProfileHeaderBadgeTray(earnedBadges = earnedBadges)
-                        }
+                    if (compactHeader) {
+                        Spacer(Modifier.height(8.dp))
                         ProfileHeaderActions(
                             editing = editing,
                             snapshot = snapshot,
@@ -444,51 +523,15 @@ fun IknaLocalProfileCard(
                         )
                     }
                 }
-            }
 
-            // Identity block directly beneath avatar row (X-style clarity, zero clutter)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp, start = 4.dp, end = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = displayName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = profileBio.trim().ifEmpty { S.t("prof.local_note") },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                if (identityMeta.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
+                if (!pngStatus.isNullOrBlank()) {
+                    Spacer(Modifier.height(Space.sm))
                     Text(
-                        text = identityMeta,
-                        style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
-                        color = colors.onSurfaceVariant.copy(alpha = 0.80f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        text = pngStatus,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.primary
                     )
                 }
-            }
-
-            if (!pngStatus.isNullOrBlank()) {
-                Spacer(Modifier.height(Space.sm))
-                Text(
-                    text = pngStatus,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.primary
-                )
             }
         }
 
@@ -497,7 +540,7 @@ fun IknaLocalProfileCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.surface.copy(alpha = 0.90f), iknaTileShape())
+                    .background(colors.surface.copy(alpha = 0.72f), iknaTileShape())
                     .border(1.dp, hairline, iknaTileShape())
                     .padding(Space.md),
                 verticalArrangement = Arrangement.spacedBy(Space.sm)
@@ -546,21 +589,21 @@ fun IknaLocalProfileCard(
                         color = colors.onSurfaceVariant
                     )
                     val activePreset = resolveBannerPresetId(profileBanner)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         PROFILE_BANNER_PRESETS.forEach { preset ->
                             val isSelected = activePreset == preset.id
                             val swatchShape = iknaTileShape()
                             Box(
                                 modifier = Modifier
-                                    .width(76.dp)
-                                    .height(36.dp)
+                                    .weight(1f)
+                                    .height(40.dp)
                                     .clip(swatchShape)
                                     .border(
                                         width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) colors.primary else colors.outline.copy(alpha = 0.38f),
+                                        color = if (isSelected) colors.primary else colors.outline.copy(alpha = 0.35f),
                                         shape = swatchShape
                                     )
                                     .clickable { onSelectBannerPreset(preset.id) }
@@ -611,19 +654,9 @@ fun IknaLocalProfileCard(
             )
 
             if (activeTab == ProfileTab.OVERVIEW) {
-                // OVERVIEW TAB: Languages + Factual Badges + Study Rhythm + Milestones in clean panels
-                if (ins.languages.isNotEmpty()) {
-                    ProfileSurfacePanel(hairline = hairline) {
-                        LanguagesSection(languages = ins.languages)
-                    }
-                }
-
-                if (badges.isNotEmpty()) {
-                    ProfileSurfacePanel(hairline = hairline) {
-                        ProfileBadgesSection(badges = badges)
-                    }
-                }
-
+                // OVERVIEW TAB: Open editorial layout matching Analytics — zero box-in-box clutter.
+                val hasLanguages = ins.languages.isNotEmpty()
+                val hasBadges = badges.isNotEmpty()
                 val hasRhythm = ins.rhythmBuckets.size == 4 && ins.rhythmBuckets.any { it > 0 }
                 val milestones = buildList<Pair<String, String>> {
                     ins.memberSinceMs?.let { add(S.t("prof.milestone_first") to dateFmt.format(Instant.ofEpochMilli(it).atZone(zone))) }
@@ -631,34 +664,53 @@ fun IknaLocalProfileCard(
                     ins.hundredthAnswerAtMs?.let { add(S.t("prof.milestone_hundred") to dateFmt.format(Instant.ofEpochMilli(it).atZone(zone))) }
                     ins.fiveHundredthAnswerAtMs?.let { add(S.t("prof.milestone_five_hundred") to dateFmt.format(Instant.ofEpochMilli(it).atZone(zone))) }
                 }
+                val hasBottom = hasRhythm || milestones.isNotEmpty()
 
-                if (hasRhythm || milestones.isNotEmpty()) {
+                if (hasLanguages) {
+                    LanguagesSection(languages = ins.languages)
+                }
+
+                if (hasLanguages && (hasBadges || hasBottom)) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+                }
+
+                if (hasBadges) {
+                    ProfileBadgesSection(badges = badges, hairline = hairline)
+                }
+
+                if (hasBadges && hasBottom) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+                }
+
+                if (hasBottom) {
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val sideBySide = maxWidth >= 560.dp && hasRhythm && milestones.isNotEmpty()
+                        val sideBySide = maxWidth >= 540.dp && hasRhythm && milestones.isNotEmpty()
                         if (sideBySide) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                                horizontalArrangement = Arrangement.spacedBy(Space.xl),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                ProfileSurfacePanel(hairline = hairline, modifier = Modifier.weight(1f)) {
-                                    StudyRhythmSection(buckets = ins.rhythmBuckets)
-                                }
-                                ProfileSurfacePanel(hairline = hairline, modifier = Modifier.weight(1f)) {
-                                    MilestonesSection(milestones = milestones, hairline = hairline)
-                                }
+                                StudyRhythmSection(
+                                    buckets = ins.rhythmBuckets,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                MilestonesSection(
+                                    milestones = milestones,
+                                    hairline = hairline,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                                 if (hasRhythm) {
-                                    ProfileSurfacePanel(hairline = hairline) {
-                                        StudyRhythmSection(buckets = ins.rhythmBuckets)
-                                    }
+                                    StudyRhythmSection(buckets = ins.rhythmBuckets)
+                                }
+                                if (hasRhythm && milestones.isNotEmpty()) {
+                                    Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
                                 }
                                 if (milestones.isNotEmpty()) {
-                                    ProfileSurfacePanel(hairline = hairline) {
-                                        MilestonesSection(milestones = milestones, hairline = hairline)
-                                    }
+                                    MilestonesSection(milestones = milestones, hairline = hairline)
                                 }
                             }
                         }
@@ -673,6 +725,11 @@ fun IknaLocalProfileCard(
                 }
                 val stabNote = if (ins.avgStabilityDays >= 1.0) "~${ins.avgStabilityDays.roundToInt()} $uDay" else ""
                 val recallNote = if (month.repeatAnswers >= 5) "${month.recalledRepeatAnswers}/${month.repeatAnswers}" else ""
+                val answersNote = if (month.answers > 0) {
+                    totalAnswersFmt.replace("{count}", month.answers.toString())
+                } else {
+                    ""
+                }
 
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val wide = maxWidth >= 520.dp
@@ -698,7 +755,7 @@ fun IknaLocalProfileCard(
                             ProfileMetricColumn(
                                 value = formatStudyMinutesLocalized(ins.studyMinutes30d),
                                 label = S.t("prof.kpi_time"),
-                                detail = "${month.answers}",
+                                detail = answersNote,
                                 emphasized = false,
                                 modifier = Modifier.weight(1f)
                             )
@@ -731,6 +788,7 @@ fun IknaLocalProfileCard(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(hairline.copy(alpha = 0.55f)))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(Space.md)
@@ -738,7 +796,7 @@ fun IknaLocalProfileCard(
                                 ProfileMetricColumn(
                                     value = formatStudyMinutesLocalized(ins.studyMinutes30d),
                                     label = S.t("prof.kpi_time"),
-                                    detail = "${month.answers}",
+                                    detail = answersNote,
                                     emphasized = false,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -821,7 +879,6 @@ fun IknaLocalProfileCard(
 internal data class ProfileBannerPreset(val id: String)
 
 internal val PROFILE_BANNER_PRESETS: List<ProfileBannerPreset> = listOf(
-    ProfileBannerPreset("obsidian"),
     ProfileBannerPreset("horizon"),
     ProfileBannerPreset("aurora"),
     ProfileBannerPreset("topo"),
@@ -829,29 +886,15 @@ internal val PROFILE_BANNER_PRESETS: List<ProfileBannerPreset> = listOf(
     ProfileBannerPreset("prism")
 )
 
-internal fun resolveBannerPresetId(bannerPath: String): String? = when {
-    bannerPath.isBlank() -> "obsidian"
-    bannerPath.startsWith("preset:") -> bannerPath.removePrefix("preset:").ifBlank { "obsidian" }
-    else -> null
-}
+private const val DEFAULT_BANNER_PRESET = "aurora"
 
-@Composable
-private fun ProfileSurfacePanel(
-    hairline: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val shape = iknaTileShape()
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(colors.surface.copy(alpha = 0.84f), shape)
-            .border(1.dp, hairline, shape)
-            .padding(Space.md)
-    ) {
-        content()
+internal fun resolveBannerPresetId(bannerPath: String): String? = when {
+    bannerPath.isBlank() -> DEFAULT_BANNER_PRESET
+    bannerPath.startsWith("preset:") -> {
+        val raw = bannerPath.removePrefix("preset:")
+        if (PROFILE_BANNER_PRESETS.any { it.id == raw }) raw else DEFAULT_BANNER_PRESET
     }
+    else -> null
 }
 
 @Composable
@@ -870,7 +913,7 @@ private fun ProfileCoverBanner(
         modifier = modifier
             .clip(shape)
             .background(colors.surface, shape)
-            .border(1.dp, colors.outline.copy(alpha = 0.35f), shape)
+            .border(1.dp, colors.outline.copy(alpha = 0.28f), shape)
     ) {
         if (bitmap != null) {
             Image(
@@ -886,29 +929,19 @@ private fun ProfileCoverBanner(
                         Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                colors.background.copy(alpha = 0.42f)
+                                colors.background.copy(alpha = 0.36f)
                             )
                         )
                     )
             )
         } else {
             ProfileBannerPresetCanvas(
-                presetId = presetId ?: "obsidian",
+                presetId = presetId ?: DEFAULT_BANNER_PRESET,
                 modifier = Modifier.fillMaxSize()
             )
         }
     }
 }
-
-private val BANNER_PIXEL_EMBLEM: Array<String> = arrayOf(
-    "###.#A",
-    "#.##.#",
-    ".##.A#",
-    "A..##.",
-    "##..#.",
-    "..#.#.",
-    "..A..."
-)
 
 @Composable
 private fun ProfileBannerPresetCanvas(
@@ -930,7 +963,7 @@ private fun ProfileBannerPresetCanvas(
 
         when (presetId) {
             "horizon" -> {
-                // Editorial linen strata: quiet stepped horizontal bands + single golden-ratio horizon rule.
+                // Editorial linen strata: quiet stepped horizontal bands + clean horizon accent rule.
                 val bands = floatArrayOf(0f, 0.24f, 0.46f, 0.64f, 0.82f, 1f)
                 val tones = arrayOf(
                     tint(ink, 0.03f),
@@ -953,46 +986,6 @@ private fun ProfileBannerPresetCanvas(
                         end = Offset(w, y),
                         strokeWidth = if (isHorizon) hairline * 1.3f else hairline
                     )
-                }
-                // Crisp registration tick at right edge of the horizon line.
-                val tickH = h * 0.14f
-                val hy = h * bands[3]
-                drawLine(
-                    color = accent.copy(alpha = 0.72f),
-                    start = Offset(w * 0.88f, hy - tickH * 0.5f),
-                    end = Offset(w * 0.88f, hy + tickH * 0.5f),
-                    strokeWidth = hairline * 1.2f
-                )
-            }
-            "aurora" -> {
-                // Swiss halftone pixel-wave: crisp square matrix modulated by a calm diagonal density field.
-                drawRect(deepSurface)
-                val cols = 28
-                val rows = 9
-                val stepX = w / cols
-                val stepY = h / rows
-                val maxCell = minOf(stepX, stepY) * 0.62f
-                for (r in 0 until rows) {
-                    for (c in 0 until cols) {
-                        val nx = (c + 0.5f) / cols
-                        val ny = (r + 0.5f) / rows
-                        // Keep bottom-left calm behind the overlapping profile avatar.
-                        val avatarClear = ((nx - 0.14f) * (nx - 0.14f) * 2.2f + (ny - 0.88f) * (ny - 0.88f) * 2.6f)
-                        val wave = 0.5f + 0.5f * sin((nx * 2.4f - ny * 1.3f) * PI.toFloat())
-                        val ridge = 0.5f + 0.5f * cos((nx * 1.7f + ny * 2.1f) * PI.toFloat())
-                        val density = (wave * 0.65f + ridge * 0.35f) * (nx * 0.75f + 0.25f)
-                        if (avatarClear < 0.09f || density < 0.24f) continue
-                        val cell = maxCell * ((density - 0.20f) / 0.80f).coerceIn(0.22f, 1f)
-                        val cx = (c + 0.5f) * stepX - cell / 2f
-                        val cy = (r + 0.5f) * stepY - cell / 2f
-                        val isAccentBand = density > 0.78f && ((c + r) % 2 == 0)
-                        val color = if (isAccentBand) {
-                            accent.copy(alpha = (0.34f + (density - 0.78f) * 1.4f).coerceAtMost(0.68f))
-                        } else {
-                            ink.copy(alpha = (0.05f + density * 0.14f).coerceAtMost(0.20f))
-                        }
-                        drawRect(color, Offset(cx, cy), Size(cell, cell))
-                    }
                 }
             }
             "topo" -> {
@@ -1029,46 +1022,40 @@ private fun ProfileBannerPresetCanvas(
                 }
             }
             "grid" -> {
-                // Precision drafting index card: micro crosshair intersections + architectural framing + focal cluster.
-                drawRect(deepSurface)
-                val cols = 12
-                val rows = 4
-                val stepX = w / cols
-                val stepY = h / rows
-                val crossArm = minOf(stepX, stepY) * 0.11f
-                // Fine horizontal baseline rules (index-card rhythm)
-                for (r in 1 until rows) {
-                    val y = r * stepY
-                    drawLine(ink.copy(alpha = 0.07f), Offset(0f, y), Offset(w, y), strokeWidth = hairline * 0.8f)
-                }
-                // Precision '+' registration crosshairs at intersections
-                for (r in 1 until rows) {
-                    for (c in 1 until cols) {
-                        val ix = c * stepX
-                        val iy = r * stepY
-                        val emphasis = c >= cols - 4 && r <= 2
-                        val markColor = if (emphasis) accent.copy(alpha = 0.42f) else ink.copy(alpha = 0.18f)
-                        drawLine(markColor, Offset(ix - crossArm, iy), Offset(ix + crossArm, iy), hairline)
-                        drawLine(markColor, Offset(ix, iy - crossArm), Offset(ix, iy + crossArm), hairline)
-                    }
-                }
-                // Highlighted coordinate cell on upper-right
-                val cellX = (cols - 3) * stepX
-                val cellY = 1f * stepY
+                // Quiet architectural concentric meridian arcs radiating from upper-right, leaving avatar zone calm.
                 drawRect(
-                    color = accent.copy(alpha = 0.10f),
-                    topLeft = Offset(cellX, cellY),
-                    size = Size(stepX, stepY)
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(deepSurface, surface)
+                    )
                 )
-                drawRect(
-                    color = accent.copy(alpha = 0.45f),
-                    topLeft = Offset(cellX, cellY),
-                    size = Size(stepX, stepY),
-                    style = Stroke(width = hairline)
+                val center = Offset(w * 0.88f, h * 0.12f)
+                val maxRadius = w * 0.78f
+                val ringCount = 8
+                for (i in 1..ringCount) {
+                    val t = i.toFloat() / ringCount
+                    val radius = maxRadius * (0.14f + t * 0.86f)
+                    val isFocal = i == 3
+                    drawCircle(
+                        color = if (isFocal) {
+                            accent.copy(alpha = 0.52f)
+                        } else {
+                            ink.copy(alpha = (0.15f - t * 0.09f).coerceAtLeast(0.05f))
+                        },
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = if (isFocal) hairline * 1.4f else hairline)
+                    )
+                }
+                // Subtle diagonal latitude ray anchored to the center
+                drawLine(
+                    color = ink.copy(alpha = 0.07f),
+                    start = center,
+                    end = Offset(w * 0.24f, h),
+                    strokeWidth = hairline
                 )
             }
             "prism" -> {
-                // Bauhaus architectural louvers: golden-proportion vertical pillars + narrow accent light slit.
+                // Bauhaus architectural louvers: golden-proportion vertical pillars + clean accent light slit.
                 drawRect(bg)
                 val cuts = floatArrayOf(0f, 0.14f, 0.25f, 0.41f, 0.53f, 0.68f, 0.705f, 0.83f, 1f)
                 val alphas = floatArrayOf(0.02f, 0.05f, 0.03f, 0.07f, 0.04f, -1f, 0.08f, 0.035f)
@@ -1076,73 +1063,50 @@ private fun ProfileBannerPresetCanvas(
                     val x0 = w * cuts[i]
                     val x1 = w * cuts[i + 1]
                     val fillColor = if (alphas[i] < 0f) {
-                        tint(accent, 0.22f)
+                        tint(accent, 0.24f)
                     } else {
                         tint(ink, alphas[i])
                     }
                     drawRect(fillColor, Offset(x0, 0f), Size(x1 - x0 + 0.5f, h))
                     if (i > 0) {
-                        val isSlitEdge = alphas[i] < 0f || (i > 0 && alphas[i - 1] < 0f)
+                        val isSlitEdge = alphas[i] < 0f || alphas[i - 1] < 0f
                         drawLine(
-                            color = if (isSlitEdge) accent.copy(alpha = 0.55f) else ink.copy(alpha = 0.08f),
+                            color = if (isSlitEdge) accent.copy(alpha = 0.52f) else ink.copy(alpha = 0.08f),
                             start = Offset(x0, 0f),
                             end = Offset(x0, h),
                             strokeWidth = hairline
                         )
                     }
                 }
-                // Subtle architectural top/bottom ticks aligning the focal column
-                val slitCenter = w * ((cuts[5] + cuts[6]) * 0.5f)
-                drawLine(accent.copy(alpha = 0.70f), Offset(slitCenter, 0f), Offset(slitCenter, h * 0.16f), hairline * 1.4f)
             }
             else -> {
-                // "obsidian" default: calm Ikna bookplate featuring the signature pixel emblem on the right third.
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(surface, deepSurface, bg)
-                    )
-                )
-                // Quiet architectural rule anchoring the bottom third
-                val ruleY = h * 0.74f
-                drawLine(
-                    color = ink.copy(alpha = 0.10f),
-                    start = Offset(w * 0.06f, ruleY),
-                    end = Offset(w * 0.94f, ruleY),
-                    strokeWidth = hairline
-                )
-                // Crisp Ikna 6x7 pixel emblem rendered in architectural scale on the right side
-                val rows = BANNER_PIXEL_EMBLEM.size
-                val cols = BANNER_PIXEL_EMBLEM[0].length
-                val blockH = h * 0.64f
-                val step = blockH / rows
-                val cell = step * 0.74f
-                val originX = w * 0.92f - cols * step
-                val originY = (h - rows * step) * 0.44f
+                // "aurora" default: Swiss halftone pixel-wave modulated by a calm diagonal density field.
+                drawRect(deepSurface)
+                val cols = 28
+                val rows = 9
+                val stepX = w / cols
+                val stepY = h / rows
+                val maxCell = minOf(stepX, stepY) * 0.62f
                 for (r in 0 until rows) {
-                    val rowStr = BANNER_PIXEL_EMBLEM[r]
                     for (c in 0 until cols) {
-                        val ch = rowStr[c]
-                        if (ch == '.') continue
-                        val x = originX + c * step + (step - cell) * 0.5f
-                        val y = originY + r * step + (step - cell) * 0.5f
-                        val color = if (ch == 'A') accent.copy(alpha = 0.62f) else ink.copy(alpha = 0.15f)
-                        drawRect(color, Offset(x, y), Size(cell, cell))
-                    }
-                }
-                // Subtle secondary echo grid on upper-center for depth without clutter
-                val echoStep = step * 0.55f
-                val echoCell = echoStep * 0.68f
-                val echoX = originX - cols * echoStep - w * 0.06f
-                val echoY = originY + h * 0.08f
-                for (r in 0 until rows) {
-                    val rowStr = BANNER_PIXEL_EMBLEM[r]
-                    for (c in 0 until cols) {
-                        val ch = rowStr[c]
-                        if (ch == '.') continue
-                        val x = echoX + c * echoStep
-                        val y = echoY + r * echoStep
-                        val color = if (ch == 'A') accent.copy(alpha = 0.22f) else ink.copy(alpha = 0.06f)
-                        drawRect(color, Offset(x, y), Size(echoCell, echoCell))
+                        val nx = (c + 0.5f) / cols
+                        val ny = (r + 0.5f) / rows
+                        // Keep bottom-left calm behind the overlapping profile avatar.
+                        val avatarClear = ((nx - 0.14f) * (nx - 0.14f) * 2.2f + (ny - 0.88f) * (ny - 0.88f) * 2.6f)
+                        val wave = 0.5f + 0.5f * sin((nx * 2.4f - ny * 1.3f) * PI.toFloat())
+                        val ridge = 0.5f + 0.5f * cos((nx * 1.7f + ny * 2.1f) * PI.toFloat())
+                        val density = (wave * 0.65f + ridge * 0.35f) * (nx * 0.75f + 0.25f)
+                        if (avatarClear < 0.09f || density < 0.24f) continue
+                        val cell = maxCell * ((density - 0.20f) / 0.80f).coerceIn(0.22f, 1f)
+                        val cx = (c + 0.5f) * stepX - cell / 2f
+                        val cy = (r + 0.5f) * stepY - cell / 2f
+                        val isAccentBand = density > 0.78f && ((c + r) % 2 == 0)
+                        val color = if (isAccentBand) {
+                            accent.copy(alpha = (0.34f + (density - 0.78f) * 1.4f).coerceAtMost(0.68f))
+                        } else {
+                            ink.copy(alpha = (0.05f + density * 0.14f).coerceAtMost(0.20f))
+                        }
+                        drawRect(color, Offset(cx, cy), Size(cell, cell))
                     }
                 }
             }
@@ -1159,18 +1123,18 @@ private fun ProfileHeaderActions(
     onExportPng: (StudyStats) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val pillShape = RoundedCornerShape(999.dp)
+    val actionShape = iknaTileShape()
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .clip(pillShape)
-                .background(if (editing) colors.primary.copy(alpha = 0.14f) else colors.surface.copy(alpha = 0.85f), pillShape)
-                .border(1.dp, if (editing) colors.primary.copy(alpha = 0.65f) else colors.outline.copy(alpha = 0.55f), pillShape)
+                .clip(actionShape)
+                .background(if (editing) colors.primary.copy(alpha = 0.14f) else colors.surface.copy(alpha = 0.88f), actionShape)
+                .border(1.dp, if (editing) colors.primary.copy(alpha = 0.65f) else colors.outline.copy(alpha = 0.45f), actionShape)
                 .clickable(onClick = onToggleEdit)
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -1183,23 +1147,12 @@ private fun ProfileHeaderActions(
             )
         }
         if (snapshot != null) {
-            Box(
-                modifier = Modifier
-                    .clip(pillShape)
-                    .background(colors.surface.copy(alpha = 0.72f), pillShape)
-                    .border(1.dp, colors.outline.copy(alpha = 0.40f), pillShape)
-                    .then(if (!exportingPng) Modifier.clickable { onExportPng(snapshot) } else Modifier)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (exportingPng) S.t("bk.005") else S.t("prof.download_png"),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
+            IknaTextButton(
+                label = if (exportingPng) S.t("bk.005") else S.t("prof.download_png"),
+                color = colors.onSurfaceVariant,
+                horizontalPadding = 6.dp,
+                onClick = { if (!exportingPng) onExportPng(snapshot) }
+            )
         }
     }
 }
@@ -1278,28 +1231,6 @@ internal fun buildFactualProfileBadges(
 }
 
 @Composable
-private fun ProfileHeaderBadgeTray(earnedBadges: List<FactualProfileBadge>) {
-    val colors = MaterialTheme.colorScheme
-    val pillShape = RoundedCornerShape(999.dp)
-    Row(
-        modifier = Modifier
-            .background(colors.surface.copy(alpha = 0.85f), pillShape)
-            .border(1.dp, colors.outline.copy(alpha = 0.40f), pillShape)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        earnedBadges.take(5).forEach { badge ->
-            ProfileBadgeEmblem(
-                kind = badge.kind,
-                earned = true,
-                size = 16.dp
-            )
-        }
-    }
-}
-
-@Composable
 private fun ProfileBadgeEmblem(
     kind: ProfileBadgeKind,
     earned: Boolean,
@@ -1369,15 +1300,15 @@ private fun ProfileBadgeEmblem(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileBadgesSection(
-    badges: List<FactualProfileBadge>
+    badges: List<FactualProfileBadge>,
+    hairline: Color
 ) {
     val colors = MaterialTheme.colorScheme
     val earnedCount = badges.count { it.earned }
-    val shape = RoundedCornerShape(10.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val tileShape = iknaTileShape()
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1390,51 +1321,94 @@ private fun ProfileBadgesSection(
             )
             Text(
                 text = "$earnedCount/${badges.size}",
-                style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
+                style = iknaNumberStyle(MaterialTheme.typography.bodySmall),
                 color = colors.onSurfaceVariant
             )
         }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            badges.forEach { badge ->
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth >= 600.dp) {
+                // Single balanced row of equal-width tiles on desktop — no awkward orphan card.
                 Row(
-                    modifier = Modifier
-                        .background(
-                            color = if (badge.earned) colors.primary.copy(alpha = 0.08f) else colors.background.copy(alpha = 0.42f),
-                            shape = shape
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (badge.earned) colors.primary.copy(alpha = 0.34f) else colors.outline.copy(alpha = 0.26f),
-                            shape = shape
-                        )
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm)
                 ) {
-                    ProfileBadgeEmblem(
-                        kind = badge.kind,
-                        earned = badge.earned,
-                        size = 18.dp
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = badge.title,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (badge.earned) FontWeight.Medium else FontWeight.Normal,
-                            color = if (badge.earned) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.65f),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Text(
-                            text = badge.detail,
-                            style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
-                            color = if (badge.earned) colors.primary.copy(alpha = 0.85f) else colors.onSurfaceVariant.copy(alpha = 0.55f),
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                    badges.forEach { badge ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(
+                                    color = if (badge.earned) colors.primary.copy(alpha = 0.08f) else colors.surface.copy(alpha = 0.45f),
+                                    shape = tileShape
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (badge.earned) colors.primary.copy(alpha = 0.36f) else hairline.copy(alpha = 0.55f),
+                                    shape = tileShape
+                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ProfileBadgeEmblem(
+                                kind = badge.kind,
+                                earned = badge.earned,
+                                size = 18.dp
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = badge.title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (badge.earned) FontWeight.Medium else FontWeight.Normal,
+                                    color = if (badge.earned) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.70f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = badge.detail,
+                                    style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
+                                    color = if (badge.earned) colors.primary.copy(alpha = 0.90f) else colors.onSurfaceVariant.copy(alpha = 0.60f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Clean editorial list on mobile & narrow panes — zero truncation, zero box-in-box clutter.
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    badges.forEachIndexed { idx, badge ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ProfileBadgeEmblem(
+                                kind = badge.kind,
+                                earned = badge.earned,
+                                size = 18.dp
+                            )
+                            Text(
+                                text = badge.title,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = if (badge.earned) FontWeight.Medium else FontWeight.Normal,
+                                color = if (badge.earned) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = badge.detail,
+                                style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
+                                color = if (badge.earned) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.62f),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        if (idx < badges.lastIndex) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(hairline.copy(alpha = 0.35f)))
+                        }
                     }
                 }
             }
@@ -1517,13 +1491,24 @@ private fun LanguagesSection(
     languages: List<ProfileLanguageSummary>
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(999.dp)
+    val shape = iknaTileShape()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = S.t("prof.languages_title"),
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.onBackground
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = S.t("prof.languages_title"),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onBackground
+            )
+            Text(
+                text = languages.size.toString(),
+                style = iknaNumberStyle(MaterialTheme.typography.bodySmall),
+                color = colors.onSurfaceVariant
+            )
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
             verticalArrangement = Arrangement.spacedBy(Space.sm)
@@ -1533,9 +1518,9 @@ private fun LanguagesSection(
                 val name = cleanLanguageDisplayName(item.lang)
                 Row(
                     modifier = Modifier
-                        .background(colors.background.copy(alpha = 0.55f), shape)
-                        .border(1.dp, colors.outline.copy(alpha = 0.35f), shape)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .background(colors.surface.copy(alpha = 0.62f), shape)
+                        .border(1.dp, colors.outline.copy(alpha = 0.32f), shape)
+                        .padding(horizontal = 11.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1575,7 +1560,7 @@ private fun StudyRhythmSection(
         S.t("prof.rhythm_evening"),
         S.t("prof.rhythm_night")
     )
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = S.t("prof.rhythm_title"),
             style = MaterialTheme.typography.titleSmall,
@@ -1584,43 +1569,45 @@ private fun StudyRhythmSection(
         buckets.forEachIndexed { idx, count ->
             val frac = (count.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f)
             val pct = (count * 100) / total
+            val isPeak = count > 0 && count == maxVal
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = labels[idx],
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    color = if (isPeak) colors.onBackground else colors.onSurfaceVariant,
                     maxLines = 1,
                     modifier = Modifier.width(68.dp)
                 )
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(6.dp)
-                        .background(colors.outline.copy(alpha = 0.22f), RoundedCornerShape(3.dp))
+                        .height(4.dp)
+                        .background(colors.outline.copy(alpha = 0.22f), RoundedCornerShape(2.dp))
                 ) {
                     if (frac > 0f) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(frac)
-                                .height(6.dp)
+                                .height(4.dp)
                                 .background(
-                                    color = if (count == maxVal) colors.primary else colors.primary.copy(alpha = 0.45f),
-                                    shape = RoundedCornerShape(3.dp)
+                                    color = if (isPeak) colors.primary else colors.primary.copy(alpha = 0.42f),
+                                    shape = RoundedCornerShape(2.dp)
                                 )
                         )
                     }
                 }
                 Text(
                     text = if (count > 0) "$pct%" else "—",
-                    style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
-                    color = if (count == maxVal) colors.onBackground else colors.onSurfaceVariant,
+                    style = iknaNumberStyle(MaterialTheme.typography.labelSmall, strong = isPeak),
+                    color = if (isPeak) colors.onBackground else colors.onSurfaceVariant,
+                    textAlign = TextAlign.End,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.width(34.dp)
+                    modifier = Modifier.width(36.dp)
                 )
             }
         }
@@ -1634,37 +1621,43 @@ private fun MilestonesSection(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = S.t("prof.milestones_title"),
             style = MaterialTheme.typography.titleSmall,
             color = colors.onBackground
         )
-        milestones.forEachIndexed { idx, (label, date) ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(Space.sm))
-                Text(
-                    text = date,
-                    style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-            if (idx < milestones.lastIndex) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(hairline.copy(alpha = 0.25f)))
+        Column(modifier = Modifier.fillMaxWidth()) {
+            milestones.forEachIndexed { idx, (label, date) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .background(colors.primary.copy(alpha = 0.85f), CircleShape)
+                    )
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = date,
+                        style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                if (idx < milestones.lastIndex) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(hairline.copy(alpha = 0.30f)))
+                }
             }
         }
     }
@@ -1694,7 +1687,7 @@ private fun ActivityHeatmapSection(
         val cols = 12
         val rows = 7
         val gapDp = 4.dp
-        val cellDp = ((maxWidth - gapDp * (cols - 1)) / cols).coerceIn(10.dp, 24.dp)
+        val cellDp = ((maxWidth - gapDp * (cols - 1)) / cols).coerceIn(10.dp, 18.dp)
         val gridWidth = cellDp * cols + gapDp * (cols - 1)
         val gridHeight = cellDp * rows + gapDp * (rows - 1)
         Column(
@@ -1727,12 +1720,15 @@ private fun ActivityHeatmapSection(
                 val cellPx = cellDp.toPx()
                 val gapPx = gapDp.toPx()
                 val corner = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                val emptyBorder = Stroke(width = 0.75.dp.toPx())
                 for (i in 0 until 84) {
                     val col = i / 7
                     val row = i % 7
                     val count = dailyActivity84d[i]
+                    val topLeft = Offset(col * (cellPx + gapPx), row * (cellPx + gapPx))
+                    val cellSize = Size(cellPx, cellPx)
                     val fill = when {
-                        count <= 0 -> colors.surface
+                        count <= 0 -> colors.surface.copy(alpha = 0.75f)
                         count <= maxDay / 4 -> colors.primary.copy(alpha = 0.28f)
                         count <= maxDay / 2 -> colors.primary.copy(alpha = 0.52f)
                         count <= (maxDay * 3) / 4 -> colors.primary.copy(alpha = 0.78f)
@@ -1740,10 +1736,19 @@ private fun ActivityHeatmapSection(
                     }
                     drawRoundRect(
                         color = fill,
-                        topLeft = Offset(col * (cellPx + gapPx), row * (cellPx + gapPx)),
-                        size = Size(cellPx, cellPx),
+                        topLeft = topLeft,
+                        size = cellSize,
                         cornerRadius = corner
                     )
+                    if (count <= 0) {
+                        drawRoundRect(
+                            color = colors.outline.copy(alpha = 0.16f),
+                            topLeft = topLeft,
+                            size = cellSize,
+                            cornerRadius = corner,
+                            style = emptyBorder
+                        )
+                    }
                 }
             }
         }

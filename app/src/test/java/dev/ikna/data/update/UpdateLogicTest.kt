@@ -102,4 +102,25 @@ class UpdateLogicTest {
         assertTrue(notes.length <= 220)
         assertTrue(notes.endsWith("\u2026"))
     }
+
+    @Test
+    fun `main commit sha is extracted and compared cleanly`() {
+        val body = "commit: B4797BF563C8FEBFA6A0\n\nLatest verified main build"
+        assertEquals("b4797bf563c8febfa6a0", extractCommitSha("main", body, "ikna main (b4797bf)"))
+        assertEquals("abcdef1", extractCommitSha("main", "no line", "ikna main (abcdef1)"))
+        assertEquals("1234567890ab", extractCommitSha("1234567890ab", "", "ikna main"))
+
+        assertTrue(isNewerCommit("", "b4797bf563c8"))
+        assertTrue(isNewerCommit("7d981ed", "b4797bf563c8"))
+        assertFalse(isNewerCommit("b4797bf", "b4797bf563c8"))
+        assertFalse(isNewerCommit("b4797bf563c8", "b4797bf"))
+        assertFalse(isNewerCommit("b4797bf", "not-a-sha"))
+    }
+
+    @Test
+    fun `installed build label appends short commit when valid`() {
+        assertEquals("0.14.0 press (b4797bf)", formatInstalledBuildLabel("0.14.0 press", "b4797bf563c8"))
+        assertEquals("0.14.0 press", formatInstalledBuildLabel("0.14.0 press", ""))
+        assertEquals("0.14.0 press", formatInstalledBuildLabel("0.14.0 press", "short"))
+    }
 }

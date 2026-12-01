@@ -468,3 +468,73 @@ jobs:
           name: ikna-linux-app-image
           path: desktop/build/compose/binaries/main-release/app
           if-no-files-found: ignore
+
+  # Publishes the latest fully verified main commit as a rolling prerelease
+  # ("main-stable") so opt-in testers on Android, Windows and Linux can update
+  # directly inside the app without affecting ordinary tagged releases.
+  publish-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [grading, android, windows, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 10
+
+      - name: Download verified build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: ikna-*
+
+      - name: Assemble release assets and notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          apk=$(find artifacts/ikna-apk -name '*.apk' | head -n 1)
+          nsis=$(find artifacts/ikna-windows-nsis -name '*.exe' | head -n 1)
+          appimage=$(find artifacts/ikna-linux-appimage -name '*.AppImage' | head -n 1)
+          test -n "$apk" && cp "$apk" out/ikna-android-arm64.apk
+          test -n "$nsis" && cp "$nsis" out/ikna-windows-x64-setup.exe
+          test -n "$appimage" && cp "$appimage" out/ikna-linux-x86_64.AppImage
+          if [ -d artifacts/ikna-windows-portable/Ikna ]; then
+            (cd artifacts/ikna-windows-portable && zip -qr "$GITHUB_WORKSPACE/out/ikna-windows-x64-portable.zip" Ikna)
+          fi
+          short_sha="${GITHUB_SHA:0:7}"
+          {
+            echo "commit: $GITHUB_SHA"
+            echo ""
+            echo "Latest verified main build ($short_sha):"
+            echo ""
+            git log -n 8 --pretty=format:"- %h %s"
+            echo ""
+          } > out/notes.md
+          ls -lh out/
+
+      - name: Update rolling main-stable prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA:0:7}"
+          git tag -f main-stable "$GITHUB_SHA"
+          git push -f origin refs/tags/main-stable
+          if gh release view main-stable >/dev/null 2>&1; then
+            gh release edit main-stable \
+              --title "ikna main ($short_sha)" \
+              --notes-file out/notes.md \
+              --prerelease \
+              --target "$GITHUB_SHA"
+            gh release upload main-stable out/ikna-* --clobber
+          else
+            gh release create main-stable out/ikna-* \
+              --title "ikna main ($short_sha)" \
+              --notes-file out/notes.md \
+              --prerelease \
+              --target "$GITHUB_SHA"
+          fi

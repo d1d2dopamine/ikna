@@ -12,6 +12,7 @@ import dev.ikna.AppContainer
 import dev.ikna.data.prefs.IknaSettings
 import dev.ikna.data.update.UpdateCheck
 import dev.ikna.data.update.UpdateRelease
+import dev.ikna.data.update.formatInstalledBuildLabel
 import dev.ikna.data.update.megabytes
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaTextButton
@@ -40,7 +41,7 @@ internal fun SettingsUpdateSectionContent(
     onUpdateNoteChange: (String?) -> Unit
 ) {
     Text(
-        text = S.t("upd.011") + installedVersion(context),
+        text = S.t("upd.011") + formatInstalledBuildLabel(installedVersion(context)),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -62,10 +63,19 @@ internal fun SettingsUpdateSectionContent(
         }
     )
     Spacer(Modifier.height(12.dp))
+    IknaSettingsToggleRow(
+        title = S.t("upd.029"),
+        subtitle = S.t("upd.030"),
+        checked = settings.updateMainChannel,
+        onCheckedChange = { on ->
+            scope.launch { container.settings.setUpdateMainChannel(on) }
+        }
+    )
+    Spacer(Modifier.height(12.dp))
     IknaWideButton(
         label = if (updateBusy) S.t("upd.014") else S.t("upd.010"),
         height = 52.dp,
-        enabled = !updateBusy,
+        enabled = !updateBusy && !updateDownload.running,
         onClick = {
             scope.launch {
                 onUpdateBusyChange(true)
@@ -74,7 +84,7 @@ internal fun SettingsUpdateSectionContent(
                 val release = UpdateCheck(
                     installedVersion(context),
                     has64Bit()
-                ).latest()
+                ).latest(includeMainCommits = settings.updateMainChannel)
                 container.settings.markUpdateChecked(now)
                 onUpdateBusyChange(false)
                 onUpdateFoundChange(release)

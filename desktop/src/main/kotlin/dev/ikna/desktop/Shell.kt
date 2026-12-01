@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +60,8 @@ import dev.ikna.data.repo.DeckSummary
 import dev.ikna.data.update.DesktopUpdatePackage
 import dev.ikna.data.update.DesktopUpdateRelease
 import dev.ikna.data.update.UpdateCheck
+import dev.ikna.data.update.formatInstalledBuildLabel
+import dev.ikna.data.update.megabytes
 import dev.ikna.ui.decks.IknaDeckRow
 import dev.ikna.data.repo.TodayStudySummary
 import dev.ikna.ui.decks.IknaTodayBlock
@@ -198,11 +201,14 @@ class DesktopUi {
     }
 }
 
+internal val LocalDesktopQuitForUpdate = staticCompositionLocalOf<() -> Unit> { {} }
+
 @Composable
 fun IknaDesktopApp(
     container: DesktopContainer,
     ui: DesktopUi,
     onRestartRequested: () -> Unit,
+    onQuitForUpdate: () -> Unit = onRestartRequested,
     titleBar: @Composable (IknaPalette, Boolean) -> Unit = { _, _ -> }
 ) {
     // Null means the DataStore has not answered yet. Using a default settings
@@ -298,7 +304,9 @@ fun IknaDesktopApp(
                                 firstRunVisible = false
                             }
                         } else {
-                            DesktopShell(container, settings, palette, ui, onRestartRequested)
+                            CompositionLocalProvider(LocalDesktopQuitForUpdate provides onQuitForUpdate) {
+                                DesktopShell(container, settings, palette, ui, onRestartRequested)
+                            }
                         }
 
                         if (ui.showShortcuts) {
@@ -346,6 +354,7 @@ private fun DesktopShell(
     ui: DesktopUi,
     onRestartRequested: () -> Unit
 ) {
+    val onQuitForUpdate = LocalDesktopQuitForUpdate.current
     val deckListState = rememberLazyListState()
     var decks by remember { mutableStateOf<List<DeckSummary>>(emptyList()) }
     var decksLoaded by remember { mutableStateOf(false) }
@@ -355,13 +364,14 @@ private fun DesktopShell(
     var checkedForUpdate by remember { mutableStateOf(false) }
     var desktopUpdate by remember { mutableStateOf<DesktopUpdateRelease?>(null) }
 
-    LaunchedEffect(settings.updateCheck, settings.updateCheckedAt) {
+    LaunchedEffect(settings.updateCheck, settings.updateCheckedAt, settings.updateMainChannel) {
         if (container.isDeveloperMode || checkedForUpdate || !settings.updateCheck) return@LaunchedEffect
         val now = System.currentTimeMillis()
         if (now - settings.updateCheckedAt in 0 until UpdateCheck.CHECK_EVERY_MS) return@LaunchedEffect
         val release = UpdateCheck(APP_VERSION).latestDesktop(
             osName = System.getProperty("os.name").orEmpty(),
-            architecture = System.getProperty("os.arch").orEmpty()
+            architecture = System.getProperty("os.arch").orEmpty(),
+            includeMainCommits = settings.updateMainChannel
         )
         checkedForUpdate = true
         if (release != null && release.version != settings.updateSkipped) desktopUpdate = release
@@ -489,7 +499,9 @@ private fun DesktopShell(
     }
     if (offeredUpdate != null && updateDialogOpen) {
         DesktopUpdateDialog(
+            home = container.home,
             release = offeredUpdate,
+            onQuitForUpdate = onQuitForUpdate,
             onDismiss = { updateDialogOpen = false },
             onSkip = skipUpdate
         )
@@ -555,16 +567,18 @@ private fun DesktopUpdateBanner(
 
 @Composable
 private fun DesktopUpdateDialog(
+    home: java.io.File,
     release: DesktopUpdateRelease,
+    onQuitForUpdate: () -> Unit,
     onDismiss: () -> Unit,
     onSkip: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = iknaCardShape()
-    val primary = release.packages[DesktopUpdatePackage.WINDOWS_SETUP]?.let {
-        DesktopUpdatePackage.WINDOWS_SETUP
-    } ?: release.packages.keys.firstOrNull()
-    Dialog(onDismissRequest = onDismiss) {
+    val target = remember(release) { resolveDesktopUpdateTarget(release) }
+    val download = rememberDesktopUpdateDownload(home, onQuitForUpdate)
+    val browserFallbackUrl = target?.asset?.url ?: UpdateCheck.RELEASES_PAGE
+    Dialog(onDismissRequest = { if (!download.busy) onDismiss() }) {
         Column(
             modifier = Modifier.width(448.dp).background(colors.surface, shape)
                 .border(1.dp, colors.outline, shape).padding(24.dp)
@@ -574,9 +588,17 @@ private fun DesktopUpdateDialog(
                 Text(S.t("upd.001"), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
             }
             Spacer(Modifier.height(12.dp))
-            Text(S.t("upd.011") + APP_VERSION, style = MaterialTheme.typography.bodyMedium,
+            Text(S.t("upd.011") + formatInstalledBuildLabel(APP_VERSION), style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant)
             Text(S.t("upd.016") + release.version, style = MaterialTheme.typography.headlineSmall)
+            if (target != null && target.asset.sizeBytes > 0L) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = S.t("upd.002") + megabytes(target.asset.sizeBytes) + " " + S.t("upd.003"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
             if (release.notes.isNotBlank()) {
                 Spacer(Modifier.height(16.dp))
                 Text(S.t("upd.004"), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
@@ -589,22 +611,32 @@ private fun DesktopUpdateDialog(
                 )
             }
             Spacer(Modifier.height(16.dp))
-            if (primary != null) {
-                IknaWideButton(
-                    label = primary.updateLabel(),
-                    onClick = { openInBrowser(release.packages.getValue(primary).url) },
-                    filled = true
+            if (download.phase == DesktopUpdatePhase.IDLE) {
+                Text(
+                    text = S.t("upd.028"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
                 )
-            }
-            release.packages.forEach { (kind, asset) ->
-                if (kind != primary) {
-                    IknaTextButton(kind.updateLabel(), onClick = { openInBrowser(asset.url) })
+                Spacer(Modifier.height(14.dp))
+                if (target != null) {
+                    IknaWideButton(
+                        label = S.t("upd.005"),
+                        onClick = { download.start(release) },
+                        filled = true
+                    )
                 }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                IknaTextButton(S.t("upd.013"), onClick = { openInBrowser(UpdateCheck.RELEASES_PAGE) },
-                    modifier = Modifier.weight(1f, fill = false), color = colors.onSurfaceVariant)
-                IknaTextButton(S.t("upd.006"), onClick = onSkip, color = colors.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    IknaTextButton(S.t("upd.013"), onClick = { openInBrowser(UpdateCheck.RELEASES_PAGE) },
+                        modifier = Modifier.weight(1f, fill = false), color = colors.onSurfaceVariant)
+                    IknaTextButton(S.t("upd.006"), onClick = onSkip, color = colors.onSurfaceVariant)
+                }
+            } else {
+                DesktopUpdateDownloadPanel(
+                    state = download,
+                    release = release,
+                    onBrowser = { openInBrowser(browserFallbackUrl) }
+                )
             }
         }
     }

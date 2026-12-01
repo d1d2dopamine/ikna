@@ -29,27 +29,66 @@ import java.net.URL
  */
 class UpdateCheck(
     private val installedVersion: String,
-    private val has64Bit: Boolean = true
+    private val has64Bit: Boolean = true,
+    private val installedCommit: String = IKNA_BUILD_COMMIT
 ) {
 
-    suspend fun latest(): UpdateRelease? = withContext(Dispatchers.IO) {
+    suspend fun latest(includeMainCommits: Boolean = false): UpdateRelease? = withContext(Dispatchers.IO) {
+        if (includeMainCommits) {
+            val mainRelease = readMainCommitRelease()
+            if (mainRelease != null) {
+                val apk = pickAsset(mainRelease.assets, has64Bit)
+                if (apk != null) {
+                    return@withContext UpdateRelease(
+                        version = mainRelease.version,
+                        tag = mainRelease.tag,
+                        notes = mainRelease.notes,
+                        apkUrl = apk.url,
+                        sizeBytes = apk.sizeBytes,
+                        isMainCommit = true
+                    )
+                }
+            }
+        }
         val release = readRelease() ?: return@withContext null
         val apk = pickAsset(release.assets, has64Bit) ?: return@withContext null
         UpdateRelease(release.version, release.tag, release.notes, apk.url, apk.sizeBytes)
     }
 
-    suspend fun latestDesktop(osName: String, architecture: String): DesktopUpdateRelease? =
+    suspend fun latestDesktop(
+        osName: String,
+        architecture: String,
+        includeMainCommits: Boolean = false
+    ): DesktopUpdateRelease? =
         withContext(Dispatchers.IO) {
+            if (includeMainCommits) {
+                val mainRelease = readMainCommitRelease()
+                if (mainRelease != null) {
+                    val packages = pickDesktopAssets(mainRelease.assets, osName, architecture)
+                    if (packages.isNotEmpty()) {
+                        return@withContext DesktopUpdateRelease(
+                            version = mainRelease.version,
+                            notes = mainRelease.notes,
+                            packages = packages,
+                            tag = mainRelease.tag,
+                            isMainCommit = true
+                        )
+                    }
+                }
+            }
             val release = readRelease() ?: return@withContext null
             val packages = pickDesktopAssets(release.assets, osName, architecture)
-            if (packages.isEmpty()) null else DesktopUpdateRelease(release.version, release.notes, packages)
+            if (packages.isEmpty()) null else DesktopUpdateRelease(release.version, release.notes, packages, tag = release.tag)
         }
 
     private fun readRelease(): ReleaseMetadata? =
-        runCatching { fetch()?.let(::parse) }.getOrNull()
+        runCatching { fetch(LATEST_URL)?.let(::parse) }.getOrNull()
 
-    private fun fetch(): String? {
-        val connection = URL(LATEST_URL).openConnection() as HttpURLConnection
+    private fun readMainCommitRelease(): ReleaseMetadata? =
+        runCatching { fetch(MAIN_STABLE_URL)?.let(::parseMainCommit) }.getOrNull()
+
+    private fun fetch(endpoint: String): String? {
+        val connection = URL(endpoint).openConnection() as HttpURLConnection
         connection.connectTimeout = TIMEOUT_MS
         connection.readTimeout = TIMEOUT_MS
         connection.instanceFollowRedirects = true
@@ -99,6 +138,38 @@ class UpdateCheck(
         if (root.flag("draft") || root.flag("prerelease")) return null
         val tag = root.text("tag_name").trim()
         if (tag.isEmpty() || !isNewer(installedVersion, tag)) return null
+        val assets = parseAssets(root) ?: return null
+        val name = root.text("name").trim()
+        return ReleaseMetadata(
+            version = versionLabel(tag, name),
+            tag = tag,
+            notes = tidyNotes(root.text("body")),
+            assets = assets
+        )
+    }
+
+    private fun parseMainCommit(json: String): ReleaseMetadata? {
+        val root = JSON.parseToJsonElement(json) as? JsonObject ?: return null
+        if (root.flag("draft")) return null
+        val tag = root.text("tag_name").trim().ifEmpty { MAIN_STABLE_TAG }
+        val rawBody = root.text("body")
+        val name = root.text("name").trim()
+        val sha = extractCommitSha(root.text("target_commitish"), rawBody, name)
+        if (!isNewerCommit(installedCommit, sha)) return null
+        val assets = parseAssets(root) ?: return null
+        val shortSha = sha.take(7)
+        val cleanBody = rawBody.lineSequence()
+            .filterNot { it.trim().startsWith("commit:", ignoreCase = true) }
+            .joinToString("\n")
+        return ReleaseMetadata(
+            version = "main · $shortSha",
+            tag = tag,
+            notes = tidyNotes(cleanBody),
+            assets = assets
+        )
+    }
+
+    private fun parseAssets(root: JsonObject): List<UpdateAsset>? {
         val array = root["assets"] as? JsonArray ?: return null
         val assets = ArrayList<UpdateAsset>(array.size)
         for (element in array) {
@@ -113,13 +184,7 @@ class UpdateCheck(
                 )
             )
         }
-        val name = root.text("name").trim()
-        return ReleaseMetadata(
-            version = versionLabel(tag, name),
-            tag = tag,
-            notes = tidyNotes(root.text("body")),
-            assets = assets
-        )
+        return assets
     }
 
     private fun versionLabel(tag: String, name: String): String {
@@ -138,6 +203,8 @@ class UpdateCheck(
         const val RELEASES_PAGE: String = "https://github.com/d1d2dopamine/ikna/releases"
         private const val LATEST_URL =
             "https://api.github.com/repos/d1d2dopamine/ikna/releases/latest"
+        private const val MAIN_STABLE_URL =
+            "https://api.github.com/repos/d1d2dopamine/ikna/releases/tags/main-stable"
         private const val TIMEOUT_MS = 8_000
         private const val MAX_REPLY = 512 * 1024
 

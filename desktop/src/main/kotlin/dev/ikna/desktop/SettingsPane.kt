@@ -43,6 +43,8 @@ import dev.ikna.data.prefs.ThemeMode
 import dev.ikna.data.update.DesktopUpdatePackage
 import dev.ikna.data.update.DesktopUpdateRelease
 import dev.ikna.data.update.UpdateCheck
+import dev.ikna.data.update.formatInstalledBuildLabel
+import dev.ikna.data.update.megabytes
 import dev.ikna.ui.text.S
 import dev.ikna.ui.text.UI_LANGUAGES
 import dev.ikna.ui.text.uiLanguageLabel
@@ -51,6 +53,7 @@ import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaHexField
 import dev.ikna.ui.theme.IknaPalette
 import dev.ikna.ui.theme.IknaSwatch
+import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.MIN_READABLE_CONTRAST
 import dev.ikna.ui.theme.contrastRatio
 import dev.ikna.ui.theme.hexOf
@@ -114,6 +117,8 @@ fun SettingsPane(
     var updateNote by remember { mutableStateOf<String?>(null) }
     var desktopUpdate by remember { mutableStateOf<DesktopUpdateRelease?>(null) }
     var checking by remember { mutableStateOf(false) }
+    val quitForUpdate = LocalDesktopQuitForUpdate.current
+    val updateDownload = rememberDesktopUpdateDownload(container.home, quitForUpdate)
     // Rare stays closed; DEV exit is visible outside the fold.
     var advancedOpen by remember { mutableStateOf(false) }
     var developerRestarting by remember { mutableStateOf(false) }
@@ -369,8 +374,17 @@ fun SettingsPane(
                         color = palette.muted
                     )
                     Spacer(Modifier.height(10.dp))
+                    ToggleRow(S.t("upd.029"), settings.updateMainChannel, palette) {
+                        save { container.settings.setUpdateMainChannel(it) }
+                    }
                     Text(
-                        text = S.t("upd.011") + APP_VERSION,
+                        text = S.t("upd.030"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.muted
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = S.t("upd.011") + formatInstalledBuildLabel(APP_VERSION),
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.muted
                     )
@@ -386,14 +400,15 @@ fun SettingsPane(
                         IknaButton(
                             label = if (checking) S.t("upd.014") else S.t("upd.010"),
                             palette = palette,
-                            enabled = !checking
+                            enabled = !checking && !updateDownload.busy
                         ) {
                             scope.launch {
                                 checking = true
                                 val release = runCatching {
                                     UpdateCheck(APP_VERSION).latestDesktop(
                                         osName = System.getProperty("os.name").orEmpty(),
-                                        architecture = System.getProperty("os.arch").orEmpty()
+                                        architecture = System.getProperty("os.arch").orEmpty(),
+                                        includeMainCommits = settings.updateMainChannel
                                     )
                                 }.getOrNull()
                                 checking = false
@@ -416,13 +431,34 @@ fun SettingsPane(
                         )
                     }
                     desktopUpdate?.let { release ->
+                        val target = remember(release) { resolveDesktopUpdateTarget(release) }
                         Spacer(Modifier.height(10.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (target != null && target.asset.sizeBytes > 0L) {
+                                Text(
+                                    text = S.t("upd.002") + megabytes(target.asset.sizeBytes) + " " + S.t("upd.003"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.muted
+                                )
+                            }
                             if (release.notes.isNotBlank()) {
                                 Text(release.notes, style = MaterialTheme.typography.bodySmall, color = palette.muted, maxLines = 5)
                             }
-                            release.packages.forEach { (kind, asset) ->
-                                IknaButton(label = kind.updateLabel(), palette = palette) { openInBrowser(asset.url) }
+                            if (updateDownload.phase == DesktopUpdatePhase.IDLE) {
+                                if (target != null) {
+                                    IknaWideButton(
+                                        label = S.t("upd.005"),
+                                        filled = true,
+                                        height = 46.dp,
+                                        onClick = { updateDownload.start(release) }
+                                    )
+                                }
+                            } else {
+                                DesktopUpdateDownloadPanel(
+                                    state = updateDownload,
+                                    release = release,
+                                    onBrowser = { openInBrowser(target?.asset?.url ?: UpdateCheck.RELEASES_PAGE) }
+                                )
                             }
                         }
                     }

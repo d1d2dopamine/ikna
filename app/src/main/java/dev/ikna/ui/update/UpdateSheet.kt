@@ -34,6 +34,7 @@ import dev.ikna.AppContainer
 import dev.ikna.data.prefs.IknaSettings
 import dev.ikna.data.update.UpdateCheck
 import dev.ikna.data.update.UpdateRelease
+import dev.ikna.data.update.formatInstalledBuildLabel
 import dev.ikna.data.update.megabytes
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaGlyph
@@ -102,21 +103,22 @@ fun UpdateGate(container: AppContainer, settings: IknaSettings) {
     var found by remember { mutableStateOf<UpdateRelease?>(null) }
     var asked by remember { mutableStateOf(false) }
 
-    LaunchedEffect(settings.updateCheck, settings.updateCheckedAt) {
+    LaunchedEffect(settings.updateCheck, settings.updateCheckedAt, settings.updateMainChannel) {
         if (asked || !settings.updateCheck) return@LaunchedEffect
         val now = System.currentTimeMillis()
         // A clock moved backwards must not lock the check out for a day.
         val since = now - settings.updateCheckedAt
         if (since in 0 until UpdateCheck.CHECK_EVERY_MS) return@LaunchedEffect
         asked = true
-        val release = UpdateCheck(installedVersion(context), has64Bit()).latest()
+        val release = UpdateCheck(installedVersion(context), has64Bit())
+            .latest(includeMainCommits = settings.updateMainChannel)
         container.settings.markUpdateChecked(now)
         if (release != null && release.version != settings.updateSkipped) found = release
     }
 
     val release = found ?: return
     UpdateSheet(
-        installed = installedVersion(context),
+        installed = formatInstalledBuildLabel(installedVersion(context)),
         release = release,
         onSkip = {
             scope.launch {

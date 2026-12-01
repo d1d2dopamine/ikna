@@ -213,18 +213,28 @@ LangString UnDataCheckbox ${LANG_POLISH} "Usuń także karty, postęp, ustawieni
 Var AppLocked
 Var PurgeData
 Var PurgeCheckbox
+Var RelaunchAfter
+Var LockRetries
 
 Function CheckAppLocked
     StrCpy $AppLocked 0
+    StrCpy $LockRetries 0
+check_app_retry:
     IfFileExists "$INSTDIR\${APP_EXE}" 0 check_app_done
     ClearErrors
     FileOpen $0 "$INSTDIR\${APP_EXE}" a
     IfErrors check_app_locked check_app_opened
 check_app_opened:
     FileClose $0
+    StrCpy $AppLocked 0
     Goto check_app_done
 check_app_locked:
     StrCpy $AppLocked 1
+    IfSilent 0 check_app_done
+    IntOp $LockRetries $LockRetries + 1
+    IntCmp $LockRetries 20 check_app_done 0 check_app_done
+    Sleep 1000
+    Goto check_app_retry
 check_app_done:
 FunctionEnd
 
@@ -239,6 +249,14 @@ FunctionEnd
 
 Function .onInit
     SetShellVarContext current
+    StrCpy $RelaunchAfter 0
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/RELAUNCH=" $1
+    IfErrors init_relaunch_done
+    StrCmp $1 "1" 0 init_relaunch_done
+    StrCpy $RelaunchAfter 1
+init_relaunch_done:
     ReadRegStr $0 HKCU "${APP_REG_KEY}" "InstallLocation"
     StrCmp $0 "" init_use_default
     StrCpy $INSTDIR $0
@@ -319,6 +337,9 @@ Section "ikna" SEC_IKNA
     ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
     WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" $0
     SetErrorLevel 0
+    StrCmp $RelaunchAfter 1 0 skip_relaunch
+    Exec '"$INSTDIR\${APP_EXE}"'
+skip_relaunch:
 SectionEnd
 
 Function un.CheckAppLocked
