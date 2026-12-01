@@ -331,10 +331,15 @@ class EngineCoreAuditIntegrationTest {
                 durationMs = 100, eventId = "queue-answer").toEntity()
             val answerId = reviews.insert(answer)
             f.hidden = setOf("hidden", "answered-hidden")
-            val repo = f.repo(chunkDao = object : ChunkDao by chunks {
-                override suspend fun chunks(ids: List<String>) = error("queue counts do not load full chunks")
-                override suspend fun contextsForChunks(chunkIds: List<String>) = error("queue counts do not load contexts")
-            })
+            val repo = f.repo(
+                cardDao = object : CardDao by cards {
+                    override suspend fun byKeys(keys: List<String>) = error("queue counts do not load full schedules")
+                },
+                chunkDao = object : ChunkDao by chunks {
+                    override suspend fun chunks(ids: List<String>) = error("queue counts do not load full chunks")
+                    override suspend fun contextsForChunks(chunkIds: List<String>) = error("queue counts do not load contexts")
+                }
+            )
 
             val expected = TodayStudySummary(3, started = true, returning = true,
                 reviewOnly = false, reviewOnlyReason = GovernorReason.RETURN_MODE)

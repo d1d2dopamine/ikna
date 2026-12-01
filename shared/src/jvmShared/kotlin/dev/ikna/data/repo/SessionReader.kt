@@ -1,8 +1,8 @@
 package dev.ikna.data.repo
 
 import dev.ikna.data.db.CardDao
-import dev.ikna.data.db.CardEntity
 import dev.ikna.data.db.ChunkDao
+import dev.ikna.data.db.ClassicQueueCard
 import dev.ikna.data.db.DailyPlanEntity
 import dev.ikna.data.db.HistoryBoundaryEntity
 import dev.ikna.data.db.PlanDao
@@ -170,9 +170,9 @@ internal class SessionReader(
     }
 
     /** The counters need a classic schedule and an existing target, in stored plan order. */
-    private suspend fun readQueueCards(keys: List<String>): List<CardEntity> {
+    private suspend fun readQueueCards(keys: List<String>): List<ClassicQueueCard> {
         if (keys.isEmpty()) return emptyList()
-        val cards = cardDao.byKeys(keys).filter { it.level == 0 }.associateBy { it.key }
+        val cards = cardDao.classicQueueCardsByKeys(keys).associateBy { it.key }
         if (cards.isEmpty()) return emptyList()
 
         val existing = chunkDao.existingChunkIds(cards.values.map { it.chunkId }).toHashSet()

@@ -369,6 +369,10 @@ data class ProfileCardRow(
     val isNew: Boolean
 )
 
+data class ClassicQueueCard(val chunkId: String, val isNew: Boolean, val reps: Int) {
+    val key: String get() = "$chunkId:0"
+}
+
 @Dao
 interface CardDao {
     @Upsert suspend fun upsert(card: CardEntity)
@@ -397,6 +401,12 @@ interface CardDao {
     /** Loads exactly the questions the daily plan committed to. */
     @Query("SELECT * FROM cards WHERE (chunkId || ':' || level) IN (:keys)")
     suspend fun byKeys(keys: List<String>): List<CardEntity>
+
+    @Query(
+        "SELECT chunkId, isNew, reps FROM cards " +
+            "WHERE level = 0 AND (chunkId || ':' || level) IN (:keys)"
+    )
+    suspend fun classicQueueCardsByKeys(keys: List<String>): List<ClassicQueueCard>
 
     @Query("SELECT COUNT(*) FROM cards WHERE level = 0 AND inAmnesty = 0 AND dueAt <= :until")
     suspend fun dueCount(until: Long): Int
