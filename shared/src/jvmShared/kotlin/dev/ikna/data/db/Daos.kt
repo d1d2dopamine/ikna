@@ -27,6 +27,25 @@ private const val RECENT_ACTIVE_REVIEW_WINDOW =
     " FROM reviews WHERE id > :afterLocalId AND " + NOT_RETRACTED +
         " ORDER BY ts DESC, COALESCE(eventId, printf('%020d', id)) DESC LIMIT :limit"
 
+private const val RECENT_GRADING_TIMINGS =
+    " FROM reviews WHERE " + NOT_RETRACTED +
+    " AND ts <= :beforeTs AND inputMethod = :inputMethod AND inputRating = 3" +
+    " AND peekSemantics = :peekSemantics AND peeked = 1" +
+    " AND latencyMs BETWEEN 1 AND 60000 AND timingDiscardReason IS NULL" +
+    " AND ((:inputMethod = 'swipe' AND swipeVelocityX IS NOT NULL)" +
+    " OR (:inputMethod = 'keyboard' AND swipeVelocityX IS NULL))" +
+    " AND presentationLength BETWEEN 1 AND 4000 AND level BETWEEN 0 AND 2" +
+    " ORDER BY ts DESC, COALESCE(eventId, printf('%020d', id)) DESC LIMIT :limit"
+
+data class GradingTimingRow(
+    val latencyMs: Long,
+    val level: Int,
+    val presentationLength: Int,
+    val swipeVelocityX: Float?,
+    val undoOf: Long?,
+    val rating: Int
+)
+
 data class DeckWithCounts(
     @Embedded val pack: PackEntity,
     val total: Int,
@@ -719,17 +738,16 @@ interface ReviewDao {
     suspend fun optimizerHistoryAfter(afterLocalId: Long, limit: Int, beforeTs: Long): List<ReviewEntity>
 
     /** Latest usable timings for one native input modality, excluding undo. */
-    @Query(
-        "SELECT * FROM reviews WHERE " + NOT_RETRACTED +
-            " AND ts <= :beforeTs AND inputMethod = :inputMethod AND inputRating = 3" +
-            " AND peekSemantics = :peekSemantics AND peeked = 1" +
-            " AND latencyMs BETWEEN 1 AND 60000 AND timingDiscardReason IS NULL" +
-            " AND ((:inputMethod = 'swipe' AND swipeVelocityX IS NOT NULL)" +
-            " OR (:inputMethod = 'keyboard' AND swipeVelocityX IS NULL))" +
-            " AND presentationLength BETWEEN 1 AND 4000 AND level BETWEEN 0 AND 2" +
-            " ORDER BY ts DESC, COALESCE(eventId, printf('%020d', id)) DESC LIMIT :limit"
-    )
+    @Query("SELECT *" + RECENT_GRADING_TIMINGS)
     suspend fun recentGradingTimings(inputMethod: String, peekSemantics: String, limit: Int, beforeTs: Long): List<ReviewEntity>
+
+    @Query("SELECT latencyMs, level, presentationLength, swipeVelocityX, undoOf, rating" + RECENT_GRADING_TIMINGS)
+    suspend fun recentGradingTimingRows(
+        inputMethod: String,
+        peekSemantics: String,
+        limit: Int,
+        beforeTs: Long
+    ): List<GradingTimingRow>
 
     /** Identity used to skip duplicates when restoring from an export file. */
     @Query("SELECT chunkId || ':' || level || ':' || ts FROM reviews")

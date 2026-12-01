@@ -77,11 +77,25 @@ class FullGradingChecks(unittest.TestCase):
     def test_persisted_window_filters_undo_future_manual_and_discarded_rows(self):
         # Execute the actual DAO SQL assembled from its Kotlin string literals.
         source = (SHARED / "data/db/Daos.kt").read_text()
-        method = source.index("suspend fun recentGradingTimings")
-        start = source.rfind("@Query(", 0, method)
-        expression = source[start:method]
-        fragments = re.findall(r'"([^"\n]*)"', expression)
-        sql = fragments[0] + "rating > 0 AND id NOT IN (SELECT undoOf FROM reviews WHERE undoOf IS NOT NULL)" + ''.join(fragments[1:])
+        window = source.split("private const val RECENT_GRADING_TIMINGS =", 1)[1].split("\n\n", 1)[0]
+        not_retracted = re.search(r'NOT_RETRACTED\s*=\s*("[^"]*")', source).group(1)
+
+        def timing_query(name):
+            method = source.index(f"suspend fun {name}(")
+            start = source.rfind("@Query(", 0, method)
+            expression = source[start:method].replace("RECENT_GRADING_TIMINGS", window)
+            fragments = re.findall(r'"([^"\n]*)"', expression.replace("NOT_RETRACTED", not_retracted))
+            return "".join(fragments)
+
+        def timing_rows(**parameters):
+            rows = db.execute(timing_query("recentGradingTimings"), parameters).fetchall()
+            cursor = db.execute(timing_query("recentGradingTimingRows"), parameters)
+            columns = ("latencyMs", "level", "presentationLength", "swipeVelocityX", "undoOf", "rating")
+            self.assertEqual(columns, tuple(column[0] for column in cursor.description))
+            self.assertEqual([tuple(row[column] for column in columns) for row in rows],
+                             [tuple(row) for row in cursor])
+            return rows
+
         db = create_database(current_schema_version())
         for i in range(1, 221):
             db.execute("""INSERT INTO reviews (id,chunkId,level,ts,rating,elapsedDays,stabilityBefore,
@@ -95,7 +109,7 @@ class FullGradingChecks(unittest.TestCase):
             stabilityAfter,difficultyBefore,difficultyAfter,durationMs,wasAmnesty,undoOf)
             VALUES (500,'one',0,221,0,0,0,0,0,0,0,0,216)""")
         db.row_factory = sqlite3.Row
-        rows = db.execute(sql, dict(inputMethod='swipe', peekSemantics='required_reveal_verified_v2', limit=200, beforeTs=219)).fetchall()
+        rows = timing_rows(inputMethod='swipe', peekSemantics='required_reveal_verified_v2', limit=200, beforeTs=219)
         ids = [row['id'] for row in rows]
         self.assertEqual(200, len(ids))
         self.assertEqual(215, ids[0])
@@ -108,9 +122,9 @@ class FullGradingChecks(unittest.TestCase):
                 inputMethod,peekSemantics,peeked,latencyMs,swipeVelocityX,presentationLength)
                 VALUES (?, 'keys', 0, ?, 3, 0, 1, 1, 5, 5, 3000, 0, 3, 'keyboard', 'required_reveal_verified_v2', 1, ?, NULL, 25)""",
                 (600 + i, 300 + i, 2000 + i))
-        keyboard_rows = db.execute(
-            sql, dict(inputMethod='keyboard', peekSemantics='required_reveal_verified_v2', limit=200, beforeTs=1000)
-        ).fetchall()
+        keyboard_rows = timing_rows(
+            inputMethod='keyboard', peekSemantics='required_reveal_verified_v2', limit=200, beforeTs=1000
+        )
         self.assertEqual(60, len(keyboard_rows))
         self.assertTrue(all(row['inputMethod'] == 'keyboard' and row['swipeVelocityX'] is None
                             for row in keyboard_rows))
@@ -121,9 +135,9 @@ class FullGradingChecks(unittest.TestCase):
                 stabilityAfter,difficultyBefore,difficultyAfter,durationMs,wasAmnesty,inputRating,
                 inputMethod,peekSemantics,peeked,latencyMs,swipeVelocityX,presentationLength,eventId)
                 VALUES (?, 'keys', 0, 1000, 3, 0, 1, 1, 5, 5, 3000, 0, 3, 'keyboard',
-                'required_reveal_verified_v2', 1, 2000, NULL, 25, ?)""", (row_id, event_id))
-        tied = db.execute(sql, dict(inputMethod='keyboard', peekSemantics='required_reveal_verified_v2',
-                                   limit=3, beforeTs=1000)).fetchall()
+                'required_reveal_verified_v2', 1, ?, NULL, 25, ?)""", (row_id, 2000 + row_id, event_id))
+        tied = timing_rows(inputMethod='keyboard', peekSemantics='required_reveal_verified_v2',
+                           limit=3, beforeTs=1000)
         self.assertEqual([700, 701, 702], [row['id'] for row in tied])
         db.close()
 

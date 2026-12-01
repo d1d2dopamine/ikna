@@ -12,6 +12,7 @@ import dev.ikna.domain.grading.GRADING_WINDOW_SIZE
 import dev.ikna.domain.grading.INPUT_KEYBOARD
 import dev.ikna.domain.grading.INPUT_SWIPE
 import dev.ikna.domain.grading.PEEK_REQUIRED
+import dev.ikna.domain.grading.TimingSample
 import dev.ikna.domain.grading.TimingWindow
 import dev.ikna.domain.session.ReviewDuration
 import dev.ikna.domain.session.ReviewSignals
@@ -47,13 +48,15 @@ internal class AnswerService(
         // each modality learns only from its own prior answers. A keyboard-only
         // learner therefore reaches warm-up without borrowing mouse behaviour.
         val gradingInput = signals.inputMethod
-        val window = if (gradingInput == INPUT_SWIPE || gradingInput == INPUT_KEYBOARD) {
-            gradingWindowFromReviews(
-                reviewDao.recentGradingTimings(gradingInput, PEEK_REQUIRED, GRADING_WINDOW_SIZE, now).asReversed(),
-                gradingInput
-            )
-        } else {
-            TimingWindow()
+        val window = TimingWindow()
+        if (gradingInput == INPUT_SWIPE || gradingInput == INPUT_KEYBOARD) {
+            val timings = reviewDao.recentGradingTimingRows(gradingInput, PEEK_REQUIRED, GRADING_WINDOW_SIZE, now)
+            // These checks used to run on the full rows after SQL applied LIMIT.
+            for (row in timings.asReversed()) {
+                if (row.undoOf != null || row.rating == 0) continue
+                if (gradingInput == INPUT_SWIPE && row.swipeVelocityX?.isFinite() != true) continue
+                window.add(TimingSample(row.latencyMs, row.level, row.presentationLength))
+            }
         }
         val priorSuccesses = (before.reps - before.lapses).coerceAtLeast(0)
         val decision = DerivedGrading.decide(

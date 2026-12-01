@@ -14,6 +14,7 @@ import dev.ikna.data.db.StatsDao
 import dev.ikna.data.db.openIknaDatabase
 import dev.ikna.data.repo.ComponentRepository
 import dev.ikna.data.repo.LearningRepository
+import dev.ikna.data.repo.gradingWindowFromReviews
 import dev.ikna.data.repo.outcomeRating
 import dev.ikna.domain.fsrs.DAY_MS
 import dev.ikna.domain.fsrs.Rating
@@ -23,6 +24,14 @@ import dev.ikna.domain.governor.ComponentKey
 import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.grading.DERIVED_GRADING_VERSION
+import dev.ikna.domain.grading.DerivedGrading
+import dev.ikna.domain.grading.GRADING_WINDOW_SIZE
+import dev.ikna.domain.grading.INPUT_KEYBOARD
+import dev.ikna.domain.grading.INPUT_SWIPE
+import dev.ikna.domain.grading.PEEK_REQUIRED
+import dev.ikna.domain.session.Level
+import dev.ikna.domain.session.ReviewSignals
+import dev.ikna.domain.session.SessionCard
 import dev.ikna.domain.session.SessionBuilder
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -191,6 +200,48 @@ class EngineCoreAuditIntegrationTest {
 
             val repo = f.repo().apply { syncHistoryBoundary = { archived } }
             assertEquals(3.0 / 5, repo.collectSignals(NOW).accuracyRecent, 0.0)
+        }
+    }
+
+    @Test
+    fun `live answer keeps the original timing window for swipe and keyboard`() = runBlocking {
+        fixture { f ->
+            val dao = f.db.reviewDao()
+            val repo = f.repo().also { it.derivedGradingEnabled = { true } }
+            for (input in listOf(INPUT_SWIPE, INPUT_KEYBOARD)) {
+                val swipe = input == INPUT_SWIPE
+                dao.insertAll(List(220) { index ->
+                    ReviewEntity(
+                        chunkId = "calibration", level = 0, ts = NOW - 221 + index,
+                        rating = Rating.GOOD.value, elapsedDays = 0.0, stabilityBefore = 1.0,
+                        stabilityAfter = 1.0, difficultyBefore = 5.0, difficultyAfter = 5.0,
+                        durationMs = 1000, wasAmnesty = false, latencyMs = 1000L + index,
+                        swipeVelocityX = if (!swipe) null else if (index >= 69) Float.POSITIVE_INFINITY else 50f,
+                        peeked = true, inputRating = Rating.GOOD.value, presentationLength = 4,
+                        inputMethod = input, peekSemantics = PEEK_REQUIRED, eventId = "$input-$index"
+                    )
+                })
+                val fullRows = dao.recentGradingTimings(input, PEEK_REQUIRED, GRADING_WINDOW_SIZE, NOW)
+                val baselineWindow = gradingWindowFromReviews(fullRows.asReversed(), input)
+                // Non-finite velocities are rejected only after the newest 200 rows are selected.
+                assertEquals(if (swipe) 49 else 200, baselineWindow.size)
+                val chunk = ChunkEntity(input, "deck", "en", "word", "word", "meaning", 0, 4, 0)
+                val card = CardEntity(input, 0, 3.0, 5.0, NOW, NOW - DAY_MS, NOW - DAY_MS, reps = 8, isNew = false)
+                val signals = ReviewSignals(
+                    latencyMs = 1600, swipeVelocityX = if (swipe) 50f else null,
+                    peeked = true, inputMethod = input, peekSemantics = PEEK_REQUIRED
+                )
+                val baseline = DerivedGrading.decide(
+                    Rating.GOOD, signals, 0, 4, baselineWindow, enabled = true, easyEligible = true
+                )
+                assertEquals(if (swipe) "warmup" else "slow_verified", baseline.reason)
+                repo.answer(SessionCard(card, chunk, Level.RECOGNITION, fromAmnesty = false),
+                    Rating.GOOD, 1600, NOW, signals)
+                val saved = dao.afterId(fullRows.maxOf { it.id }).single()
+                assertEquals(baseline.rating.value, saved.rating)
+                assertEquals(baseline.reason, saved.gradingReason)
+                assertEquals(baseline.timingDiscardReason, saved.timingDiscardReason)
+            }
         }
     }
 
