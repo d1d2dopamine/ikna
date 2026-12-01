@@ -405,6 +405,9 @@ interface CardDao {
     @Query("SELECT * FROM cards WHERE (chunkId || ':' || level) IN (:keys)")
     suspend fun byKeys(keys: List<String>): List<CardEntity>
 
+    @Query("SELECT * FROM cards WHERE level = 0 AND chunkId IN (:chunkIds)")
+    suspend fun classicCardsForChunks(chunkIds: List<String>): List<CardEntity>
+
     @Query(
         "SELECT chunkId, isNew, reps FROM cards WHERE level = 0 AND chunkId IN (:chunkIds)"
     )

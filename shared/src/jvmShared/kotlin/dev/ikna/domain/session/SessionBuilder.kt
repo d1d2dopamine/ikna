@@ -150,13 +150,17 @@ class SessionBuilder(
      * dropped rather than faked.
      */
     suspend fun materialize(keys: List<String>): List<SessionCard> {
-        if (keys.isEmpty()) return emptyList()
-        val cards = cardDao.byKeys(keys).filter { it.level == 0 }.associateBy { it.key }
+        val scheduledIds = keys.asSequence().filter { it.endsWith(":0") }
+            .map { it.removeSuffix(":0") }.distinct().toList()
+        if (scheduledIds.isEmpty()) return emptyList()
+        val cards = scheduledIds.chunked(SQLITE_ID_BATCH_SIZE)
+            .flatMap { cardDao.classicCardsForChunks(it) }.associateBy { it.key }
         val ordered = keys.mapNotNull { cards[it] }
         if (ordered.isEmpty()) return emptyList()
 
         val chunkIds = ordered.map { it.chunkId }.distinct()
-        val chunks = chunkDao.chunks(chunkIds).associateBy { it.id }
+        val chunks = chunkIds.chunked(SQLITE_ID_BATCH_SIZE)
+            .flatMap { chunkDao.chunks(it) }.associateBy { it.id }
         val matureChunkIds = ordered
             .filter { !it.isNew && it.stability >= ContextPolicy.DIVERSITY_MIN_STABILITY_DAYS }
             .map { it.chunkId }
@@ -234,4 +238,8 @@ class SessionBuilder(
     /** The whole daily obligation. One card. Streaks cannot break. */
     fun dailyMinimum(): Int = config.dailyMinimumCards
 
+    private companion object {
+        // Old Android SQLite versions accept at most 999 binds per statement.
+        const val SQLITE_ID_BATCH_SIZE = 999
+    }
 }

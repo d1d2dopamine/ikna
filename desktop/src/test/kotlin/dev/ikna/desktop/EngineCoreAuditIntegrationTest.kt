@@ -2,6 +2,7 @@ package dev.ikna.desktop
 
 import dev.ikna.data.db.CardDao
 import dev.ikna.data.db.CardEntity
+import dev.ikna.data.db.ChunkContextEntity
 import dev.ikna.data.db.ChunkDao
 import dev.ikna.data.db.ChunkEntity
 import dev.ikna.data.db.ChunkTokenEntity
@@ -358,6 +359,57 @@ class EngineCoreAuditIntegrationTest {
             val repo = f.repo()
             assertEquals(mapOf("pack" to 2), repo.remainingByDeck(NOW))
             assertEquals(2, repo.todayStudySummary(NOW).remaining)
+        }
+    }
+
+    @Test
+    fun `indexed materialization retains ordered classic cards and resolves their contexts`() = runBlocking {
+        fixture { f ->
+            val chunks = f.db.chunkDao()
+            val cards = f.db.cardDao()
+            val ids = List(1002) { "target:$it" }
+            chunks.insertChunksIgnore((ids + "no-schedule").mapIndexed { i, id ->
+                ChunkEntity(id, "pack", "en", id, "sentence $id", "meaning $id", 0, id.length, i)
+            })
+            val matureId = ids.first()
+            val scheduled = (ids + "no-text").map { id ->
+                CardEntity(id, 0, if (id == matureId) 25.0 else 3.0, 5.0, NOW, NOW - DAY_MS, NOW,
+                    reps = 3, isNew = false, inAmnesty = id == matureId)
+            }
+            cards.upsertAll(scheduled + scheduled.first().copy(level = 1))
+            chunks.upsertChunkContexts(List(2) { i ->
+                ChunkContextEntity("pack", matureId, "context-$i", "meaning", "test",
+                    "alternate $i", "translation $i", 0, 9, i, tokensJson = "[]")
+            })
+            val keys = listOf("$matureId:1", "no-text:0", "no-schedule:0", "$matureId:00") +
+                scheduled.dropLast(1).map { it.key }.reversed() + List(2) { "$matureId:0" }
+            val baseline = cards.byKeys(keys).filter { it.level == 0 }.associateBy { it.key }
+
+            val scheduleBatches = mutableListOf<Int>()
+            val chunkBatches = mutableListOf<Int>()
+            val builder = SessionBuilder(
+                object : CardDao by cards {
+                    override suspend fun byKeys(keys: List<String>) = error("scan through the composite text key")
+                    override suspend fun classicCardsForChunks(chunkIds: List<String>): List<CardEntity> {
+                        scheduleBatches += chunkIds.size
+                        return cards.classicCardsForChunks(chunkIds)
+                    }
+                },
+                object : ChunkDao by chunks {
+                    override suspend fun chunks(ids: List<String>): List<ChunkEntity> {
+                        chunkBatches += ids.size
+                        return chunks.chunks(ids)
+                    }
+                },
+                f.config
+            )
+            val materialized = builder.materialize(keys)
+            assertEquals(keys.mapNotNull(baseline::get).filterNot { it.chunkId == "no-text" },
+                materialized.map { it.card })
+            assertEquals(listOf(999, 5), scheduleBatches)
+            assertEquals(listOf(999, 4), chunkBatches)
+            assertEquals(List(3) { "alternate 1" }, materialized.takeLast(3).map { it.chunk.contextSentence })
+            assertTrue(materialized.takeLast(3).all { it.fromAmnesty })
         }
     }
 
