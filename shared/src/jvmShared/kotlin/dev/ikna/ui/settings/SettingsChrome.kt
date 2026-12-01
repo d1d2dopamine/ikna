@@ -585,12 +585,15 @@ fun IknaSettingsCategoryTabs(
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = Edge
 ) {
-    IknaSettingsJumpRow(
-        sections = categories,
-        activeId = selectedId,
-        animations = animations,
-        onJump = onSelect,
-        modifier = modifier,
-        horizontalPadding = horizontalPadding
-    )
+    Box(modifier = modifier) {
+        IknaJumpRow(
+            sections = categories,
+            activeId = selectedId,
+            animations = animations,
+            settled = true,
+            verticalScrolling = false,
+            edgePadding = horizontalPadding,
+            onJump = onSelect
+        )
+    }
 }
