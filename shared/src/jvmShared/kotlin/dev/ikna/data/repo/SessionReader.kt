@@ -42,7 +42,8 @@ internal class SessionReader(
         val start = boundary().startOfDay(now)
         val cutoff = activeHistoryCutoff()
         val stored = planDao.plan(day)
-        val observation = SessionObservation(day, start, reviewDao.maxId(), reviewDao.rawCount(),
+        val journal = reviewDao.journalPosition()
+        val observation = SessionObservation(day, start, journal.highWater, journal.rowCount,
             stored, historyBoundary(), configuredHistoryBoundary(), historyBoundaryToken())
         val answered = reviewDao.answeredKeysSinceAfter(start, cutoff).toSet()
         val factual = statsDao.day(day)?.reviewsDone ?: 0

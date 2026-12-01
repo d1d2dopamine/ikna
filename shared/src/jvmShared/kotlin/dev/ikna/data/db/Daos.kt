@@ -566,6 +566,8 @@ data class FirstRecordedTargetCounts(val week: Int, val month: Int)
 
 data class RecentReviewOutcomeCounts(val sampleSize: Int, val recalled: Int)
 
+data class ReviewJournalPosition(val highWater: Long, val rowCount: Long)
+
 @Dao
 interface ReviewDao {
     @Query("SELECT * FROM reviews WHERE id = :id")
@@ -609,6 +611,13 @@ interface ReviewDao {
     /** Scalar observation for session refresh; includes append-only Undo rows. */
     @Query("SELECT COUNT(*) FROM reviews")
     suspend fun rawCount(): Long
+
+    /** Separate subqueries retain SQLite's fast MAX(id) and COUNT(*) paths. */
+    @Query(
+        "SELECT (SELECT COALESCE(MAX(id), 0) FROM reviews) AS highWater, " +
+            "(SELECT COUNT(*) FROM reviews) AS rowCount"
+    )
+    suspend fun journalPosition(): ReviewJournalPosition
 
     /** Keep the global retraction predicate; only move the local cutoff into SQL. */
     @Query("SELECT * FROM reviews WHERE id > :afterLocalId AND " + NOT_RETRACTED +

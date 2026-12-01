@@ -138,6 +138,27 @@ class SessionInspectionIntegrationTest {
         }
     }
 
+    @Test fun `journal observation counts raw rows with sparse ids and retractions`() = runBlocking {
+        fixture { f ->
+            val dao = f.db.reviewDao()
+            val empty = f.learning.inspectSession(now = NOW).observation
+            assertEquals(0L, empty.reviewHighWater)
+            assertEquals(0L, empty.reviewCount)
+
+            dao.insert(answer("archived", "a").toEntity().copy(id = 3))
+            f.db.historyBoundaryDao().put(HistoryBoundaryEntity(afterLocalId = 3, token = "reset"))
+            dao.insert(answer("ordinary", "b").toEntity().copy(id = 22))
+            dao.insert(answer("undo", "b").toEntity().copy(id = 80, rating = 0, undoOf = 22))
+
+            val snapshot = f.learning.inspectSession(now = NOW)
+            assertEquals(80L, snapshot.observation.reviewHighWater)
+            assertEquals(3L, snapshot.observation.reviewCount)
+            assertEquals(dao.maxId(), snapshot.observation.reviewHighWater)
+            assertEquals(dao.rawCount(), snapshot.observation.reviewCount)
+            assertTrue(snapshot.answeredKeys.isEmpty())
+        }
+    }
+
     @Test fun `incoming historical optional purpose only increases factual totals`() = runBlocking {
         fixture { f ->
             val open = f.learning.buildSession(now = NOW)
