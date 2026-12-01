@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.ikna.data.prefs.IknaAppearanceVariant
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.BarHeight
 import dev.ikna.ui.theme.Edge
@@ -33,6 +34,7 @@ import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaWordmark
+import dev.ikna.ui.theme.LocalIknaAppearanceVariant
 import dev.ikna.ui.theme.Space
 import dev.ikna.ui.theme.iknaInspect
 import dev.ikna.ui.theme.iknaTileShape
@@ -113,7 +115,8 @@ fun IknaHomeDock(
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
-    val rim = RoundedCornerShape(22.dp)
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    val rim = RoundedCornerShape(if (rounded) 22.dp else 0.dp)
     val order = if (leftHanded) HomeDestination.entries.asReversed() else HomeDestination.entries
     val fill = lerp(colors.surface, colors.outlineVariant, if (fullWidth) 0.08f else 0.12f)
     if (fullWidth) {

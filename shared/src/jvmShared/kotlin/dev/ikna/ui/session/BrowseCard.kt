@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -31,6 +32,7 @@ import dev.ikna.ui.theme.SignalFramePlacement
 import dev.ikna.ui.theme.iknaCardShape
 import dev.ikna.ui.theme.iknaControlShape
 import dev.ikna.ui.theme.iknaFrameRadius
+import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.ui.theme.iknaSignalFrame
 import dev.ikna.ui.text.S
 
@@ -50,6 +52,9 @@ fun BrowseFeedCard(
     onSource: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
+    val surface = lerp(colors.background, colors.surfaceVariant, 0.22f)
+    val cardBorder = colors.outlineVariant.copy(alpha = 0.65f)
     val sourceInteraction = remember { MutableInteractionSource() }
     val sourceFocused by sourceInteraction.collectIsFocusedAsState()
     Column(modifier = modifier) {
@@ -57,14 +62,14 @@ fun BrowseFeedCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(iknaCardShape())
-                .background(MaterialTheme.colorScheme.background)
-                .border(Space.hair, MaterialTheme.colorScheme.outline, iknaCardShape())
+                .background(surface)
+                .border(Space.hair, cardBorder, iknaCardShape())
                 .padding(horizontal = Space.lg, vertical = Space.lg)
         ) {
             Text(
-                text = browseMarked(card.prompt, card.promptTarget, MaterialTheme.colorScheme.primary),
+                text = browseMarked(card.prompt, card.promptTarget, colors.primary),
                 style = browsePromptStyle(card.prompt),
-                color = MaterialTheme.colorScheme.onBackground
+                color = colors.onBackground
             )
 
             if (!transcription.isNullOrBlank()) {
@@ -72,7 +77,7 @@ fun BrowseFeedCard(
                 Text(
                     text = transcription,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.onSurfaceVariant
                 )
             }
         }
@@ -81,12 +86,12 @@ fun BrowseFeedCard(
         Text(
             text = card.answer,
             style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = colors.onBackground,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(iknaCardShape())
-                .background(MaterialTheme.colorScheme.background)
-                .border(Space.hair, MaterialTheme.colorScheme.outline, iknaCardShape())
+                .background(colors.primary.copy(alpha = 0.07f))
+                .border(Space.hair, cardBorder, iknaCardShape())
                 .padding(horizontal = Space.lg, vertical = Space.lg)
         )
 
@@ -95,15 +100,16 @@ fun BrowseFeedCard(
             Text(
                 text = sourceLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = colors.primary,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier
                     .border(
                         Space.hair,
-                        if (sourceFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        if (sourceFocused) colors.primary else cardBorder,
                         iknaControlShape()
                     )
                     .hoverable(sourceInteraction)
+                    .iknaPointerHand()
                     .iknaSignalFrame(
                         sourceInteraction,
                         cornerRadius = iknaFrameRadius(rounded = 10.dp, angular = 6.dp),

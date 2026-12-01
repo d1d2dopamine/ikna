@@ -122,9 +122,7 @@ if (error != null) {
 
 val done = report
 if (done != null) {
-    Spacer(Modifier.height(Space.lg))
-    IknaRule(color = palette.line)
-    Spacer(Modifier.height(Space.lg))
+    dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
     SectionTitle(S.t("anki.025"), palette)
     Spacer(Modifier.height(Space.md))
     Line(S.t("anki.008") + done.decks, palette)

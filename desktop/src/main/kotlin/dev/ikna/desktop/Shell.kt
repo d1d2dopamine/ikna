@@ -985,10 +985,26 @@ private fun ShortcutsOverlay(
 ) {
     val bindings = remember(settings.hotkeys) { HotkeyBindings.decode(settings.hotkeys) }
     Box(
-        Modifier.fillMaxSize().background(palette.background.copy(alpha = 0.86f)),
+        Modifier
+            .fillMaxSize()
+            .background(palette.background.copy(alpha = 0.86f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClose
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.widthIn(max = 520.dp).padding(Space.lg)) {
+        Box(
+            Modifier
+                .widthIn(max = 520.dp)
+                .padding(Space.lg)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                )
+        ) {
             IknaPanel {
                 Text(
                     text = S.t("pc.010"),

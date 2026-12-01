@@ -39,7 +39,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-private val BAR_HEIGHT = 44.dp
+private val BAR_HEIGHT = 28.dp
 private val UNDO_HEIGHT = 52.dp
 private val EDGE = 20.dp
 private var lastCelebratedAnswersToday: Int = 0
@@ -57,7 +57,7 @@ fun IknaSessionTopBar(state: SessionUiState) {
         modifier = Modifier
             .fillMaxWidth()
             .height(BAR_HEIGHT)
-            .padding(horizontal = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -66,20 +66,9 @@ fun IknaSessionTopBar(state: SessionUiState) {
             color = if (minimumJustMet) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 8.dp)
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
-
-        if (state.deckTitle != null) {
-            Text(
-                text = state.deckTitle.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.padding(end = 16.dp)
-            )
-        }
     }
 }
 

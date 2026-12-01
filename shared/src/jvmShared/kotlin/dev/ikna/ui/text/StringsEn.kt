@@ -1412,4 +1412,10 @@ val STRINGS_EN: Map<String, String> = mapOf(
     "sync.error.invalid_relay" to "Invalid internet relay URL.",
     "sync.fix.invalid_relay" to "Enter a valid HTTPS URL for your relay (for example, https://ikna-relay.workers.dev).",
     "sync.log_copied" to "LOG COPIED",
+    "look.005" to "Default colour",
+    "look.006" to "Reset appearance",
+    "keys.022" to "RESET DEFAULTS",
+    "set.154" to "RESET COLOURS",
+    "prof.name_saved" to "Saved",
+    "search.011" to "Clear search",
 )

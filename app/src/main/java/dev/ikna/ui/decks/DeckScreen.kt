@@ -223,9 +223,7 @@ fun DeckScreen(
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
-                    Spacer(Modifier.height(Space.xl))
-                    IknaRule()
-                    Spacer(Modifier.height(Space.lg))
+                    dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
 
                     // The name.
                     //
@@ -378,9 +376,14 @@ fun DeckScreen(
                     // are not part of what the deck teaches, and a deck sent to
                     // somebody else should arrive as cards rather than as somebody
                     // else's taste. So this is stored in settings, beside the theme.
-                    IknaDeckAppearance(settings.lookFor(deckId)) { label, tint ->
+                    IknaDeckAppearance(
+                        look = settings.lookFor(deckId),
+                        defaultMonogram = monogramOf(current.lang, current.title)
+                    ) { label, tint ->
                         scope.launch { container.settings.setDeckLook(deckId, label, tint) }
                     }
+
+                    dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
 
                     IknaWideButton(
                         label = if (adding) S.t("dp.011") else S.t("dp.010"),
@@ -409,12 +412,10 @@ fun DeckScreen(
                     )
 
                     // Deleting is put well below everything else, behind its own
-                    // line, and says what survives before it says what goes: the
+                    // break, and says what survives before it says what goes: the
                     // answers stay in the log either way, because that table is the
                     // one thing in the app that is never rewritten.
-                    Spacer(Modifier.height(Space.xxl))
-                    IknaRule()
-                    Spacer(Modifier.height(Space.lg))
+                    dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
 
                     Text(
                         text = S.t("dp.009"),
@@ -422,24 +423,34 @@ fun DeckScreen(
                         color = muted
                     )
                     Spacer(Modifier.height(Space.sm))
-                    IknaTextButton(
-                        label = if (armed) S.t("dp.008") else S.t("dp.007"),
-                        color = MaterialTheme.colorScheme.primary,
-                        onClick = {
-                            if (!armed) {
-                                armed = true
-                            } else {
-                                scope.launch {
-                                    container.deckRepository.delete(deckId)
-                                    // The day was planned while this deck still
-                                    // existed, so the plan is dropped rather than
-                                    // left pointing at cards that are gone.
-                                    container.learningRepository.invalidatePlan()
-                                    onBack()
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                        IknaTextButton(
+                            label = if (armed) S.t("dp.008") else S.t("dp.007"),
+                            color = if (armed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            horizontalPadding = 0.dp,
+                            onClick = {
+                                if (!armed) {
+                                    armed = true
+                                } else {
+                                    scope.launch {
+                                        container.deckRepository.delete(deckId)
+                                        // The day was planned while this deck still
+                                        // existed, so the plan is dropped rather than
+                                        // left pointing at cards that are gone.
+                                        container.learningRepository.invalidatePlan()
+                                        onBack()
+                                    }
                                 }
                             }
+                        )
+                        if (armed) {
+                            IknaTextButton(
+                                label = S.t("prof.cancel"),
+                                color = muted,
+                                onClick = { armed = false }
+                            )
                         }
-                    )
+                    }
 
                     note?.let { text ->
                         Spacer(Modifier.height(Space.lg))

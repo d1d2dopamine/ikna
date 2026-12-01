@@ -1412,4 +1412,10 @@ val STRINGS_PL: Map<String, String> = mapOf(
     "sync.error.invalid_relay" to "Nieprawidłowy adres przekaźnika internetowego.",
     "sync.fix.invalid_relay" to "Wpisz poprawny adres HTTPS przekaźnika (np. https://ikna-relay.workers.dev).",
     "sync.log_copied" to "DZIENNIK SKOPIOWANY",
+    "look.005" to "Domyślny kolor",
+    "look.006" to "Przywróć wygląd",
+    "keys.022" to "PRZYWRÓĆ DOMYŚLNE",
+    "set.154" to "PRZYWRÓĆ KOLORY",
+    "prof.name_saved" to "Zapisano",
+    "search.011" to "Wyczyść wyszukiwanie",
 )

@@ -1104,4 +1104,10 @@ val STRINGS_PT: Map<String, String> = linkedMapOf(
     "sync.error.invalid_relay" to "Endereço de relay de internet inválido.",
     "sync.fix.invalid_relay" to "Informe uma URL HTTPS válida para o seu relay (por exemplo, https://ikna-relay.workers.dev).",
     "sync.log_copied" to "REGISTRO COPIADO",
+    "look.005" to "Cor padrão",
+    "look.006" to "Redefinir aparência",
+    "keys.022" to "RESTAURAR PADRÕES",
+    "set.154" to "REDEFINIR CORES",
+    "prof.name_saved" to "Salvo",
+    "search.011" to "Limpar busca",
 )

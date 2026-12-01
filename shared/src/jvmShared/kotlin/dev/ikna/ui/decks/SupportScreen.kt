@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.update.UpdateCheck
 import dev.ikna.ui.text.S
@@ -69,7 +70,7 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Edge, vertical = Space.md),
+                    .padding(start = Edge, end = Edge, top = Space.xl, bottom = Space.md),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(
@@ -158,17 +159,36 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurface
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            for (destination in SupportDestination.entries) {
-                                SupportLinkTile(
-                                    destination = destination,
-                                    modifier = Modifier.weight(1f)
+                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                            if (maxWidth >= 500.dp) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                                    verticalAlignment = Alignment.Top
                                 ) {
-                                    failed = runCatching { handler.openUri(destination.url) }.isFailure
+                                    for (destination in SupportDestination.entries) {
+                                        SupportLinkTile(
+                                            destination = destination,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            failed = runCatching { handler.openUri(destination.url) }.isFailure
+                                        }
+                                    }
+                                }
+                            } else {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally),
+                                    verticalArrangement = Arrangement.spacedBy(Space.sm)
+                                ) {
+                                    for (destination in SupportDestination.entries) {
+                                        SupportLinkTile(
+                                            destination = destination,
+                                            modifier = Modifier.widthIn(min = 104.dp)
+                                        ) {
+                                            failed = runCatching { handler.openUri(destination.url) }.isFailure
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -303,6 +323,7 @@ private fun SupportLinkTile(
             .background(fill, shape)
             .border(1.dp, border, shape)
             .hoverable(interaction)
+            .iknaPointerHand()
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -322,7 +343,8 @@ private fun SupportLinkTile(
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Medium,
             color = colors.onSurface,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -45,6 +45,7 @@ import dev.ikna.ui.theme.LocalIknaSoundFeedback
 import dev.ikna.ui.theme.SignalFramePlacement
 import dev.ikna.ui.theme.iknaFrameRadius
 import dev.ikna.ui.theme.iknaKnobShape
+import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.ui.theme.iknaPressScale
 import dev.ikna.ui.theme.iknaSignalFrame
 import dev.ikna.ui.theme.iknaTileShape
@@ -102,6 +103,7 @@ fun IknaPaletteTiles(
                             .background(p.background)
                             .border(1.dp, borderColor, shape)
                             .hoverable(tileInteraction)
+                            .iknaPointerHand()
                             .semantics { this.selected = selected }
                             .iknaSignalFrame(
                                 tileInteraction,

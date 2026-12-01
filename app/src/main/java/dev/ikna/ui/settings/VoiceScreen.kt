@@ -45,9 +45,9 @@ import dev.ikna.ui.theme.BarHeight
 import dev.ikna.ui.theme.Edge
 import dev.ikna.ui.theme.IknaChip
 import dev.ikna.ui.theme.IknaBottomBar
+import dev.ikna.ui.theme.IknaChapterBreak
 import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaIconButton
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.IknaToggle
 import dev.ikna.ui.theme.IknaWideButton
@@ -249,8 +249,7 @@ fun VoiceScreen(
                     )
                 }
 
-                Spacer(Modifier.height(Space.lg))
-                IknaRule()
+                IknaChapterBreak(verticalPadding = Space.md)
 
                 // ---- who is speaking ------------------------------------------
                 Spacer(Modifier.height(Space.md))
@@ -291,9 +290,7 @@ fun VoiceScreen(
                     }
                 )
 
-                Spacer(Modifier.height(Space.xl))
-                IknaRule()
-                Spacer(Modifier.height(Space.lg))
+                IknaChapterBreak(verticalPadding = Space.lg)
 
                 // ---- the models -----------------------------------------------
                 Text(
@@ -548,9 +545,7 @@ fun VoiceScreen(
                 // from here, which is why "the test button works and my cards do not"
                 // had nowhere to be answered.
                 if (voices.isNotEmpty()) {
-                    Spacer(Modifier.height(Space.xl))
-                    IknaRule()
-                    Spacer(Modifier.height(Space.lg))
+                    IknaChapterBreak(verticalPadding = Space.lg)
                     Text(
                         text = S.t("voice.032"),
                         style = MaterialTheme.typography.titleSmall,
@@ -582,9 +577,7 @@ fun VoiceScreen(
                     }
                 }
 
-                Spacer(Modifier.height(Space.xl))
-                IknaRule()
-                Spacer(Modifier.height(Space.lg))
+                IknaChapterBreak(verticalPadding = Space.lg)
                 Text(
                     text = S.t("voice.026"),
                     style = MaterialTheme.typography.bodySmall,

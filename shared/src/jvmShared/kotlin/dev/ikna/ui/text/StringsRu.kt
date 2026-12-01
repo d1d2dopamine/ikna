@@ -1113,4 +1113,10 @@ val STRINGS_RU: Map<String, String> = mapOf(
     "sync.error.invalid_relay" to "Некорректный адрес интернет-релея.",
     "sync.fix.invalid_relay" to "Укажите корректный HTTPS-адрес вашего релея (например, https://ikna-relay.workers.dev).",
     "sync.log_copied" to "ЖУРНАЛ СКОПИРОВАН",
+    "look.005" to "Цвет по умолчанию",
+    "look.006" to "Сбросить вид",
+    "keys.022" to "СБРОСИТЬ ПО УМОЛЧАНИЮ",
+    "set.154" to "СБРОСИТЬ ЦВЕТА",
+    "prof.name_saved" to "Сохранено",
+    "search.011" to "Очистить поиск",
 )

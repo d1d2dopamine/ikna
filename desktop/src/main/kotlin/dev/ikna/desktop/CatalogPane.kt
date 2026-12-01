@@ -15,7 +15,7 @@ import dev.ikna.data.catalog.subjectsFor
 import dev.ikna.data.catalog.tatoebaSentenceUrl
 import dev.ikna.data.catalog.tierOf
 
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -65,7 +65,7 @@ import java.net.URI
  * offering itself again.
  */
 
-private const val INSTALLED_VERSION = "0.10.0"
+private val INSTALLED_VERSION = APP_VERSION.substringBefore(' ')
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -248,8 +248,7 @@ fun CatalogPane(
                                 )
                             }
 
-                            Spacer(Modifier.height(Space.lg))
-                            IknaRule()
+                            dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
                         } else {
                             Spacer(Modifier.height(Space.md))
                         }
@@ -279,7 +278,7 @@ fun CatalogPane(
                         }
                     }
                 }
-                items(decks, key = { "deck:${it.id}" }, contentType = { "deck" }) { deck ->
+                itemsIndexed(decks, key = { _, deck -> "deck:${deck.id}" }, contentType = { _, _ -> "deck" }) { idx, deck ->
                     Column(Modifier.fillMaxWidth()) {
                         val packId = packIdOf(deck)
                         Spacer(Modifier.height(Space.lg))
@@ -345,7 +344,11 @@ fun CatalogPane(
                                         }
                                     }
                             })
-                        Spacer(Modifier.height(Space.md)); IknaRule()
+                        if (idx < decks.lastIndex) {
+                            dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
+                        } else {
+                            Spacer(Modifier.height(Space.md))
+                        }
                     }
                 }
                 item(key = "catalog-footer") {

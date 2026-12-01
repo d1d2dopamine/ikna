@@ -594,6 +594,7 @@ fun IknaIconButton(
                 if (label != null) contentDescription = label
             }
             .hoverable(interaction, enabled = enabled)
+            .then(if (enabled) Modifier.iknaPointerHand() else Modifier)
             .iknaSignalFrame(interaction, enabled = enabled, selected = selected)
             .clickable(
                 interactionSource = interaction,
@@ -687,6 +688,7 @@ fun IknaWideButton(
             .background(fillColor.copy(alpha = fillColor.alpha * alpha))
             .border(if (enabled && focused) 2.dp else 1.dp, boundary.copy(alpha = boundaryAlpha), iknaControlShape())
             .hoverable(interaction, enabled = enabled)
+            .then(if (enabled) Modifier.iknaPointerHand() else Modifier)
             .iknaSignalFrame(
                 interaction,
                 enabled = enabled,
@@ -748,6 +750,7 @@ fun IknaTextButton(
                 scaleY = pressScale
             }
             .hoverable(interaction, enabled = enabled)
+            .then(if (enabled) Modifier.iknaPointerHand() else Modifier)
             .iknaSignalFrame(interaction, enabled = enabled)
             .clickable(
                 interactionSource = interaction,
@@ -846,6 +849,7 @@ fun IknaToggle(
             // relying on hue. The platform still announces a real switch.
             .semantics { if (label != null) contentDescription = label }
             .hoverable(interaction, enabled = enabled)
+            .then(if (enabled) Modifier.iknaPointerHand() else Modifier)
             .toggleable(
                 value = checked,
                 interactionSource = interaction,
@@ -943,6 +947,7 @@ fun IknaChip(
             .border(if (selected || focused) 2.dp else 1.dp, borderColor.copy(alpha = chipBorderAlpha), iknaControlShape())
             .semantics { this.selected = selected }
             .hoverable(interaction)
+            .iknaPointerHand()
             .iknaSignalFrame(
                 interaction,
                 cornerRadius = iknaFrameRadius(rounded = 10.dp, angular = 7.dp),
@@ -1185,6 +1190,58 @@ fun IknaRule(
             .height(thickness)
             .background(color)
     )
+}
+
+/**
+ * A quiet book-chapter break built from Ikna's own Memory Lattice grammar (C1):
+ * three centred micro-cells floating in open space with no horizontal rule.
+ * Outer cells rest in muted ink; the centre cell carries a calm accent note.
+ * Adapts cleanly to ANGULAR (crisp squares) and ROUNDED (soft cells).
+ */
+@Composable
+fun IknaChapterBreak(
+    modifier: Modifier = Modifier,
+    verticalPadding: Dp = Space.md
+) {
+    val colors = MaterialTheme.colorScheme
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    val outerColor = colors.onSurfaceVariant.copy(alpha = 0.40f)
+    val centreColor = colors.primary.copy(alpha = 0.72f)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = verticalPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(width = 40.dp, height = 6.dp)) {
+            val sideCell = 3.5.dp.toPx()
+            val centreCell = 5.dp.toPx()
+            val pitch = 14.dp.toPx()
+            val cy = size.height / 2f
+            val cx = size.width / 2f
+            val sideRadius = if (rounded) CornerRadius(sideCell / 2f) else CornerRadius.Zero
+            val centreRadius = if (rounded) CornerRadius(centreCell / 2f) else CornerRadius.Zero
+
+            drawRoundRect(
+                color = outerColor,
+                topLeft = Offset(cx - pitch - sideCell / 2f, cy - sideCell / 2f),
+                size = Size(sideCell, sideCell),
+                cornerRadius = sideRadius
+            )
+            drawRoundRect(
+                color = centreColor,
+                topLeft = Offset(cx - centreCell / 2f, cy - centreCell / 2f),
+                size = Size(centreCell, centreCell),
+                cornerRadius = centreRadius
+            )
+            drawRoundRect(
+                color = outerColor,
+                topLeft = Offset(cx + pitch - sideCell / 2f, cy - sideCell / 2f),
+                size = Size(sideCell, sideCell),
+                cornerRadius = sideRadius
+            )
+        }
+    }
 }
 
 /**

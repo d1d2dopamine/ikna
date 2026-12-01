@@ -23,6 +23,7 @@ import dev.ikna.data.prefs.ThemeMode
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaHexField
 import dev.ikna.ui.theme.IknaSwatch
+import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.MIN_READABLE_CONTRAST
 import dev.ikna.ui.theme.contrastRatio
 import dev.ikna.ui.theme.hexOf
@@ -71,6 +72,28 @@ internal fun SettingsCustomColors(
             text = S.t("set.090"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error
+        )
+    }
+
+    val defaults = remember { IknaSettings() }
+    val customized = settings.customBackground != defaults.customBackground ||
+        settings.customInk != defaults.customInk ||
+        settings.customMuted != defaults.customMuted ||
+        settings.customAccent != defaults.customAccent
+    if (customized) {
+        Spacer(Modifier.height(8.dp))
+        IknaTextButton(
+            label = S.t("set.154"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            horizontalPadding = 0.dp,
+            onClick = {
+                onChange(
+                    defaults.customBackground,
+                    defaults.customInk,
+                    defaults.customMuted,
+                    defaults.customAccent
+                )
+            }
         )
     }
 }

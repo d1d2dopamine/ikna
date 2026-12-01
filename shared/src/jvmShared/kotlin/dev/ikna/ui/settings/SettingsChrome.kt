@@ -254,6 +254,7 @@ fun IknaJumpRow(
                             }
                             .semantics { selected = here }
                             .hoverable(interaction)
+                            .iknaPointerHand()
                             .clickable(
                                 interactionSource = interaction,
                                 indication = null,
@@ -338,9 +339,14 @@ fun IknaSettingsSection(
     title: String,
     subtitle: String?,
     icon: IknaGlyph? = null,
+    showBreak: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    Spacer(Modifier.height(Space.xl))
+    if (showBreak) {
+        IknaChapterBreak(verticalPadding = Space.lg)
+    } else {
+        Spacer(Modifier.height(Space.lg))
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)

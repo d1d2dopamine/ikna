@@ -265,9 +265,7 @@ Text(
     color = palette.muted
 )
 
-Spacer(Modifier.height(Space.lg))
-IknaRule(color = palette.line)
-Spacer(Modifier.height(Space.lg))
+dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
 
 IknaPanel {
 	Text(
@@ -289,9 +287,7 @@ IknaWideButton(
 )
 
 if (modelWay) {
-	Spacer(Modifier.height(Space.xl))
-	IknaRule()
-	Spacer(Modifier.height(Space.lg))
+	dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
 	// The four steps are this screen explaining itself, and they were
 	// printed in full above the two buttons that do the same thing. Read
 	// once, they are never read again, and every later visit had to scroll
@@ -356,9 +352,7 @@ if (modelWay) {
 	Spacer(Modifier.height(Space.sm))
 	if (subject) Text(S.t("add.058"), style = MaterialTheme.typography.bodySmall, color = muted)
 
-	Spacer(Modifier.height(Space.lg))
-	IknaRule()
-	Spacer(Modifier.height(Space.lg))
+	dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
 
 
 	Text(
@@ -620,9 +614,7 @@ IknaWideButton(
     enabled = !busy && pasted.isNotBlank()
 )
 
-Spacer(Modifier.height(Space.lg))
-IknaRule(color = palette.line)
-Spacer(Modifier.height(Space.lg))
+dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
 
 IknaWideButton(
     label = S.t("add.015"),
@@ -641,9 +633,7 @@ if (result != null) {
     )
 }
 
-Spacer(Modifier.height(Space.lg))
-IknaRule(color = palette.line)
-Spacer(Modifier.height(Space.lg))
+dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
 
 IknaWideButton(
     label = S.t("anki.001"),

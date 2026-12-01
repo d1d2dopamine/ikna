@@ -70,7 +70,8 @@ private data class HotkeyUndo(val action: HotkeyAction, val chord: HotkeyChord)
 internal fun HotkeySettingsContent(
     settings: IknaSettings,
     palette: IknaPalette,
-    onSetHotkey: (HotkeyAction, HotkeyChord) -> Unit
+    onSetHotkey: (HotkeyAction, HotkeyChord) -> Unit,
+    onResetHotkeys: () -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     var capturing by remember { mutableStateOf<HotkeyAction?>(null) }
@@ -79,6 +80,8 @@ internal fun HotkeySettingsContent(
     var localEncoded by remember { mutableStateOf(settings.hotkeys) }
     LaunchedEffect(settings.hotkeys) { localEncoded = settings.hotkeys }
     val bindings = remember(localEncoded) { HotkeyBindings.decode(localEncoded) }
+    val defaultEncoded = remember { IknaSettings().hotkeys }
+    val customized = localEncoded != defaultEncoded
 
     fun begin(action: HotkeyAction) {
         capturing = action
@@ -134,18 +137,35 @@ internal fun HotkeySettingsContent(
                 onUndo = { undo?.let { restore(it) } }
             )
         }
-        IknaTextButton(
-            label = S.t(if (expanded) "keys.013" else "keys.012"),
-            onClick = {
-                expanded = !expanded
-                if (!expanded && capturing != null && capturing in EXTRA_HOTKEY_ACTIONS) {
-                    capturing = null
-                    errorKey = null
-                }
-            },
-            modifier = Modifier.align(Alignment.Start),
-            color = palette.accent
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IknaTextButton(
+                label = S.t(if (expanded) "keys.013" else "keys.012"),
+                onClick = {
+                    expanded = !expanded
+                    if (!expanded && capturing != null && capturing in EXTRA_HOTKEY_ACTIONS) {
+                        capturing = null
+                        errorKey = null
+                    }
+                },
+                color = palette.accent
+            )
+            if (customized) {
+                IknaTextButton(
+                    label = S.t("keys.022"),
+                    onClick = {
+                        localEncoded = defaultEncoded
+                        capturing = null
+                        errorKey = null
+                        undo = null
+                        onResetHotkeys()
+                    },
+                    color = palette.muted
+                )
+            }
+        }
         if (expanded) {
             EXTRA_HOTKEY_ACTIONS.forEach { action ->
                 HotkeyBindingRow(

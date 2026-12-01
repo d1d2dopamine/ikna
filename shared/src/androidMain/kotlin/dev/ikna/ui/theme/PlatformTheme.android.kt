@@ -2,6 +2,7 @@ package dev.ikna.ui.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -42,3 +43,5 @@ actual fun iknaReadingCatPainter(): Painter {
         BitmapPainter(bitmap, filterQuality = FilterQuality.Medium)
     }
 }
+
+actual fun Modifier.iknaPointerHand(): Modifier = this

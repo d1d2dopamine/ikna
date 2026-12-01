@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,18 +51,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.ikna.data.prefs.IknaAppearanceVariant
 import dev.ikna.data.repo.ProfileDeckProgress
 import dev.ikna.data.repo.ProfileLanguageSummary
 import dev.ikna.data.repo.ProfileLearnedPhrase
 import dev.ikna.data.repo.StudyStats
 import dev.ikna.ui.text.S
+import dev.ikna.ui.theme.IknaChapterBreak
 import dev.ikna.ui.theme.IknaPalette
 import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.IknaTextField
 import dev.ikna.ui.theme.IknaWideButton
+import dev.ikna.ui.theme.LocalIknaAppearanceVariant
 import dev.ikna.ui.theme.LocalIknaPalette
 import dev.ikna.ui.theme.Space
 import dev.ikna.ui.theme.iknaNumberStyle
+import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.ui.theme.iknaTileShape
 import java.time.Instant
 import java.time.ZoneId
@@ -400,7 +406,7 @@ fun IknaLocalProfileCard(
                             .fillMaxWidth()
                             .height(bannerHeight)
                             .then(
-                                if (editing && onPickBanner != null) Modifier.clickable(onClick = onPickBanner) else Modifier
+                                if (editing && onPickBanner != null) Modifier.iknaPointerHand().clickable(onClick = onPickBanner) else Modifier
                             )
                     )
 
@@ -423,7 +429,7 @@ fun IknaLocalProfileCard(
                                 displayName = displayName,
                                 showAddHint = editing,
                                 modifier = if (onPickAvatar != null) {
-                                    Modifier.clickable(onClick = onPickAvatar)
+                                    Modifier.iknaPointerHand().clickable(onClick = onPickAvatar)
                                 } else {
                                     Modifier
                                 }
@@ -606,6 +612,7 @@ fun IknaLocalProfileCard(
                                         color = if (isSelected) colors.primary else colors.outline.copy(alpha = 0.35f),
                                         shape = swatchShape
                                     )
+                                    .iknaPointerHand()
                                     .clickable { onSelectBannerPreset(preset.id) }
                             ) {
                                 ProfileBannerPresetCanvas(
@@ -671,7 +678,7 @@ fun IknaLocalProfileCard(
                 }
 
                 if (hasLanguages && (hasBadges || hasBottom)) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+                    IknaChapterBreak(verticalPadding = Space.xs)
                 }
 
                 if (hasBadges) {
@@ -679,7 +686,7 @@ fun IknaLocalProfileCard(
                 }
 
                 if (hasBadges && hasBottom) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+                    IknaChapterBreak(verticalPadding = Space.xs)
                 }
 
                 if (hasBottom) {
@@ -707,7 +714,7 @@ fun IknaLocalProfileCard(
                                     StudyRhythmSection(buckets = ins.rhythmBuckets)
                                 }
                                 if (hasRhythm && milestones.isNotEmpty()) {
-                                    Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+                                    IknaChapterBreak(verticalPadding = Space.xs)
                                 }
                                 if (milestones.isNotEmpty()) {
                                     MilestonesSection(milestones = milestones, hairline = hairline)
@@ -817,7 +824,7 @@ fun IknaLocalProfileCard(
                 val hasForecast = ins.forecastNext7d.size == 7 && ins.forecastNext7d.any { it > 0 }
                 val hasRightCol = studiedTotal > 0 || hasForecast
                 if (hasHeatmap || hasRightCol) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+                    IknaChapterBreak(verticalPadding = Space.xs)
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val sideBySide = maxWidth >= 560.dp && hasHeatmap && hasRightCol
                         if (sideBySide) {
@@ -1139,7 +1146,8 @@ private fun ProfileHeaderActions(
                 .clip(actionShape)
                 .background(if (editing) colors.primary.copy(alpha = 0.14f) else colors.surface.copy(alpha = 0.88f), actionShape)
                 .border(1.dp, if (editing) colors.primary.copy(alpha = 0.65f) else colors.outline.copy(alpha = 0.45f), actionShape)
-                .clickable(onClick = onToggleEdit)
+                .iknaPointerHand()
+            .clickable(onClick = onToggleEdit)
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -1332,16 +1340,17 @@ private fun ProfileBadgesSection(
             )
         }
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (maxWidth >= 600.dp) {
-                // Single balanced row of equal-width tiles on desktop — no awkward orphan card.
+            if (maxWidth >= 760.dp) {
+                // Single balanced row of equal-height tiles on wide desktop windows — full titles without truncation.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(Space.sm)
                 ) {
                     badges.forEach { badge ->
                         Column(
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .background(
                                     color = if (badge.earned) colors.primary.copy(alpha = 0.08f) else colors.surface.copy(alpha = 0.45f),
                                     shape = tileShape
@@ -1365,7 +1374,7 @@ private fun ProfileBadgesSection(
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (badge.earned) FontWeight.Medium else FontWeight.Normal,
                                     color = if (badge.earned) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.70f),
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
@@ -1376,6 +1385,59 @@ private fun ProfileBadgesSection(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                        }
+                    }
+                }
+            } else if (maxWidth >= 500.dp) {
+                // Two-row balanced grid on medium widths so localised badge titles never clip.
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    badges.chunked(3).forEach { rowBadges ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(Space.sm)
+                        ) {
+                            rowBadges.forEach { badge ->
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .background(
+                                            color = if (badge.earned) colors.primary.copy(alpha = 0.08f) else colors.surface.copy(alpha = 0.45f),
+                                            shape = tileShape
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (badge.earned) colors.primary.copy(alpha = 0.36f) else hairline.copy(alpha = 0.55f),
+                                            shape = tileShape
+                                        )
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    ProfileBadgeEmblem(
+                                        kind = badge.kind,
+                                        earned = badge.earned,
+                                        size = 18.dp
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = badge.title,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (badge.earned) FontWeight.Medium else FontWeight.Normal,
+                                            color = if (badge.earned) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.70f),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = badge.detail,
+                                            style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
+                                            color = if (badge.earned) colors.primary.copy(alpha = 0.90f) else colors.onSurfaceVariant.copy(alpha = 0.60f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            repeat(3 - rowBadges.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -1467,6 +1529,7 @@ private fun ProfileTabBar(
                 val isSelected = selected == tab
                 Column(
                     modifier = Modifier
+                        .iknaPointerHand()
                         .clickable { onSelect(tab) }
                         .padding(top = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1588,11 +1651,16 @@ private fun StudyRhythmSection(
                     maxLines = 1,
                     modifier = Modifier.width(68.dp)
                 )
+                val barShape = if (LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED) {
+                    RoundedCornerShape(2.dp)
+                } else {
+                    RoundedCornerShape(0.dp)
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(4.dp)
-                        .background(colors.outline.copy(alpha = 0.22f), RoundedCornerShape(2.dp))
+                        .background(colors.outline.copy(alpha = 0.22f), barShape)
                 ) {
                     if (frac > 0f) {
                         Box(
@@ -1601,7 +1669,7 @@ private fun StudyRhythmSection(
                                 .height(4.dp)
                                 .background(
                                     color = if (isPeak) colors.primary else colors.primary.copy(alpha = 0.42f),
-                                    shape = RoundedCornerShape(2.dp)
+                                    shape = barShape
                                 )
                         )
                     }
@@ -1869,7 +1937,11 @@ private fun ForecastBarsSection(
 ) {
     val colors = MaterialTheme.colorScheme
     val maxDue = (forecast.maxOrNull() ?: 1).coerceAtLeast(1)
-    val barShape = RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)
+    val barShape = if (LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED) {
+        RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)
+    } else {
+        RoundedCornerShape(0.dp)
+    }
     val uDay = S.t("prof.unit_day")
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {

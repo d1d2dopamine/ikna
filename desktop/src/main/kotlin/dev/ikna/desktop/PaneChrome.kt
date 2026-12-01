@@ -14,6 +14,7 @@ import dev.ikna.ui.theme.*
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 
 @Composable
@@ -26,7 +27,7 @@ fun DesktopPaneFrame(title: String, onBack: () -> Unit,
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clipToBounds()) {
         IknaBrandPatternBackdrop(intensity = backdropIntensity)
         Column(Modifier.fillMaxSize().padding(bottom = if (unifiedFooter) 0.dp else BarHeight)) {
-            Row(Modifier.fillMaxWidth().height(BarHeight).padding(horizontal = 40.dp),
+            Row(Modifier.fillMaxWidth().height(BarHeight).padding(start = 40.dp, end = 148.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (icon != null) {
@@ -36,8 +37,15 @@ fun DesktopPaneFrame(title: String, onBack: () -> Unit,
                         size = 20.dp
                     )
                 }
-                Text(title, style = titleStyle, fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
+                Text(
+                    text = title,
+                    style = titleStyle,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
             }
             Column(Modifier.weight(1f).fillMaxWidth(), content = content)
         }

@@ -322,9 +322,13 @@ fun DeckPane(
 
             Spacer(Modifier.height(Space.xl))
         }
-        IknaDeckAppearance(settings.lookFor(deckId)) { label, tint ->
+        IknaDeckAppearance(
+            look = settings.lookFor(deckId),
+            defaultMonogram = dev.ikna.ui.decks.monogramOf(current.lang, current.title)
+        ) { label, tint ->
             scope.launch { container.settings.setDeckLook(deckId, label, tint) }
         }
+        dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
         SectionTitle(S.t("dp.010"), palette)
         Spacer(Modifier.height(10.dp))
         IknaWideButton(if (adding) S.t("dp.011") else S.t("dp.010"), enabled = !adding, onClick = { addCards() })
@@ -345,20 +349,34 @@ fun DeckPane(
             )
         }
 
-        Spacer(Modifier.height(36.dp))
+        dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
 
-        IknaTextButton(if (confirmDelete) S.t("dp.008") else S.t("dp.007"), color = palette.accent, onClick = {
-            if (!confirmDelete) {
-                confirmDelete = true
-            } else {
-                scope.launch {
-                    runCatching {
-                        container.deckRepository.delete(current.id)
-                        container.learningRepository.invalidatePlan()
-                    }.onSuccess { onDeleted() }.onFailure { note = S.t("set.057") }
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            IknaTextButton(
+                label = if (confirmDelete) S.t("dp.008") else S.t("dp.007"),
+                color = if (confirmDelete) MaterialTheme.colorScheme.error else palette.accent,
+                horizontalPadding = 0.dp,
+                onClick = {
+                    if (!confirmDelete) {
+                        confirmDelete = true
+                    } else {
+                        scope.launch {
+                            runCatching {
+                                container.deckRepository.delete(current.id)
+                                container.learningRepository.invalidatePlan()
+                            }.onSuccess { onDeleted() }.onFailure { note = S.t("set.057") }
+                        }
+                    }
                 }
+            )
+            if (confirmDelete) {
+                IknaTextButton(
+                    label = S.t("prof.cancel"),
+                    color = palette.muted,
+                    onClick = { confirmDelete = false }
+                )
             }
-        })
+        }
         if (confirmDelete) {
             Spacer(Modifier.height(8.dp))
             Text(S.t("dp.009"), color = palette.muted, style = MaterialTheme.typography.labelMedium)

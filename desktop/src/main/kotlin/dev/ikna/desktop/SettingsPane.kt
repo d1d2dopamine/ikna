@@ -110,7 +110,9 @@ fun SettingsPane(
     }
 
     // Notes and armed states for the sections that touch the disk.
+    var fontNote by remember { mutableStateOf<String?>(null) }
     var dataNote by remember { mutableStateOf<String?>(null) }
+    var advancedNote by remember { mutableStateOf<String?>(null) }
     var syncFileBusy by remember { mutableStateOf(false) }
     var syncFileStatus by remember { mutableStateOf<String?>(null) }
     var syncFileError by remember { mutableStateOf(false) }
@@ -161,7 +163,7 @@ fun SettingsPane(
             modifier = Modifier.widthIn(max = 1040.dp).fillMaxSize().align(Alignment.CenterHorizontally),
             contentPadding = PaddingValues(start = 40.dp, end = 40.dp, bottom = 32.dp)) {
             item(key = "load", contentType = "settings-section") {
-                IknaSettingsSection(S.t("set.013"), null, icon = iknaSettingsSectionGlyph("load")) {
+                IknaSettingsSection(S.t("set.013"), null, icon = iknaSettingsSectionGlyph("load"), showBreak = false) {
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         IknaChip(
@@ -337,11 +339,19 @@ fun SettingsPane(
                             }.getOrElse { S.t("set.057") }
                             if (problem == null) {
                                 save { container.settings.setCustomFont(picked.name) }
-                                dataNote = null
+                                fontNote = null
                             } else {
-                                dataNote = problem
+                                fontNote = problem
                             }
                         }
+                    }
+                    fontNote?.let { line ->
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }
@@ -352,6 +362,9 @@ fun SettingsPane(
                         palette = palette,
                         onSetHotkey = { action, chord ->
                             save { container.settings.setHotkey(action, chord) }
+                        },
+                        onResetHotkeys = {
+                            save { container.settings.setHotkeys(IknaSettings().hotkeys) }
                         }
                     )
                 }
@@ -543,11 +556,12 @@ fun SettingsPane(
                         )
                         Spacer(Modifier.height(16.dp))
                     } else {
+                        val devNoticeShape = dev.ikna.ui.theme.iknaTileShape()
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(palette.panel)
-                                .border(1.dp, palette.line)
+                                .background(palette.panel, devNoticeShape)
+                                .border(1.dp, palette.line, devNoticeShape)
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -667,6 +681,14 @@ fun SettingsPane(
                                     color = palette.muted
                                 )
                             }
+                    dataNote?.let { line ->
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.ink
+                        )
+                    }
                 }
             }
             item(key = "advanced", contentType = "settings-section") {
@@ -679,8 +701,6 @@ fun SettingsPane(
                         Spacer(Modifier.height(12.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-
-                        Spacer(Modifier.width(12.dp))
                         IknaButton(
                             label = if (advancedOpen) S.t("set.065") else S.t("set.066"),
                             palette = palette
@@ -747,7 +767,7 @@ fun SettingsPane(
                                 scope.launch {
                                     runCatching { container.componentRepository.rebuildFromReviews() }
                                         .onFailure { error -> logLine("rebuild failed: " + error) }
-                                    dataNote = S.t("set.068")
+                                    advancedNote = S.t("set.068")
                                 }
                             }
                         }
@@ -773,11 +793,11 @@ fun SettingsPane(
                                     scope.launch {
                                         try {
                                             container.resetProgress()
-                                            dataNote = S.t("set.081")
+                                            advancedNote = S.t("set.081")
                                         } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                             throw cancelled
                                         } catch (_: Exception) {
-                                            dataNote = S.t("sync.reset_failed")
+                                            advancedNote = S.t("sync.reset_failed")
                                         }
                                         resetAsking = false
                                     }
@@ -801,39 +821,47 @@ fun SettingsPane(
                             color = palette.muted
                         )
                         Spacer(Modifier.height(10.dp))
-                        IknaButton(
-                            label = if (wipeArmed) S.t("set.073") else S.t("set.074"),
-                            enabled = !wiping,
-                            palette = palette
-                        ) {
-                            if (!wipeArmed) {
-                                wipeArmed = true
-                                dataNote = S.t("set.075")
-                            } else {
-                                wipeArmed = false
-                                wiping = true
-                                scope.launch {
-                                    try {
-                                        withContext(Dispatchers.IO) {
-                                            backupDeckTextsThenWipe(
-                                                exportRoot = File(container.home, "export"),
-                                                decks = { container.deckRepository.decks() },
-                                                fileName = { deck -> fileNameFor(deck.title) },
-                                                exportText = { deck -> container.deckRepository.exportText(deck.id) },
-                                                wipe = { container.wipeAllData() }
-                                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            IknaButton(
+                                label = if (wipeArmed) S.t("set.073") else S.t("set.074"),
+                                enabled = !wiping,
+                                palette = palette
+                            ) {
+                                if (!wipeArmed) {
+                                    wipeArmed = true
+                                    advancedNote = S.t("set.075")
+                                } else {
+                                    wipeArmed = false
+                                    wiping = true
+                                    scope.launch {
+                                        try {
+                                            withContext(Dispatchers.IO) {
+                                                backupDeckTextsThenWipe(
+                                                    exportRoot = File(container.home, "export"),
+                                                    decks = { container.deckRepository.decks() },
+                                                    fileName = { deck -> fileNameFor(deck.title) },
+                                                    exportText = { deck -> container.deckRepository.exportText(deck.id) },
+                                                    wipe = { container.wipeAllData() }
+                                                )
+                                            }
+                                            advancedNote = null
+                                            onWiped()
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (error: Exception) {
+                                            logLine("backup or wipe failed: " + error)
+                                            advancedNote = S.t(if (error is PreWipeDeckBackupException)
+                                                "wipe.003" else "wipe.002")
+                                        } finally {
+                                            wiping = false
                                         }
-                                        dataNote = null
-                                        onWiped()
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (error: Exception) {
-                                        logLine("backup or wipe failed: " + error)
-                                        dataNote = S.t(if (error is PreWipeDeckBackupException)
-                                            "wipe.003" else "wipe.002")
-                                    } finally {
-                                        wiping = false
                                     }
+                                }
+                            }
+                            if (wipeArmed && !wiping) {
+                                IknaButton(label = S.t("set.082"), palette = palette) {
+                                    wipeArmed = false
+                                    advancedNote = null
                                 }
                             }
                         }
@@ -845,7 +873,7 @@ fun SettingsPane(
                         )
                     }
 
-                    dataNote?.let { line ->
+                    advancedNote?.let { line ->
                         Spacer(Modifier.height(16.dp))
                         Text(
                             text = line,
@@ -909,6 +937,28 @@ private fun CustomColors(
             text = S.t("set.090"),
             style = MaterialTheme.typography.bodySmall,
             color = palette.accent
+        )
+    }
+
+    val defaults = remember { IknaSettings() }
+    val customized = settings.customBackground != defaults.customBackground ||
+        settings.customInk != defaults.customInk ||
+        settings.customMuted != defaults.customMuted ||
+        settings.customAccent != defaults.customAccent
+    if (customized) {
+        Spacer(Modifier.height(8.dp))
+        dev.ikna.ui.theme.IknaTextButton(
+            label = S.t("set.154"),
+            color = palette.muted,
+            horizontalPadding = 0.dp,
+            onClick = {
+                onChange(
+                    defaults.customBackground,
+                    defaults.customInk,
+                    defaults.customMuted,
+                    defaults.customAccent
+                )
+            }
         )
     }
 }

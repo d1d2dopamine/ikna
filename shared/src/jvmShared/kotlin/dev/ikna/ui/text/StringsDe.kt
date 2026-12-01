@@ -777,4 +777,10 @@ val STRINGS_DE: Map<String, String> = mapOf(
     "sync.error.invalid_relay" to "Ungültige Internet-Relay-Adresse.",
     "sync.fix.invalid_relay" to "Gib eine gültige HTTPS-Adresse für dein Relay an (z. B. https://ikna-relay.workers.dev).",
     "sync.log_copied" to "PROTOKOLL KOPIERT",
+    "look.005" to "Standardfarbe",
+    "look.006" to "Darstellung zurücksetzen",
+    "keys.022" to "STANDARD WIEDERHERSTELLEN",
+    "set.154" to "FARBEN ZURÜCKSETZEN",
+    "prof.name_saved" to "Gespeichert",
+    "search.011" to "Suche leeren",
 )

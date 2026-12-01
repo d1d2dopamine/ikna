@@ -270,8 +270,8 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
                 failed -> IknaStatsLoadFailure { reload++ }
                 snapshot == null -> IknaLatticePlaceholder()
                 selectedTab == ProfileTab.ANALYTICS -> {
-                    dev.ikna.ui.theme.IknaRule()
-                    Spacer(Modifier.height(8.dp))
+                    dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = dev.ikna.ui.theme.Space.xs)
+                    Spacer(Modifier.height(4.dp))
                     dev.ikna.ui.theme.IknaTextButton(
                         label = S.t(if (showJournalDetails) "prof.details_hide" else "prof.details_show"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -289,7 +289,14 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
                                 putExtra(Intent.EXTRA_TITLE, "ikna-statistics.${format.extension}")
                             })
                         }
-                        if (exportFailed) Text(S.t("share.003"))
+                        if (exportFailed) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = S.t("share.003"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                         Spacer(Modifier.height(16.dp))
                         IknaStudyStatsContent(requireNotNull(snapshot))
                     }

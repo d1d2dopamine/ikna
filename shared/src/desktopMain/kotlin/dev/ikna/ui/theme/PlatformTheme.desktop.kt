@@ -2,12 +2,15 @@ package dev.ikna.ui.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
@@ -104,3 +107,5 @@ actual fun iknaReadingCatPainter(): Painter = remember {
         BitmapPainter(downscaleSmooth(image, 192).toComposeImageBitmap(), filterQuality = FilterQuality.Medium)
     }
 }
+
+actual fun Modifier.iknaPointerHand(): Modifier = pointerHoverIcon(PointerIcon.Hand)

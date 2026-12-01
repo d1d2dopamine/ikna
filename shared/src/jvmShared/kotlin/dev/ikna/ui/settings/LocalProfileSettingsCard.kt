@@ -91,5 +91,12 @@ fun LocalProfileSettingsCard(
                 }
             )
         }
+        if (savedFlash && !dirty) {
+            Text(
+                text = S.t("prof.name_saved"),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }

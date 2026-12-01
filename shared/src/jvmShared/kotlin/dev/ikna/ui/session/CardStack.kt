@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.DeckLook
+import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.data.repo.DeckSummary
 import dev.ikna.domain.fsrs.Rating
 import dev.ikna.ui.decks.IknaDeckMark
@@ -542,6 +543,7 @@ fun ChunkCard(
             .clip(shape)
             .background(surface)
             .border(1.dp, palette.outlineVariant.copy(alpha = 0.65f), shape)
+            .then(if (tapEnabled) Modifier.iknaPointerHand() else Modifier)
             .clickable(
                 enabled = tapEnabled,
                 onClickLabel = S.t("a11y.016"),
@@ -584,7 +586,11 @@ fun ChunkCard(
                 )
             }
 
-            Spacer(Modifier.height(Space.xl))
+            if (!revealed) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                Spacer(Modifier.height(Space.xl))
+            }
 
             Text(
                 text = marked(prompt, promptTarget, MaterialTheme.colorScheme.primary),
@@ -603,6 +609,10 @@ fun ChunkCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            if (!revealed) {
+                Spacer(Modifier.weight(1.15f))
             }
 
             if (revealed) {
@@ -645,7 +655,9 @@ fun ChunkCard(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             textDecoration = TextDecoration.Underline,
-                            modifier = Modifier.clickable(onClickLabel = S.t("a11y.017"), onClick = onSource)
+                            modifier = Modifier
+                                .iknaPointerHand()
+                                .clickable(onClickLabel = S.t("a11y.017"), onClick = onSource)
                         )
                     }
                 }

@@ -1,6 +1,7 @@
 package dev.ikna.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontFamily
 import java.io.File
@@ -30,3 +31,6 @@ expect fun iknaWordmarkAccentPainter(): Painter
 /** Shared transparent reading-cat artwork, recoloured by ReadingCat.kt. */
 @Composable
 expect fun iknaReadingCatPainter(): Painter
+
+/** Hand hover cursor on desktop pointer devices; no-op on touch platforms. */
+expect fun Modifier.iknaPointerHand(): Modifier

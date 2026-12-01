@@ -65,6 +65,7 @@ import dev.ikna.ui.theme.iknaCardShape
 import dev.ikna.ui.theme.iknaControlShape
 import dev.ikna.ui.theme.iknaFrameRadius
 import dev.ikna.ui.theme.iknaInspect
+import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.ui.theme.iknaPressScale
 import dev.ikna.ui.theme.iknaSignalFrame
 import dev.ikna.ui.theme.iknaTileShape
@@ -210,6 +211,7 @@ fun IknaDeckRow(
                 scaleY = pressScale
             }
             .hoverable(interaction)
+            .iknaPointerHand()
             .clipToBounds()
             .background(rowTint, iknaControlShape())
             .iknaSignalFrame(

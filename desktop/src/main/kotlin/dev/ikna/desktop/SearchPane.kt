@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import dev.ikna.data.db.ChunkSearchRow
 import dev.ikna.data.repo.DeckSummary
 import dev.ikna.data.repo.localSearchTerms
@@ -49,18 +49,38 @@ fun SearchPane(container: DesktopContainer, palette: IknaPalette, decks: List<De
             Spacer(Modifier.height(Space.md))
             Text(S.t("search.002"), style = MaterialTheme.typography.bodyMedium, color = palette.muted)
             Spacer(Modifier.height(Space.md))
-            Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().border(Space.hair, palette.line, dev.ikna.ui.theme.iknaControlShape()).padding(Space.md)) {
-                BasicTextField(query, onValueChange = {
-                    query = it; token++; rows = emptyList(); searched = false; busy = false; failed = false
-                }, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.ink),
-                    cursorBrush = SolidColor(palette.ink), modifier = Modifier.fillMaxWidth().onPreviewKeyEvent {
-                        if (it.type == KeyEventType.KeyDown && (it.key == Key.Enter || it.key == Key.NumPadEnter)) {
-                            search(); true
-                        } else false
-                    }, decorationBox = { field ->
-                        if (query.isEmpty()) Text(S.t("search.003"), style = MaterialTheme.typography.bodyLarge, color = palette.muted)
-                        field()
-                    })
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .border(Space.hair, palette.line, dev.ikna.ui.theme.iknaControlShape())
+                    .padding(start = Space.md, end = if (query.isNotEmpty()) Space.xs else Space.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.weight(1f).padding(vertical = Space.md)) {
+                    BasicTextField(query, onValueChange = {
+                        query = it; token++; rows = emptyList(); searched = false; busy = false; failed = false
+                    }, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.ink),
+                        cursorBrush = SolidColor(palette.ink), modifier = Modifier.fillMaxWidth().onPreviewKeyEvent {
+                            if (it.type == KeyEventType.KeyDown && (it.key == Key.Enter || it.key == Key.NumPadEnter)) {
+                                search(); true
+                            } else false
+                        }, decorationBox = { field ->
+                            if (query.isEmpty()) Text(S.t("search.003"), style = MaterialTheme.typography.bodyLarge, color = palette.muted)
+                            field()
+                        })
+                }
+                if (query.isNotEmpty()) {
+                    IknaIconButton(
+                        glyph = IknaGlyph.CLOSE,
+                        onClick = {
+                            query = ""; token++; rows = emptyList(); searched = false; busy = false; failed = false
+                        },
+                        color = palette.muted,
+                        glyphSize = 14.dp,
+                        label = S.t("search.011")
+                    )
+                }
             }
             Spacer(Modifier.height(Space.sm))
             IknaWideButton(if (busy) S.t("search.005") else S.t("search.004"), onClick = ::search,
@@ -74,11 +94,15 @@ fun SearchPane(container: DesktopContainer, palette: IknaPalette, decks: List<De
                     style = MaterialTheme.typography.bodyMedium, color = palette.muted)
                 if (!busy && !failed) { Spacer(Modifier.height(Space.xl)); IknaLatticePlaceholder() }
             }
-            items(rows, key = { it.chunkId }) { row ->
+            itemsIndexed(rows, key = { _, row -> row.chunkId }) { idx, row ->
                 Column(Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
                     IknaSearchResult(row, onOpenDeck = { onOpenDeck(row.packId) },
                         onSource = { id -> tatoebaSentenceUrl(id)?.let(::openInBrowser) })
-                    Spacer(Modifier.height(Space.md)); IknaRule(); Spacer(Modifier.height(Space.md))
+                    if (idx < rows.lastIndex) {
+                        IknaChapterBreak(verticalPadding = Space.md)
+                    } else {
+                        Spacer(Modifier.height(Space.md))
+                    }
                 }
             }
             if (rows.size == 80) item { Text(S.t("search.008"), style = MaterialTheme.typography.bodySmall, color = palette.muted) }

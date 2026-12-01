@@ -460,7 +460,7 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(horizontal = 20.dp)
             ) {
                 item(key = ID_LOAD, contentType = SETTINGS_SECTION_CONTENT_TYPE) {
-                    IknaSettingsSection(S.t("set.013"), null, icon = iknaSettingsSectionGlyph(ID_LOAD)) {
+                    IknaSettingsSection(S.t("set.013"), null, icon = iknaSettingsSectionGlyph(ID_LOAD), showBreak = false) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             IknaChip(
                                 label = S.t("set.015"),

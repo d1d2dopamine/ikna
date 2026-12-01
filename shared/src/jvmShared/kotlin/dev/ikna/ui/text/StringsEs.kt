@@ -1104,4 +1104,10 @@ val STRINGS_ES: Map<String, String> = mapOf(
     "sync.error.invalid_relay" to "URL de relé de internet no válida.",
     "sync.fix.invalid_relay" to "Introduce una URL HTTPS válida para tu relé (por ejemplo, https://ikna-relay.workers.dev).",
     "sync.log_copied" to "REGISTRO COPIADO",
+    "look.005" to "Color predeterminado",
+    "look.006" to "Restablecer aspecto",
+    "keys.022" to "RESTABLECER ATAJOS",
+    "set.154" to "RESTABLECER COLORES",
+    "prof.name_saved" to "Guardado",
+    "search.011" to "Limpiar búsqueda",
 )

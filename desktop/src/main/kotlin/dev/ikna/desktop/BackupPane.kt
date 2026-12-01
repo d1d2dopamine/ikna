@@ -18,8 +18,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.ikna.ui.text.S
+import dev.ikna.ui.theme.IknaChapterBreak
 import dev.ikna.ui.theme.IknaPalette
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
 import kotlinx.coroutines.CancellationException
@@ -179,7 +179,7 @@ IknaWideButton(
 if (failure.isNotBlank()) {
     Spacer(Modifier.height(Space.md))
     Text(failure, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyMedium, color = palette.ink)
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 }
 
 val done = saved
@@ -209,9 +209,7 @@ if (phone.isNotEmpty()) {
     BackupNote(S.t("bk.019"), palette)
 }
 
-Spacer(Modifier.height(Space.lg))
-IknaRule(color = palette.line)
-Spacer(Modifier.height(Space.lg))
+IknaChapterBreak(verticalPadding = Space.lg)
 SectionTitle(S.t("bk.017"), palette)
 Spacer(Modifier.height(Space.md))
 BackupNote(S.t("bk.018"), palette)

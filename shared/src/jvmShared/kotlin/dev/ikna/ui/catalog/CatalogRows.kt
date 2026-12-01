@@ -114,6 +114,7 @@ fun IknaCatalogCollectionTabs(
 								}
 								.semantics { selected = here }
 								.hoverable(interaction)
+								.iknaPointerHand()
 								.clickable(
 									interactionSource = interaction,
 									indication = null,

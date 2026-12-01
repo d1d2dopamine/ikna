@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -108,23 +108,43 @@ fun DeckSearchScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(Space.md))
-                IknaTextField(
-                    value = query,
-                    onValueChange = {
-                        query = it
-                        // Invalidate a Room query for the previous text. Room can
-                        // cancel suspend queries, and the token also prevents a
-                        // late result from being drawn under a newer query.
-                        token++
-                        loading = false
-                        searched = false
-                        failed = false
-                        results = emptyList()
-                    },
-                    placeholder = S.t("search.003"),
-                    onSearch = ::search,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IknaTextField(
+                        value = query,
+                        onValueChange = {
+                            query = it
+                            // Invalidate a Room query for the previous text. Room can
+                            // cancel suspend queries, and the token also prevents a
+                            // late result from being drawn under a newer query.
+                            token++
+                            loading = false
+                            searched = false
+                            failed = false
+                            results = emptyList()
+                        },
+                        placeholder = S.t("search.003"),
+                        onSearch = ::search,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (query.isNotEmpty()) {
+                        IknaIconButton(
+                            glyph = IknaGlyph.CLOSE,
+                            onClick = {
+                                query = ""
+                                token++
+                                loading = false
+                                searched = false
+                                failed = false
+                                results = emptyList()
+                            },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            label = S.t("search.011")
+                        )
+                    }
+                }
                 Spacer(Modifier.height(Space.sm))
                 IknaWideButton(
                     label = if (loading) S.t("search.005") else S.t("search.004"),
@@ -132,9 +152,7 @@ fun DeckSearchScreen(
                     enabled = !loading && localSearchTerms(query) != null,
                     onClick = ::search
                 )
-                Spacer(Modifier.height(Space.lg))
-                IknaRule()
-                Spacer(Modifier.height(Space.md))
+                dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
             }
 
             when {
@@ -147,15 +165,17 @@ fun DeckSearchScreen(
                         .weight(1f)
                         .padding(horizontal = Edge)
                 ) {
-                    items(results, key = { it.chunkId }) { row ->
+                    itemsIndexed(results, key = { _, row -> row.chunkId }) { idx, row ->
                         IknaSearchResult(
                             row = row,
                             onOpenDeck = { onOpenDeck(row.packId) },
                             onSource = { id -> openTatoeba(context, id) }
                         )
-                        Spacer(Modifier.height(Space.md))
-                        IknaRule()
-                        Spacer(Modifier.height(Space.md))
+                        if (idx < results.lastIndex) {
+                            dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
+                        } else {
+                            Spacer(Modifier.height(Space.md))
+                        }
                     }
                     if (results.size == 80) {
                         item {
