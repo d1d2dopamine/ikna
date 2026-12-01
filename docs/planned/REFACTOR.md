@@ -2,8 +2,8 @@
 
 Status: extractions on `refactoring` cover the statistics digest, daily-plan
 persistence and assembly, daily review statistics, post-answer progression,
-answer recording, and undo. Remaining LearningRepository and SettingsScreen
-splits are planned.
+answer recording, undo, and manual plan extensions. Remaining
+LearningRepository and SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -68,8 +68,15 @@ local snapshot path and the active-history journal replay path.
 write transaction, and rechecks the stored plan inside it. `DailyPlanService`
 assembles the plan in that transaction after the measured target is refreshed.
 
-Next block: separate manual plan extensions from `LearningRepository` while
-preserving the shared write lock and existing allowance rules.
+- [x] Move manual plan extensions into `DailyPlanExtension`.
+
+The repository keeps the shared write lock and checks history writability before
+adding reviews. The extension reuses plan assembly under that same lock and uses
+one candidate selector for both the read-only availability probe and the write.
+
+Next block: separate wrong-card suppression and plan reconciliation from
+`LearningRepository`, preserving today's introduction accounting and the existing
+settings-write and database transaction order.
 
 The two files:
 

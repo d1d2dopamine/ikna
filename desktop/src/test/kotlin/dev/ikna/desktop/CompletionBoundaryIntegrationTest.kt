@@ -144,6 +144,44 @@ class CompletionBoundaryIntegrationTest {
         }
     }
 
+    @Test fun `manual review availability respects active history and leaves the plan untouched`() = runBlocking {
+        fixture { f ->
+            val repo = f.repo()
+            val planDao = f.db.planDao()
+            val original = planDao.plan(DAY)!!
+            planDao.clear()
+            assertFalse(repo.extraReviewAvailable("pack-b", NOW))
+            assertNull(planDao.plan(DAY))
+
+            val legacy = original.copy(plannedIds = "required:0,hard:1", plannedTotal = 2)
+            planDao.upsert(legacy)
+            val archived = f.db.reviewDao().insert(ReviewRecord(
+                chunkId = "other", ts = NOW, rating = Rating.GOOD.value,
+                durationMs = 100, eventId = "before-reset"
+            ).toEntity())
+            assertFalse(repo.extraReviewAvailable("pack-b", NOW))
+            f.db.historyBoundaryDao().put(HistoryBoundaryEntity(afterLocalId = archived, token = "reset"))
+            repo.suppressedChunks = { setOf("hard") }
+            assertFalse(repo.extraReviewAvailable("pack-a", NOW))
+            repo.ensureHistoryWritable = { error("writes disabled") }
+            assertTrue(repo.extraReviewAvailable("pack-b", NOW))
+            assertEquals(legacy, planDao.plan(DAY))
+            try {
+                repo.addExtra(deckId = "pack-b", now = NOW)
+                fail("Manual extension must check history writability")
+            } catch (e: IllegalStateException) {
+                assertEquals("writes disabled", e.message)
+            }
+            assertEquals(legacy, planDao.plan(DAY))
+
+            repo.ensureHistoryWritable = null
+            assertEquals(1, repo.addExtra(count = 1, deckId = "pack-b", now = NOW))
+            assertEquals(original.copy(plannedIds = "required:0,other:0", plannedTotal = 2, extraRequested = 1),
+                planDao.plan(DAY))
+            assertFalse(repo.extraReviewAvailable("pack-b", NOW))
+        }
+    }
+
     @Test fun `an existing extras-only plan keeps its unanswered voluntary work`() = runBlocking {
         fixture { f ->
             f.db.planDao().upsert(DailyPlanEntity(DAY, "other:0", 1, 40, 0, 0, "NO_HEADROOM", 1, NOW))

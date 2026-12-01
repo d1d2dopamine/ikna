@@ -203,6 +203,18 @@ class LearningRepository(
         startOfDay = { startOfDay(it) }
     )
 
+    private val dailyPlanExtension = DailyPlanExtension(
+        planDao = planDao,
+        reviewDao = reviewDao,
+        // Plan creation uses the lock the caller already holds.
+        ensureDailyPlanLocked = ::ensureDailyPlanLocked,
+        activeHistoryCutoff = ::activeHistoryCutoff,
+        dayKey = ::dayKey,
+        startOfDay = ::startOfDay,
+        suppressedNow = ::suppressedNow,
+        builder = ::builder
+    )
+
     private val dailyPlanProgression by lazy {
         DailyPlanProgression(
             planDao = planDao,
@@ -893,62 +905,17 @@ class LearningRepository(
      * Returns how many were actually added.
      */
     suspend fun addExtra(
-        count: Int = 5,
+        count: Int = DEFAULT_EXTRA_REVIEW_COUNT,
         deckId: String? = null,
         now: Long = System.currentTimeMillis()
-    ): Int = writeLock.withLock { checkHistoryWritable(); addExtraLocked(count, deckId, now) }
-
-    /**
-     * Held under [writeLock] from the first read of the plan to the write that
-     * replaces it.
-     *
-     * It used to run outside the lock, and it is a read-modify-write on the one
-     * row that defines what the day owes: it reads `plannedIds`, appends to that
-     * copy and writes the whole row back. An answer landing in between — the
-     * button is on the session screen, so there is always one in flight — was
-     * written to the same row by [AnswerService.recordAnswer] and then overwritten by this
-     * copy, which had been read before it. The day's plan silently reverted, the
-     * counter went back up, and the card the user had just answered came back.
-     *
-     * [ensureDailyPlanLocked] rather than [ensureDailyPlan] because the lock is
-     * not reentrant: asking for it twice on the same coroutine is a deadlock,
-     * and a session screen that stops responding is worse than the bug above.
-     */
-    private suspend fun addExtraLocked(count: Int, deckId: String?, now: Long): Int {
-        val plan = ensureDailyPlanLocked(now)
-        val extra = extraReviewCandidates(plan, count, deckId, now)
-        if (extra.isEmpty()) return 0
-
-        planDao.upsert(
-            plan.copy(
-                plannedIds = (plan.ids + extra.map { it.key }).joinToString(","),
-                plannedTotal = plan.plannedTotal + extra.size,
-                extraRequested = plan.extraRequested + extra.size
-            )
-        )
-        return extra.size
+    ): Int = writeLock.withLock {
+        checkHistoryWritable()
+        dailyPlanExtension.add(count, deckId, now)
     }
 
     /** Probe the same candidates the voluntary review action can actually add. */
-    suspend fun extraReviewAvailable(deckId: String?, now: Long): Boolean = writeLock.withLock {
-        val plan = planDao.plan(dayKey(now))?.classicOnly() ?: return@withLock false
-        extraReviewCandidates(plan, count = 5, deckId = deckId, now = now).isNotEmpty()
-    }
-
-    private suspend fun extraReviewCandidates(
-        plan: DailyPlanEntity,
-        count: Int,
-        deckId: String?,
-        now: Long
-    ): List<CardEntity> {
-        val cutoff = activeHistoryCutoff()
-        val answered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff)
-        val exclude = (plan.ids + answered).distinct()
-        val hidden = suppressedNow()
-        return builder().pickExtra(exclude, count, now, deckId, suppressedChunkIds = hidden)
-            .filterNot { it.chunkId in hidden }
-            .take(count)
-    }
+    suspend fun extraReviewAvailable(deckId: String?, now: Long): Boolean =
+        writeLock.withLock { dailyPlanExtension.available(deckId, now) }
 
     /**
      * The third answer: this card is wrong.
