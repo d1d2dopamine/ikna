@@ -227,7 +227,10 @@ class LearningRepository(
         configuredHistoryBoundary = { syncHistoryBoundary?.invoke() },
         historyBoundaryToken = { historyBoundaryToken?.invoke() },
         suppressedNow = ::suppressedNow,
-        builder = ::builder
+        builder = ::builder,
+        developerAccess = { developerAccess?.invoke() },
+        dailyMinimum = ::dailyMinimum,
+        goalAnswersToday = ::goalAnswersToday
     )
 
     private val wrongCardPlanReconciliation = WrongCardPlanReconciliation(
@@ -551,65 +554,7 @@ class LearningRepository(
     suspend fun buildSession(
         deckId: String? = null,
         now: Long = System.currentTimeMillis()
-    ): SessionPlan {
-        val plan = ensureDailyPlan(now)
-        val cutoff = activeHistoryCutoff()
-        val answered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()
-
-        // The whole plan is materialised here, not just its pending part, because
-        // a deck session counts its answered cards too. Membership in the
-        // selected deck is checked by chunk ID.
-        // A plan decided this morning still names a card marked wrong this
-        // evening. It is dropped while the session is being read rather than
-        // by rewriting the day's row, so a correction can never collide with
-        // an answer being written.
-        val hiddenNow = suppressedNow()
-        val all = builder().materialize(plan.ids)
-            .filterNot { it.chunk.id in hiddenNow }
-        val scope = sessionReader.cardsInScope(all, deckId)
-        val pending = scope.filterNot { it.card.key in answered }
-
-        val storedReason = runCatching { GovernorReason.valueOf(plan.reason) }
-            .getOrDefault(GovernorReason.OK)
-
-        // A finished deck and a quiet day produce exactly the same empty plan,
-        // and the governor cannot tell them apart: it rules on how much new
-        // material is allowed, never on how much exists. So the one layer that
-        // can count does it here. Without this the end of a deck was reported as
-        // "everything is repeated, the next ones are not due yet" — a promise of
-        // cards that are never coming.
-        val reason = if (pending.isEmpty() && sessionReader.untouchedIn(deckId) == 0) {
-            GovernorReason.PACK_EXHAUSTED
-        } else {
-            storedReason
-        }
-
-        val access = developerAccess?.invoke() ?: DeveloperAccess.NONE
-        val forcedCards = if (pending.isEmpty() && access.active) {
-            val extras = builder().pickExtra(
-                emptyList(),
-                config.dailyMinimumCards.coerceAtLeast(20),
-                now,
-                deckId,
-                suppressedChunkIds = hiddenNow
-            ).filterNot { it.chunkId in hiddenNow }
-            builder().materialize(extras.map { it.key })
-        } else emptyList()
-        val forced = forcedCards.isNotEmpty()
-        return SessionPlan(
-            cards = if (forced) forcedCards else pending,
-            plannedTotal = plan.plannedTotal,
-            answeredToday = statsDao.day(plan.day)?.reviewsDone ?: 0,
-            reason = reason,
-            nextDueAt = cardDao.nextDueAt(now),
-            deckId = deckId,
-            deckTitle = deckId?.let { id -> chunkDao.pack(id)?.title ?: id },
-            sessionTotal = if (forced) forcedCards.size else scope.size,
-            sessionDone = if (forced) 0 else scope.size - pending.size,
-            forcedByDeveloper = forced,
-            goalAnswersToday = goalAnswersToday(now)
-        )
-    }
+    ): SessionPlan = sessionReader.build(ensureDailyPlan(now), deckId, now)
 
     /**
      * How many unique questions are still owed by the whole app today.

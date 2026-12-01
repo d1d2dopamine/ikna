@@ -2,10 +2,12 @@ package dev.ikna.data.repo
 
 import dev.ikna.data.db.CardDao
 import dev.ikna.data.db.ChunkDao
+import dev.ikna.data.db.DailyPlanEntity
 import dev.ikna.data.db.HistoryBoundaryEntity
 import dev.ikna.data.db.PlanDao
 import dev.ikna.data.db.ReviewDao
 import dev.ikna.data.db.StatsDao
+import dev.ikna.data.dev.DeveloperAccess
 import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.session.BrowsePolicy
 import dev.ikna.domain.session.CommittedSessionSnapshot
@@ -29,7 +31,10 @@ internal class SessionReader(
     private val configuredHistoryBoundary: () -> Long?,
     private val historyBoundaryToken: () -> String?,
     private val suppressedNow: suspend () -> Set<String>,
-    private val builder: () -> SessionBuilder
+    private val builder: () -> SessionBuilder,
+    private val developerAccess: suspend () -> DeveloperAccess?,
+    private val dailyMinimum: () -> Int,
+    private val goalAnswersToday: suspend (Long) -> Int
 ) {
     /** Read one committed snapshot inside the caller's transaction. */
     suspend fun inspect(deckId: String?, now: Long): CommittedSessionSnapshot {
@@ -61,7 +66,64 @@ internal class SessionReader(
         return CommittedSessionSnapshot(observation, plan, answered, complete, factual, goal)
     }
 
-    suspend fun cardsInScope(cards: List<SessionCard>, deckId: String?): List<SessionCard> {
+    /** Assemble a regular queue after the repository has ensured the daily plan. */
+    suspend fun build(plan: DailyPlanEntity, deckId: String?, now: Long): SessionPlan {
+        val cutoff = activeHistoryCutoff()
+        val answered = reviewDao.answeredKeysSinceAfter(boundary().startOfDay(now), cutoff).toSet()
+
+        // The whole plan is materialised here, not just its pending part, because
+        // a deck session counts its answered cards too. Membership in the
+        // selected deck is checked by chunk ID.
+        // Suppression is checked again after loading the stored plan.
+        val hiddenNow = suppressedNow()
+        val all = builder().materialize(plan.ids)
+            .filterNot { it.chunk.id in hiddenNow }
+        val scope = cardsInScope(all, deckId)
+        val pending = scope.filterNot { it.card.key in answered }
+
+        val storedReason = runCatching { GovernorReason.valueOf(plan.reason) }
+            .getOrDefault(GovernorReason.OK)
+
+        // A finished deck and a quiet day produce exactly the same empty plan,
+        // and the governor cannot tell them apart: it rules on how much new
+        // material is allowed, never on how much exists. So the one layer that
+        // can count does it here. Without this the end of a deck was reported as
+        // "everything is repeated, the next ones are not due yet" — a promise of
+        // cards that are never coming.
+        val reason = if (pending.isEmpty() && untouchedIn(deckId) == 0) {
+            GovernorReason.PACK_EXHAUSTED
+        } else {
+            storedReason
+        }
+
+        val access = developerAccess() ?: DeveloperAccess.NONE
+        val forcedCards = if (pending.isEmpty() && access.active) {
+            val extras = builder().pickExtra(
+                emptyList(),
+                dailyMinimum().coerceAtLeast(20),
+                now,
+                deckId,
+                suppressedChunkIds = hiddenNow
+            ).filterNot { it.chunkId in hiddenNow }
+            builder().materialize(extras.map { it.key })
+        } else emptyList()
+        val forced = forcedCards.isNotEmpty()
+        return SessionPlan(
+            cards = if (forced) forcedCards else pending,
+            plannedTotal = plan.plannedTotal,
+            answeredToday = statsDao.day(plan.day)?.reviewsDone ?: 0,
+            reason = reason,
+            nextDueAt = cardDao.nextDueAt(now),
+            deckId = deckId,
+            deckTitle = deckId?.let { id -> chunkDao.pack(id)?.title ?: id },
+            sessionTotal = if (forced) forcedCards.size else scope.size,
+            sessionDone = if (forced) 0 else scope.size - pending.size,
+            forcedByDeveloper = forced,
+            goalAnswersToday = goalAnswersToday(now)
+        )
+    }
+
+    private suspend fun cardsInScope(cards: List<SessionCard>, deckId: String?): List<SessionCard> {
         if (deckId == null) return cards
         val chunkIds = cards.map { it.chunk.id }.distinct()
         val targets = when {
@@ -80,7 +142,7 @@ internal class SessionReader(
      * Zero does not mean the deck is over for good — its cards keep coming back
      * for review — it means there is nothing left in it to meet for a first time.
      */
-    suspend fun untouchedIn(deckId: String?): Int =
+    private suspend fun untouchedIn(deckId: String?): Int =
         if (deckId == null) chunkDao.untouchedCount() else chunkDao.untouchedCountFor(deckId)
 
     private companion object {

@@ -3,8 +3,8 @@
 Status: extractions on `refactoring` cover the statistics digest, daily-plan
 persistence and assembly, daily review statistics, post-answer progression,
 answer recording, undo, manual plan extensions, and wrong-card plan
-reconciliation, and session inspection. Remaining LearningRepository and
-SettingsScreen splits are planned.
+reconciliation, session inspection, and regular session queue assembly.
+Remaining LearningRepository and SettingsScreen splits are planned.
 
 The first extraction moves the statistics digest calculation and its thresholds
 into the existing `LearningStatsService`. `LearningRepository.statsDigest`
@@ -89,9 +89,16 @@ cancellation checks. The reader keeps the stored plan in the observation and
 uses a classic-only view for the pending queue. The regular session builder and
 inspection still share the same membership and exhaustion checks.
 
-Next block: extract the regular session queue assembly from `LearningRepository`.
-Keep plan creation, developer extras, and existing read boundaries in their
-current order.
+- [x] Move regular session queue assembly into `SessionReader`.
+
+The repository still creates or loads the daily plan before building the queue.
+The reader applies the active history cutoff, suppression, deck membership and
+developer extras in the original order. The final goal-count read still enters
+its original transaction through the repository.
+
+Next block: move the Home/widget daily queue summary and the per-deck remaining
+counts into the session reader. Preserve the plan creation boundary and count
+shared targets once globally and once within each of their decks.
 
 The two files:
 
