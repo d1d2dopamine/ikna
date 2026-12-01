@@ -376,6 +376,8 @@ data class ClassicQueueCard(val chunkId: String, val isNew: Boolean, val reps: I
     val key: String get() = "$chunkId:0"
 }
 
+data class PlannedScheduleSignals(val dueToday: Int, val backlog: Int, val hasScheduledCards: Boolean)
+
 @Dao
 interface CardDao {
     @Upsert suspend fun upsert(card: CardEntity)
@@ -418,6 +420,15 @@ interface CardDao {
 
     @Query("SELECT COUNT(*) FROM cards WHERE level = 0 AND inAmnesty = 1")
     suspend fun amnestyCount(): Int
+
+    /** One read inside plan assembly; each subquery keeps its own index search. */
+    @Query(
+        "SELECT " +
+            "(SELECT COUNT(*) FROM cards WHERE level = 0 AND inAmnesty = 0 AND dueAt <= :until) AS dueToday, " +
+            "(SELECT COUNT(*) FROM cards WHERE level = 0 AND inAmnesty = 1) AS backlog, " +
+            "EXISTS(SELECT 1 FROM cards WHERE level = 0) AS hasScheduledCards"
+    )
+    suspend fun plannedScheduleSignals(until: Long): PlannedScheduleSignals
 
     /**
      * Cards that keep coming back: [minLapses] forgettings or more.

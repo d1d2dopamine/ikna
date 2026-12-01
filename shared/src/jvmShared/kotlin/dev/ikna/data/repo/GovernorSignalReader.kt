@@ -27,8 +27,10 @@ internal class GovernorSignalReader(
     suspend fun collect(
         now: Long, targetOverride: Int?, inPlanTransaction: Boolean
     ): GovernorSignals {
-        val dueToday = cardDao.dueCount(now)
-        val backlog = cardDao.amnestyCount()
+        // These schedules share one snapshot until the plan transaction makes its next write.
+        val scheduled = if (inPlanTransaction) cardDao.plannedScheduleSignals(now) else null
+        val dueToday = scheduled?.dueToday ?: cardDao.dueCount(now)
+        val backlog = scheduled?.backlog ?: cardDao.amnestyCount()
 
         val horizonDays = config.forecastHorizonDays
         val forecastEnd = now + horizonDays * DAY_MS
@@ -67,7 +69,7 @@ internal class GovernorSignalReader(
             cleanDays = cleanDays,
             newIntroducedLastWeek = statsDao.newIntroducedSince(valveWindowStart) ?: 0,
             totalReviews = reviewDao.totalAfter(cutoff),
-            hasScheduledCards = cardDao.hasAny(),
+            hasScheduledCards = scheduled?.hasScheduledCards ?: cardDao.hasAny(),
             daysSinceReturn = introductionService().daysSinceReturn(now, RETURN_SCAN_DAYS),
             overheated = introductionService().overheating(now)
         )

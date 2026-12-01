@@ -924,8 +924,10 @@ class DesignContracts(unittest.TestCase):
         summary = reader.split('suspend fun todayStudySummary(', 1)[1].split('suspend fun remainingByDeck(', 1)[0]
         self.assertIn('.map { it.key }', summary)
         self.assertIn('.distinct()', summary)
-        self.assertIn('hasScheduledCards = cardDao.hasAny()', signals)
+        self.assertIn('if (inPlanTransaction) cardDao.plannedScheduleSignals(now) else null', signals)
+        self.assertIn('hasScheduledCards = scheduled?.hasScheduledCards ?: cardDao.hasAny()', signals)
         self.assertIn('suspend fun hasAny(): Boolean', dao)
+        self.assertIn('EXISTS(SELECT 1 FROM cards WHERE level = 0) AS hasScheduledCards', dao)
         self.assertIn('allowedNew = if (s.hasScheduledCards) 0 else config.maxNewPerDay', governor)
 
         self.assertIn('container.learningRepository.todayStudySummary()', android_home)

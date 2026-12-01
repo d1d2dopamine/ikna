@@ -11,6 +11,7 @@ import dev.ikna.data.db.DailyStatEntity
 import dev.ikna.data.db.PackChunkEntity
 import dev.ikna.data.db.PackEntity
 import dev.ikna.data.db.PlanDao
+import dev.ikna.data.db.PlannedScheduleSignals
 import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.data.db.openIknaDatabase
@@ -248,6 +249,62 @@ class EngineCoreAuditIntegrationTest {
                 assertEquals(baseline.reason, saved.gradingReason)
                 assertEquals(baseline.timingDiscardReason, saved.timingDiscardReason)
             }
+        }
+    }
+
+    @Test
+    fun `plan coalesces schedule signals while standalone keeps separate reads`() = runBlocking {
+        fixture { f ->
+            val cards = f.db.cardDao()
+            val future = CardEntity("future", 0, 3.0, 5.0, NOW + 1, NOW - DAY_MS, NOW, reps = 2, isNew = false)
+
+            suspend fun checkCounts(expected: PlannedScheduleSignals) {
+                val individual = PlannedScheduleSignals(cards.dueCount(NOW), cards.amnestyCount(), cards.hasAny())
+                assertEquals(expected, individual)
+                assertEquals(individual, cards.plannedScheduleSignals(NOW))
+            }
+
+            checkCounts(PlannedScheduleSignals(0, 0, false))
+            cards.upsert(future.copy(chunkId = "retired", level = 1, dueAt = NOW))
+            checkCounts(PlannedScheduleSignals(0, 0, false))
+            cards.upsert(future)
+            checkCounts(PlannedScheduleSignals(0, 0, true))
+            cards.upsertAll(listOf(
+                future.copy(chunkId = "due-now", dueAt = NOW),
+                future.copy(chunkId = "amnesty", dueAt = NOW, inAmnesty = true)
+            ))
+            checkCounts(PlannedScheduleSignals(1, 1, true))
+
+            val reads = mutableListOf<String>()
+            val repo = f.repo(cardDao = object : CardDao by cards {
+                override suspend fun dueCount(until: Long): Int {
+                    reads += "due"
+                    return cards.dueCount(until)
+                }
+                override suspend fun amnestyCount(): Int {
+                    reads += "amnesty"
+                    return cards.amnestyCount()
+                }
+                override suspend fun hasAny(): Boolean {
+                    reads += "exists"
+                    return cards.hasAny()
+                }
+                override suspend fun plannedScheduleSignals(until: Long): PlannedScheduleSignals {
+                    reads += "combined"
+                    return cards.plannedScheduleSignals(until)
+                }
+            })
+            val standalone = repo.collectSignals(NOW)
+            assertEquals(listOf("due", "amnesty", "exists"), reads)
+            assertTrue(standalone.hasScheduledCards)
+            reads.clear()
+
+            repo.ensureDailyPlan(NOW)
+            assertEquals(listOf("combined"), reads)
+            val logged = f.db.governorDao().recent(1).single()
+            assertEquals(standalone.dueToday, logged.dueToday)
+            assertEquals(standalone.backlog, logged.backlog)
+            assertEquals(0, logged.allowedNew)
         }
     }
 
