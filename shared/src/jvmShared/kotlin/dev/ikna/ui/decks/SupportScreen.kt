@@ -160,7 +160,7 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                             color = colors.onSurface
                         )
                         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                            if (maxWidth >= 500.dp) {
+                            if (maxWidth >= 340.dp) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(Space.sm),

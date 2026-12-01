@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -537,7 +538,7 @@ fun ChunkCard(
         label = "card-answer"
     )
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .padding(horizontal = CARD_MARGIN, vertical = Space.sm)
             .clip(shape)
@@ -550,6 +551,9 @@ fun ChunkCard(
                 onClick = onTap
             )
     ) {
+        // Place the prompt near the optical reading centre while keeping its Y
+        // position rock-steady when the answer appears below it.
+        val promptTopLead = (maxHeight * 0.22f).coerceIn(Space.xl, 112.dp)
         IknaScrollableColumn(
             modifier = Modifier
                 .fillMaxHeight()
@@ -586,11 +590,7 @@ fun ChunkCard(
                 )
             }
 
-            if (!revealed) {
-                Spacer(Modifier.weight(1f))
-            } else {
-                Spacer(Modifier.height(Space.xl))
-            }
+            Spacer(Modifier.height(promptTopLead))
 
             Text(
                 text = marked(prompt, promptTarget, MaterialTheme.colorScheme.primary),
@@ -609,10 +609,6 @@ fun ChunkCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-
-            if (!revealed) {
-                Spacer(Modifier.weight(1.15f))
             }
 
             if (revealed) {
