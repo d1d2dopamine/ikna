@@ -124,9 +124,16 @@ Clean days, the return gap, the first study day, and overheating share the same
 lazily captured day boundary with introduction accounting. The reader keeps
 the order and limits of the existing statistics queries.
 
-Next block: move the night guard from `ChunkIntroductionService` to
-`DailyPlanGovernor`. Keep plan assembly and developer diagnostics on the same
-rule, including the first-run exception and the existing day boundary.
+- [x] Move the night guard into `DailyPlanGovernor`.
+
+Plan assembly applies the guard before recording its ruling. Developer
+diagnostics uses the same guard for its preview. Both keep the first-run
+exception, the existing day boundary, and any ruling that already allows no
+new material.
+
+Next block: move the read-only developer diagnostics assembly out of
+`LearningRepository`. Keep the shared lock, settings read, and independent
+preview target at their existing boundaries.
 
 The two files:
 

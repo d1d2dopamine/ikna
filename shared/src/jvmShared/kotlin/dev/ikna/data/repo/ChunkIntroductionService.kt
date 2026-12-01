@@ -10,11 +10,10 @@ import dev.ikna.domain.fsrs.Scheduler
 import dev.ikna.domain.governor.ChunkSelector
 import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorDecision
-import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.session.SessionBuilder
 import dev.ikna.domain.time.DayBoundary
 
-/** Introduces new chunks, accounts for introductions, and applies the plan's night guard. */
+/** Introduces new chunks and records the introductions kept in the plan. */
 internal class ChunkIntroductionService(
     private val cardDao: CardDao,
     private val chunkDao: ChunkDao,
@@ -27,14 +26,6 @@ internal class ChunkIntroductionService(
     private val suppressedNow: suspend () -> Set<String>
 ) {
     private val config: GovernorConfig get() = configProvider()
-
-    fun withNightRule(decision: GovernorDecision, now: Long): GovernorDecision {
-        if (decision.allowedNew <= 0 || decision.reason == GovernorReason.FIRST_RUN) {
-            return decision
-        }
-        if (!boundary.isNight(now, config.nightCutoffHour)) return decision
-        return decision.copy(allowedNew = 0, reason = GovernorReason.LATE_NIGHT)
-    }
 
     suspend fun pickForDailyPlan(
         decision: GovernorDecision,

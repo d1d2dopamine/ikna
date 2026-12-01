@@ -30,7 +30,7 @@ internal class DailyPlanService(
         val signals = collectSignals(now)
         val rawDecision = RiarManage(config()).decide(signals)
         val introduction = introductionService()
-        val decision = introduction.withNightRule(rawDecision, now)
+        val decision = governor.withNightRule(rawDecision, now)
 
         val (authorised, roomNew) = governor.authoriseAndRecord(day, now, signals, decision)
 

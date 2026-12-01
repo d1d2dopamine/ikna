@@ -4,16 +4,28 @@ import dev.ikna.data.db.GovernorDao
 import dev.ikna.data.db.GovernorLogEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.domain.governor.GovernorDecision
+import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.governor.GovernorSignals
 import dev.ikna.domain.governor.dailyNewRoom
 import dev.ikna.domain.governor.ruledOnceToday
+import dev.ikna.domain.time.DayBoundary
 
-/** Authorises the day's budget and records the governor's decision in the caller's daily-plan transaction. */
+/** Applies the night rule, authorises the day's budget, and records the governor's decision. */
 internal class DailyPlanGovernor(
     private val governorDao: GovernorDao,
-    private val statsDao: StatsDao
+    private val statsDao: StatsDao,
+    private val planDayBoundary: () -> DayBoundary,
+    private val nightCutoffHour: () -> Int
 ) {
     data class Budget(val authorised: GovernorDecision, val roomNew: Int)
+
+    fun withNightRule(decision: GovernorDecision, now: Long): GovernorDecision {
+        if (decision.allowedNew <= 0 || decision.reason == GovernorReason.FIRST_RUN) {
+            return decision
+        }
+        if (!planDayBoundary().isNight(now, nightCutoffHour())) return decision
+        return decision.copy(allowedNew = 0, reason = GovernorReason.LATE_NIGHT)
+    }
 
     suspend fun authoriseAndRecord(
         day: String,

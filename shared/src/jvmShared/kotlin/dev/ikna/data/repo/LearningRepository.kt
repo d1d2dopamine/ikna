@@ -20,7 +20,6 @@ import dev.ikna.domain.fsrs.Rating
 import dev.ikna.domain.fsrs.Scheduler
 import dev.ikna.domain.governor.ChunkSelector
 import dev.ikna.domain.governor.GovernorConfig
-import dev.ikna.domain.governor.GovernorDecision
 import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.governor.GovernorSignalCollector
 import dev.ikna.domain.governor.GovernorSignals
@@ -189,11 +188,18 @@ class LearningRepository(
         planDayBoundary = { planDayBoundary }
     )
 
+    private val dailyPlanGovernor = DailyPlanGovernor(
+        governorDao = governorDao,
+        statsDao = statsDao,
+        planDayBoundary = { planDayBoundary },
+        nightCutoffHour = { config.nightCutoffHour }
+    )
+
     private val dailyPlanService = DailyPlanService(
         cardDao = cardDao,
         reviewDao = reviewDao,
         store = DailyPlanStore(planDao),
-        governor = DailyPlanGovernor(governorDao, statsDao),
+        governor = dailyPlanGovernor,
         introductionService = { introductionService },
         config = { config },
         collectSignals = { now -> governorSignalReader.collect(now, targetOverride = null, inPlanTransaction = true) },
@@ -440,9 +446,6 @@ class LearningRepository(
     suspend fun collectSignals(now: Long, targetOverride: Int? = null): GovernorSignals =
         governorSignalReader.collect(now, targetOverride, inPlanTransaction = false)
 
-    private fun withNightRule(decision: GovernorDecision, now: Long): GovernorDecision =
-        introductionService.withNightRule(decision, now)
-
     private suspend fun uncountIntroduced(ts: Long) = introductionService.uncountIntroduced(ts)
 
     // ---- session ----------------------------------------------------------
@@ -668,7 +671,7 @@ class LearningRepository(
         }
         val signals = collectSignals(now, targetOverride = target)
         val preview = RiarManage(baseConfig.copy(targetDailyReviews = target))
-        val decision = withNightRule(preview.decide(signals), now)
+        val decision = dailyPlanGovernor.withNightRule(preview.decide(signals), now)
         DeveloperDiagnostics(
             capturedAt = now, planReason = plan?.reason,
             governorReason = decision.reason.name + (decision.gate?.let { "/" + it.name } ?: ""),

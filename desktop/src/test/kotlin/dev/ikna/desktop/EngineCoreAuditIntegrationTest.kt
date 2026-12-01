@@ -40,7 +40,9 @@ import dev.ikna.domain.session.SessionCard
 import dev.ikna.domain.session.SessionBuilder
 import java.nio.file.Files
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
@@ -442,6 +444,55 @@ class EngineCoreAuditIntegrationTest {
             }
         } finally {
             TimeZone.setDefault(originalZone)
+        }
+    }
+
+    @Test
+    fun `plan and diagnostics use the same night rule`() = runBlocking {
+        data class NightCase(val time: String, val rating: Rating?, val reason: GovernorReason)
+
+        val cases = listOf(
+            NightCase("20:59", Rating.GOOD, GovernorReason.OK),
+            NightCase("21:00", Rating.GOOD, GovernorReason.LATE_NIGHT),
+            NightCase("04:59", Rating.GOOD, GovernorReason.LATE_NIGHT),
+            NightCase("05:00", Rating.GOOD, GovernorReason.OK),
+            NightCase("21:00", null, GovernorReason.FIRST_RUN),
+            NightCase("21:00", Rating.AGAIN, GovernorReason.LOW_ACCURACY)
+        )
+        for (case in cases) {
+            fixture { f ->
+                val now = LocalDate.of(2026, 10, 12).atTime(LocalTime.parse(case.time))
+                    .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                val config = f.config.copy(dayStartHour = 5, nightCutoffHour = 21, minActivityRatio = 0.0)
+                val repo = f.repo(config = config).apply { autoLoad = false }
+                case.rating?.let { rating ->
+                    val reviewedAt = now - 60_000
+                    f.db.reviewDao().insert(ReviewRecord(chunkId = "reviewed", ts = reviewedAt,
+                        rating = rating.value, eventId = "prior-review").toEntity())
+                    // One recent introduction keeps the safety valve closed.
+                    f.db.statsDao().upsert(DailyStatEntity(repo.dayKey(reviewedAt), 1, 1, 0L,
+                        if (rating == Rating.GOOD) 1.0 else 0.0, true))
+                    f.db.cardDao().upsert(CardEntity("due", 0, 3.0, 5.0, now, reviewedAt, reviewedAt,
+                        reps = 2, isNew = false))
+                }
+
+                val preview = repo.developerDiagnostics(now)
+                assertEquals(case.toString(), case.reason.name, preview.governorReason)
+                assertNull(f.db.planDao().plan(repo.dayKey(now)))
+                val plan = repo.ensureDailyPlan(now)
+                val logged = f.db.governorDao().recent(1).single()
+                assertEquals(case.toString(), preview.governorReason, plan.reason)
+                assertEquals(case.toString(), preview.allowedNew, plan.allowedNew)
+                assertEquals(case.toString(), preview.governorReason, logged.reason)
+                assertEquals(case.toString(), preview.allowedNew, logged.allowedNew)
+                assertEquals(case.toString(), case.reason in setOf(GovernorReason.OK, GovernorReason.FIRST_RUN),
+                    plan.allowedNew > 0)
+                if (case.rating == null) {
+                    assertEquals(config.maxNewPerDay, plan.allowedNew)
+                } else {
+                    assertEquals(listOf("due:0"), plan.ids)
+                }
+            }
         }
     }
 
