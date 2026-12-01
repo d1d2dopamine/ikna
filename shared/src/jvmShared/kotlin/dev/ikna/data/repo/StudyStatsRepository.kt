@@ -103,16 +103,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val activeDays84d = dailyCounts.count { it > 0 }
                     val activeDays30d = dailyCounts.drop(heatmapDays - 30).count { it > 0 }
 
-                    val validMonth = rows.filter { it.undoOf == null && it.rating in 1..4 }
-                    val totalMs30d = validMonth.sumOf { it.durationMs.coerceIn(0L, 120_000L) }
-                    val studyMinutes30d = ((totalMs30d + 30_000L) / 60_000L).toInt()
-                    val durationsSec = validMonth
-                        .map { it.durationMs.coerceIn(0L, 120_000L) }
-                        .filter { it > 0L }
-                        .sorted()
-                    val medianSecPerCard30d = if (durationsSec.isNotEmpty()) {
-                        ((durationsSec[durationsSec.size / 2] + 500L) / 1000L).toInt().coerceAtLeast(1)
-                    } else 0
+                    val duration = studyDurationSummary(rows)
 
                     // The DAO keeps chunk order for the stability sum and stable ranking ties.
                     val classicCards = db.cardDao().classicCardsForProfile()
@@ -224,8 +215,8 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                         learningCards = learning,
                         totalCards = classicCards.size,
                         avgStabilityDays = avgStability,
-                        studyMinutes30d = studyMinutes30d,
-                        medianSecPerCard30d = medianSecPerCard30d,
+                        studyMinutes30d = duration.minutes,
+                        medianSecPerCard30d = duration.medianSeconds,
                         activeDays30d = activeDays30d,
                         activeDays84d = activeDays84d,
                         dailyActivity84d = dailyCounts.toList(),

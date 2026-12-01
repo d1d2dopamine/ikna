@@ -1,6 +1,7 @@
 package dev.ikna.data.repo
 
 import dev.ikna.data.db.StudyAnswerRow
+import dev.ikna.domain.session.ReviewDuration
 import java.time.Instant
 import java.time.ZoneId
 
@@ -95,6 +96,37 @@ internal fun studyWindowStart(now: Long, days: Int, zone: ZoneId, dayStartHour: 
     val local = Instant.ofEpochMilli(now).atZone(zone)
     val date = if (local.hour < dayStartHour) local.toLocalDate().minusDays(1) else local.toLocalDate()
     return date.minusDays(days.toLong() - 1).atTime(dayStartHour, 0).atZone(zone).toInstant().toEpochMilli()
+}
+
+internal data class StudyDurationSummary(val minutes: Int, val medianSeconds: Int)
+
+private fun roundedStudySeconds(durationMs: Long): Int =
+    ((durationMs + 500L) / 1000L).toInt().coerceAtLeast(1)
+
+internal fun studyDurationSummary(rows: List<StudyAnswerRow>): StudyDurationSummary {
+    val bySecond = IntArray(roundedStudySeconds(ReviewDuration.MAX_MS) + 1)
+    var totalMs = 0L
+    var samples = 0
+    for (row in rows) {
+        if (row.undoOf != null || row.rating !in 1..4) continue
+        val duration = ReviewDuration.normalize(row.durationMs)
+        totalMs += duration
+        if (duration > 0) {
+            bySecond[roundedStudySeconds(duration)]++
+            samples++
+        }
+    }
+
+    val minutes = ((totalMs + 30_000L) / 60_000L).toInt()
+    if (samples == 0) return StudyDurationSummary(minutes, 0)
+    // Rounding is monotonic, so computing the upper median on reported seconds
+    // produces the same result as rounding the upper median of milliseconds.
+    var rank = samples / 2
+    for (seconds in 1..bySecond.lastIndex) {
+        rank -= bySecond[seconds]
+        if (rank < 0) return StudyDurationSummary(minutes, seconds)
+    }
+    error("Study duration histogram does not contain its median")
 }
 
 private val studyHistoryOrder = compareBy<StudyAnswerRow> { it.ts }.thenBy { it.id }

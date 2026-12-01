@@ -84,6 +84,20 @@ class StudyStatsTest {
         assertEquals(1, month.unclassified)
     }
 
+    @Test fun durationSummaryKeepsUpperMedianRoundingAndHistoricalCaps() {
+        val durations = listOf(Long.MIN_VALUE, 0L, 499L, 1499L, 1500L, Long.MAX_VALUE)
+        val rows = durations.mapIndexed { index, duration ->
+            row(index.toLong()).copy(durationMs = duration)
+        } + listOf(
+            row(10, rating = 5).copy(durationMs = 120_000),
+            row(11, undoOf = 1).copy(durationMs = 120_000)
+        )
+        assertEquals(StudyDurationSummary(2, 2), studyDurationSummary(rows))
+        assertEquals(StudyDurationSummary(0, 0), studyDurationSummary(rows.take(2)))
+        assertEquals(StudyDurationSummary(0, 1), studyDurationSummary(rows.take(5)))
+        assertEquals(StudyDurationSummary(2, 120), studyDurationSummary(listOf(rows[5])))
+    }
+
     @Test fun studyDaysUseLocalFourAmIncludingDstAndBeforeBoundary() {
         val zone = ZoneId.of("Europe/Berlin")
         assertEquals(Instant.parse("2026-03-23T03:00:00Z").toEpochMilli(),
