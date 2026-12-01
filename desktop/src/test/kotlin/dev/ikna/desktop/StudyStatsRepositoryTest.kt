@@ -171,6 +171,31 @@ class StudyStatsRepositoryTest {
         } finally { db.close(); home.deleteRecursively() }
     }
 
+    @Test fun profileTopFourKeepsNullTiesAndDoesNotReplaceMissingPhrases() = runBlocking {
+        val home = Files.createTempDirectory("ikna-dev-stats-top-four-").toFile()
+        val db = openIknaDatabase(home.resolve("disposable.db"))
+        try {
+            fun card(id: String, stability: Double, lastReviewAt: Long?) =
+                CardEntity(id, 0, stability, 5.0, now, lastReviewAt, 0L, reps = 2, isNew = false)
+
+            val cards = listOf(
+                card("a", 21.0, null), card("b", 21.0, 0), card("c", 21.0, null),
+                card("d", 21.0, 0), card("e", 21.0, -1), card("missing", 22.0, 1),
+                card("huge", 1.0e16, -100),
+                card("small-a", 1.0, now), card("small-b", 1.0, now), card("small-c", 1.0, now)
+            )
+            db.cardDao().upsertAll(cards.reversed())
+            db.chunkDao().insertChunksIgnore(cards.filter { it.chunkId != "missing" }.mapIndexed { index, card ->
+                ChunkEntity(card.chunkId, "pack", "en", card.chunkId, "context", "meaning", 0, 1, index)
+            })
+
+            val insights = StudyStatsRepository(db).load(now, ZoneId.of("UTC")).insights
+            assertEquals(listOf("a", "b", "c"), insights.recentLearned.map { it.text })
+            assertEquals(cards.sortedBy { it.chunkId }.sumOf { it.stability } / cards.size,
+                insights.avgStabilityDays, 0.0)
+        } finally { db.close(); home.deleteRecursively() }
+    }
+
     @Test fun deckProgressCountsClassicCardsInEveryMembership() = runBlocking {
         val home = Files.createTempDirectory("ikna-dev-stats-decks-").toFile()
         val db = openIknaDatabase(home.resolve("disposable.db"))

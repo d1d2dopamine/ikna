@@ -14,6 +14,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
+private const val RECENT_LEARNED_LIMIT = 4
+private val recentLearnedOrder = compareByDescending<ProfileCardRow> { it.stability >= 21.0 }
+    .thenByDescending { it.stability >= 3.0 }
+    .thenByDescending { it.lastReviewAt ?: 0L }
+    .thenByDescending { it.stability }
+
 /** A single read-only snapshot; no tracking, settings, schedule or history writes. */
 class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHour: Int = 4) {
     /** Emits whenever reviews or card states change so Profile/Analytics stay live without polling. */
@@ -101,6 +107,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
 
                     // The DAO keeps chunk order for the stability sum and stable ranking ties.
                     val classicCards = db.cardDao().classicCardsForProfile()
+                    val practicedCards = ArrayList<ProfileCardRow>(RECENT_LEARNED_LIMIT)
                     var mature = 0
                     var young = 0
                     var learning = 0
@@ -111,6 +118,17 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val dayMs = 86_400_000L
                     for (c in classicCards) {
                         if (!c.isNew && c.reps > 0) {
+                            // Walk back over strictly worse entries so earlier ties keep their positions.
+                            var position = practicedCards.size
+                            while (position > 0 && recentLearnedOrder.compare(c, practicedCards[position - 1]) < 0) {
+                                position--
+                            }
+                            if (position < RECENT_LEARNED_LIMIT) {
+                                if (practicedCards.size == RECENT_LEARNED_LIMIT) {
+                                    practicedCards.removeAt(RECENT_LEARNED_LIMIT - 1)
+                                }
+                                practicedCards.add(position, c)
+                            }
                             when {
                                 c.stability >= 21.0 -> mature++
                                 c.stability >= 3.0 -> young++
@@ -188,15 +206,6 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     }
 
                     // Recently learned / practiced real phrases from the learner's own cards
-                    val practicedCards = classicCards
-                        .filter { !it.isNew && it.reps > 0 }
-                        .sortedWith(
-                            compareByDescending<ProfileCardRow> { it.stability >= 21.0 }
-                                .thenByDescending { it.stability >= 3.0 }
-                                .thenByDescending { it.lastReviewAt ?: 0L }
-                                .thenByDescending { it.stability }
-                        )
-                        .take(4)
                     val recentChunkIds = practicedCards.map { it.chunkId }.distinct()
                     val recentChunksMap = if (recentChunkIds.isEmpty()) {
                         emptyMap()
