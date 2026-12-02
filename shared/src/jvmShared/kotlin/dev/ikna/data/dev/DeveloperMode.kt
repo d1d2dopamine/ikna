@@ -68,8 +68,9 @@ class PendingDeveloperScenarioStore(private val file: File) {
 }
 
 private fun writeBootstrap(file: File, value: String) {
-    file.absoluteFile.parentFile.mkdirs()
-    val temp = Files.createTempFile(file.absoluteFile.parentFile.toPath(), file.name, ".tmp")
+    val parent = requireNotNull(file.absoluteFile.parentFile) { "Bootstrap path has no parent: $file" }
+    parent.mkdirs()
+    val temp = Files.createTempFile(parent.toPath(), file.name, ".tmp")
     try {
         Files.write(temp, value.toByteArray(Charsets.UTF_8))
         try {

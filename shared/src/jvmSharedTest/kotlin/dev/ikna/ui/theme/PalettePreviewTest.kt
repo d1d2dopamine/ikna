@@ -13,8 +13,8 @@ class PalettePreviewTest {
     @Test
     fun backdropKeepsTheEmblemLegibleOnPureBlack() {
         val (ink, accent) = brandPatternCellColors(Color.Black, Color.White, Color.White, 0.65f)
-        assertTrue(ink.red in 0.09f..0.11f)
-        assertTrue(accent.red in 0.16f..0.18f)
+        assertTrue(ink.red in 0.05f..0.065f)
+        assertTrue(accent.red in 0.085f..0.105f)
         assertTrue(accent.red > ink.red)
     }
 
@@ -23,8 +23,8 @@ class PalettePreviewTest {
         val palette = DefaultPaletteSpec.grey
         val intensity = 0.65f
         val (ink, accent) = brandPatternCellColors(palette.background, palette.ink, palette.accent, intensity)
-        assertEquals(lerp(palette.background, palette.ink, 0.085f * intensity), ink)
-        assertEquals(lerp(palette.background, palette.accent, 0.20f * intensity), accent)
+        assertEquals(lerp(palette.background, palette.ink, 0.048f * intensity), ink)
+        assertEquals(lerp(palette.background, palette.accent, 0.11f * intensity), accent)
     }
 
     @Test

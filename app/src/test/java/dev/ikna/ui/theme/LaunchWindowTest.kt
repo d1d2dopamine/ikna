@@ -22,19 +22,19 @@ class LaunchWindowTest {
 
     @Test
     fun `the launch window is the default palette's dark background`() {
-        assertEquals("1B2232", hexOf(DarkPalette.background))
+        assertEquals("1E1D1A", hexOf(DarkPalette.background))
     }
 
     @Test
     fun `the widget wears the default palette's dark version`() {
-        assertEquals("1B2232", hexOf(DefaultPaletteSpec.dark.background))
-        assertEquals("BDCAE1", hexOf(DefaultPaletteSpec.dark.ink))
-        assertEquals("8C9CB8", hexOf(DefaultPaletteSpec.dark.muted))
-        assertEquals("61A9AF", hexOf(DefaultPaletteSpec.dark.accent))
+        assertEquals("1E1D1A", hexOf(DefaultPaletteSpec.dark.background))
+        assertEquals("E6E1D6", hexOf(DefaultPaletteSpec.dark.ink))
+        assertEquals("9D968A", hexOf(DefaultPaletteSpec.dark.muted))
+        assertEquals("D97757", hexOf(DefaultPaletteSpec.dark.accent))
     }
 
     @Test
-    fun `the clean install default is Frost`() {
-        assertEquals("frost", DEFAULT_PALETTE_ID)
+    fun `the clean install default is Coffee`() {
+        assertEquals("neutral", DEFAULT_PALETTE_ID)
     }
 }

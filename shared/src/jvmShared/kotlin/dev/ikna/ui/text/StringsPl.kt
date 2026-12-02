@@ -397,7 +397,7 @@ val STRINGS_PL: Map<String, String> = mapOf(
 	// НОЛЬ
 	"set.120" to "ZERO",
 	// НЕЙТРАЛЬНАЯ
-	"set.121" to "NEUTRALNA",
+	"set.121" to "KAWA",
 	// РОЗА
 	"set.125" to "RÓŻA",
 	// ИНЕЙ
@@ -964,7 +964,7 @@ val STRINGS_PL: Map<String, String> = mapOf(
 	"src.006" to "Karta ukryta · zgłoszenie skopiowane",
 	"src.007" to "ŹRÓDŁO",
 	"search.001" to "Szukaj w taliach",
-	"search.002" to "Przeszukuje tylko talie już zainstalowane na tym telefonie. Sieć nie jest używana.",
+	"search.002" to "Przeszukuje tylko talie już zainstalowane na tym urządzeniu. Sieć nie jest używana.",
 	"search.003" to "Zwrot, zdanie lub tłumaczenie",
 	"search.004" to "SZUKAJ",
 	"search.005" to "SZUKAM…",
@@ -1266,7 +1266,7 @@ val STRINGS_PL: Map<String, String> = mapOf(
     "sync.profile.use_other_named" to "Pobierz dane z: {device}",
     "prof.settings_hint" to "Zapisywane lokalnie na tym urządzeniu ({device}). Używane na karcie PNG ze statystykami i przy synchronizacji LAN.",
     "prof.title" to "PROFIL LOKALNY",
-    "prof.default_name" to "Profil lokalny",
+    "prof.default_name" to "Mój profil",
     "prof.local_note" to "Tylko na tym urządzeniu. Bez konta i serii dni.",
     "prof.edit_name" to "Edytuj profil",
     "prof.cancel" to "Anuluj",

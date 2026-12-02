@@ -159,16 +159,45 @@ fun SessionScreen(
 
                 state.loadFailed -> IknaCardLoadFailure(onRetry = { vm.load() })
 
-                card != null -> SwipeableCard(
-                    key = card.card.key + ":" + state.index,
-                    revealed = state.revealed,
-                    animations = settings.animations,
-                    haptics = settings.haptics,
-                    hasNextCard = state.index + 1 < state.queue.size,
-                    onReveal = vm::reveal,
-                    signals = vm.reviewSignals,
-                    onRate = { rating, signals -> vm.rate(rating, viaSwipe = signals.inputMethod == INPUT_SWIPE, signals = signals) }
-                ) {
+                card != null -> {
+                    val upcoming = state.nextCard
+                    SwipeableCard(
+                        key = card.card.key + ":" + state.index,
+                        revealed = state.revealed,
+                        animations = settings.animations,
+                        haptics = settings.haptics,
+                        hasNextCard = upcoming != null,
+                        onReveal = vm::reveal,
+                        signals = vm.reviewSignals,
+                        onRate = { rating, signals -> vm.rate(rating, viaSwipe = signals.inputMethod == INPUT_SWIPE, signals = signals) },
+                        nextContent = upcoming?.let { next ->
+                            {
+                                ChunkCard(
+                                    label = S.t(if (next.isFirstContact && state.queue.take(state.index + 1).none { it.card.key == next.card.key }) "card.new" else "card.review"),
+                                    language = next.chunk.lang.takeUnless { it == NO_LANG },
+                                    deck = sessionDecks[next.chunk.packId],
+                                    look = settings.lookFor(next.chunk.packId),
+                                    prompt = next.prompt,
+                                    answer = next.answer,
+                                    promptTarget = next.promptTarget,
+                                    answerTarget = next.answerTarget,
+                                    promptTranscription = Phonetics.line(
+                                        ipa = next.promptIpa,
+                                        lang = next.chunk.lang,
+                                        mode = settings.phoneticsFor(next.chunk.packId)
+                                    ),
+                                    answerTranscription = null,
+                                    hint = null,
+                                    sourceLabel = null,
+                                    onSource = null,
+                                    revealed = false,
+                                    onTap = {},
+                                    tapEnabled = false,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    ) {
                     ChunkCard(
                         label = S.t(if (card.isFirstContact && state.queue.take(state.index).none { it.card.key == card.card.key }) "card.new" else "card.review"),
                         language = card.chunk.lang.takeUnless { it == NO_LANG },
@@ -212,6 +241,7 @@ fun SessionScreen(
                         tapEnabled = !state.revealed,
                         modifier = Modifier.fillMaxSize()
                     )
+                    }
                 }
 
                 else -> IknaSessionEmptyState(

@@ -6,7 +6,7 @@ internal data class SignalFrameFeedback(
     val pressVisible: Boolean
 )
 
-/** Press acknowledges the action locally; only hover/focus/location owns a frame. */
+/** Keyboard focus keeps a calm static ring; pointer hover never draws marching dashes. */
 internal fun signalFrameFeedback(
     enabled: Boolean,
     placement: SignalFramePlacement,
@@ -19,9 +19,8 @@ internal fun signalFrameFeedback(
 ): SignalFrameFeedback {
     val inner = placement == SignalFramePlacement.Inner
     return SignalFrameFeedback(
-        frameVisible = enabled && (hoverOwner || (inner && (focused || selected))),
-        frameMoving = enabled && motionEnabled && !pressed &&
-            (hoverOwner || (inner && selected)),
+        frameVisible = enabled && inner && focused,
+        frameMoving = false,
         pressVisible = enabled && pressed && pressFeedback
     )
 }

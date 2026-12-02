@@ -4,6 +4,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.Instant
 
+private val statsExportJson = Json { prettyPrint = true; encodeDefaults = true }
+
 enum class StatsExportFormat(val extension: String, val mimeType: String) {
     CSV("csv", "text/csv"),
     JSON("json", "application/json")
@@ -27,7 +29,7 @@ internal data class StatsExportReport(
     val reviews: List<StatsExportAnswer>
 ) {
     fun render(format: StatsExportFormat): String = when (format) {
-        StatsExportFormat.JSON -> Json { prettyPrint = true; encodeDefaults = true }.encodeToString(serializer(), this)
+        StatsExportFormat.JSON -> statsExportJson.encodeToString(serializer(), this)
         StatsExportFormat.CSV -> buildString {
             appendLine("type,key,value,time,target,level,rating")
             val summary = linkedMapOf(

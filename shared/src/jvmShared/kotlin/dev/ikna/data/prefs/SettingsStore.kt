@@ -58,7 +58,7 @@ enum class IknaAppearanceVariant { ANGULAR, ROUNDED }
  * have a default that the preferences layer can name without reaching up into the
  * interface. The colours themselves are in ui/theme/Theme.kt.
  */
-const val DEFAULT_PALETTE_ID = "frost"
+const val DEFAULT_PALETTE_ID = "neutral"
 
 /**
  * The hand-set daily norm.
@@ -96,10 +96,10 @@ private fun legacyLoad(name: String?): Int? = when (name) {
  * custom theme: whoever opens the hex fields starts from what they were already
  * looking at, not from a scheme the app no longer uses.
  */
-private const val DEFAULT_CUSTOM_BACKGROUND = 0xFF0B1120
-private const val DEFAULT_CUSTOM_INK = 0xFFE5EAF4
-private const val DEFAULT_CUSTOM_MUTED = 0xFF78859C
-private const val DEFAULT_CUSTOM_ACCENT = 0xFFFF7A5C
+private const val DEFAULT_CUSTOM_BACKGROUND = 0xFF1E1D1A
+private const val DEFAULT_CUSTOM_INK = 0xFFE6E1D6
+private const val DEFAULT_CUSTOM_MUTED = 0xFF9D968A
+private const val DEFAULT_CUSTOM_ACCENT = 0xFFD97757
 
 enum class DeckBackground { CLASSIC, TONAL, SOLID, GLOW, GRID, EMBLEM, DOTS, DIAGONAL, WAVES }
 
@@ -203,7 +203,7 @@ data class IknaSettings(
     val homeDockAtTop: Boolean = false,
     val homeDockFullWidth: Boolean = false,
     val deckBackground: DeckBackground = DeckBackground.TONAL,
-    val deckBackgroundAnimation: Boolean = true,
+    val deckBackgroundAnimation: Boolean = false,
     /**
      * How each deck's square looks: a label and a colour, stored as
      * "packId=label|tint" pairs joined by semicolons.

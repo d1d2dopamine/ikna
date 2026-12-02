@@ -1,5 +1,9 @@
 package dev.ikna.ui.decks
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -189,12 +193,19 @@ fun IknaDeckRow(
     val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
     val pressScale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.986f)
-    val rowTint = when {
-        pressed -> controlColors.pressed.copy(alpha = 0.72f)
-        selected -> controlColors.fill
-        hovered -> controlColors.idle.copy(alpha = 0.90f)
-        else -> Color.Transparent
-    }
+    val rowTint by animateColorAsState(
+        targetValue = when {
+            pressed -> controlColors.pressed.copy(alpha = 0.72f)
+            selected -> controlColors.fill
+            hovered -> controlColors.hover.copy(alpha = 0.55f)
+            else -> controlColors.hover.copy(alpha = 0f)
+        },
+        animationSpec = if (motionEnabled) tween(
+            durationMillis = dev.ikna.ui.theme.Motion.controlChangeDurationMillis,
+            easing = LinearOutSlowInEasing
+        ) else snap(),
+        label = "deck-row-tint"
+    )
     LaunchedEffect(interaction, sound) {
         interaction.interactions.collect { event ->
             if (event is PressInteraction.Release) {
@@ -264,6 +275,7 @@ fun IknaDeckRow(
             )
         }
         if (onManage != null) {
+            Spacer(Modifier.width(Space.sm))
             IknaIconButton(
                 glyph = IknaGlyph.DOTS,
                 onClick = onManage,
@@ -380,7 +392,7 @@ fun IknaDeckMark(deck: DeckSummary, owes: Boolean, look: DeckLook, compact: Bool
             .then(if (compact) Modifier.size(32.dp) else Modifier.size(DECK_MARK_SIZE))
             .testTag("ikna-deck-mark")
             .iknaInspect("IknaDeckMark[${deck.title}]")
-            .clip(iknaTileShape())
+            .clip(dev.ikna.ui.theme.iknaCompactShape())
             .background(fill),
         contentAlignment = Alignment.Center
     ) {

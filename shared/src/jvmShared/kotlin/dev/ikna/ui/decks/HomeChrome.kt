@@ -1,7 +1,11 @@
 package dev.ikna.ui.decks
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,19 +18,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.ikna.data.prefs.IknaAppearanceVariant
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.BarHeight
 import dev.ikna.ui.theme.Edge
@@ -34,10 +50,11 @@ import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaWordmark
-import dev.ikna.ui.theme.LocalIknaAppearanceVariant
 import dev.ikna.ui.theme.Space
+import dev.ikna.ui.theme.iknaControlShape
 import dev.ikna.ui.theme.iknaInspect
 import dev.ikna.ui.theme.iknaTileShape
+import kotlinx.coroutines.delay
 
 enum class HomeDestination(val glyph: IknaGlyph, val labelKey: String) {
     STATS(IknaGlyph.PROFILE, "a11y.003"),
@@ -115,8 +132,7 @@ fun IknaHomeDock(
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
-    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val rim = RoundedCornerShape(if (rounded) 22.dp else 0.dp)
+    val rim = dev.ikna.ui.theme.iknaCardShape()
     val order = if (leftHanded) HomeDestination.entries.asReversed() else HomeDestination.entries
     val fill = lerp(colors.surface, colors.outlineVariant, if (fullWidth) 0.08f else 0.12f)
     if (fullWidth) {
@@ -153,15 +169,10 @@ fun IknaHomeDock(
                 ) {
                     for (destination in order) {
                         val active = destination == selected
-                        IknaIconButton(
-                            glyph = destination.glyph,
-                            onClick = { onNavigate(destination) },
-                            modifier = if (active) Modifier.background(
-                                colors.primary.copy(alpha = 0.14f), iknaTileShape()
-                            ) else Modifier,
-                            selected = active,
-                            color = if (active) colors.primary else colors.onSurface,
-                            label = S.t(destination.labelKey)
+                        DockNavButton(
+                            destination = destination,
+                            active = active,
+                            onNavigate = onNavigate
                         )
                     }
                 }
@@ -194,16 +205,100 @@ fun IknaHomeDock(
         ) {
             for (destination in order) {
                 val active = destination == selected
-                IknaIconButton(
-                    glyph = destination.glyph,
-                    onClick = { onNavigate(destination) },
-                    modifier = if (active) Modifier.background(
-                        colors.primary.copy(alpha = 0.14f), iknaTileShape()
-                    ) else Modifier,
-                    selected = active,
-                    color = if (active) colors.primary else colors.onSurface,
-                    label = S.t(destination.labelKey)
+                DockNavButton(
+                    destination = destination,
+                    active = active,
+                    onNavigate = onNavigate
                 )
+            }
+        }
+    }
+}
+
+private class DockTooltipPositionProvider(
+    private val gapPx: Int,
+    private val edgePx: Int
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize
+    ): IntOffset {
+        val centeredX = anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2
+        val maxX = (windowSize.width - edgePx - popupContentSize.width).coerceAtLeast(0)
+        val x = centeredX.coerceIn(edgePx.coerceAtMost(maxX), maxX)
+        val aboveY = anchorBounds.top - gapPx - popupContentSize.height
+        val belowY = anchorBounds.bottom + gapPx
+        val maxY = (windowSize.height - edgePx - popupContentSize.height).coerceAtLeast(0)
+        val y = if (aboveY >= edgePx) aboveY else belowY.coerceIn(edgePx.coerceAtMost(maxY), maxY)
+        return IntOffset(x, y)
+    }
+}
+
+@Composable
+private fun DockNavButton(
+    destination: HomeDestination,
+    active: Boolean,
+    onNavigate: (HomeDestination) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val tooltipInteraction = remember(destination) { MutableInteractionSource() }
+    val hovered by tooltipInteraction.collectIsHoveredAsState()
+    var showTooltip by remember(destination) { mutableStateOf(false) }
+    LaunchedEffect(hovered) {
+        if (hovered) {
+            delay(300L)
+            showTooltip = true
+        } else {
+            showTooltip = false
+        }
+    }
+    val label = S.t(destination.labelKey)
+    val density = LocalDensity.current
+    val position = remember(density) {
+        DockTooltipPositionProvider(
+            gapPx = with(density) { 8.dp.roundToPx() },
+            edgePx = with(density) { 10.dp.roundToPx() }
+        )
+    }
+    Box(modifier = Modifier.hoverable(tooltipInteraction)) {
+        IknaIconButton(
+            glyph = destination.glyph,
+            onClick = {
+                showTooltip = false
+                onNavigate(destination)
+            },
+            modifier = if (active) Modifier.background(
+                colors.primary.copy(alpha = 0.14f), iknaControlShape()
+            ) else Modifier,
+            selected = active,
+            color = if (active) colors.primary else colors.onSurface,
+            label = label
+        )
+        if (showTooltip) {
+            val shape = iknaControlShape()
+            val bg = colors.surfaceVariant.copy(alpha = 0.96f).compositeOver(colors.background)
+            Popup(
+                popupPositionProvider = position,
+                properties = PopupProperties(focusable = false)
+            ) {
+                Surface(
+                    shape = shape,
+                    color = bg,
+                    border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.42f)),
+                    shadowElevation = 4.dp
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onBackground,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                }
             }
         }
     }

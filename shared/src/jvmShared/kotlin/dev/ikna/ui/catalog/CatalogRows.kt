@@ -237,12 +237,28 @@ fun IknaCatalogDeckRow(
 ) {
 	val ink = MaterialTheme.colorScheme.onBackground
 	val muted = MaterialTheme.colorScheme.onSurfaceVariant
+	val controlColors = LocalIknaControlColors.current
+	val motionEnabled = LocalIknaMotionEnabled.current
+	val rowInteraction = remember(deck.id) { MutableInteractionSource() }
+	val rowHovered by rowInteraction.collectIsHoveredAsState()
+	val rowHoverFill by animateColorAsState(
+		targetValue = controlColors.hover.copy(alpha = if (rowHovered) 0.34f else 0f),
+		animationSpec = if (motionEnabled) tween(Motion.controlChangeDurationMillis) else snap(),
+		label = "catalog-deck-hover"
+	)
+	val rowShape = iknaControlShape()
 	val size = catalogSize(deck.sizeBytes)
 	val contexts = if (deck.contextCount > deck.chunkCount) {
 		"  \u00B7  " + deck.contextCount + " " + S.t("cat.055")
 	} else ""
 
-	Column(modifier = Modifier.fillMaxWidth()) {
+	Column(
+		modifier = Modifier
+			.fillMaxWidth()
+			.background(rowHoverFill, rowShape)
+			.hoverable(rowInteraction)
+			.padding(horizontal = Space.xs, vertical = Space.xs)
+	) {
 		Row(verticalAlignment = Alignment.CenterVertically) {
 			Column(modifier = Modifier.weight(1f)) {
 				Text(
@@ -270,6 +286,7 @@ fun IknaCatalogDeckRow(
 					)
 				}
 			}
+			Spacer(Modifier.width(Space.sm))
 			IknaTextButton(
 				label = if (open) S.t("add.068") else S.t("add.067"),
 				onClick = onOpen,

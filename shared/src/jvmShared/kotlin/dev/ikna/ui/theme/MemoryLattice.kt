@@ -117,7 +117,7 @@ internal fun brandPatternCellColors(
         return lerp(normal, boosted, nearBlack)
     }
 
-    return cell(ink, 0.085f, 0.155f) to cell(accent, 0.20f, 0.26f)
+    return cell(ink, 0.048f, 0.085f) to cell(accent, 0.11f, 0.145f)
 }
 
 /**

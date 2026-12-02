@@ -5,16 +5,15 @@
          close to the default Ink background (#0B1120). Keeping this colour tied
          to the clean-install default prevents a visible rim if a launcher exposes
          any of the adaptive-icon background around the raster foreground. -->
-    <color name="ic_launcher_background">#1B2232</color>
+    <color name="ic_launcher_background">#1E1D1A</color>
 
-    <!-- The default palette's dark background from Theme.kt - "Иней", matched to
-         the Ikna brand banner. The app opens dark, so this is what the launch
-         window should be; Compose repaints it a frame later. -->
-    <color name="window_background">#1B2232</color>
+    <!-- The default palette's dark background from Theme.kt - "Кофе", warm
+         espresso-charcoal matched to the app's clean-install default. -->
+    <color name="window_background">#1E1D1A</color>
 
-    <!-- The widget wears the default Frost dark palette from Theme.kt. -->
-    <color name="widget_background">#1B2232</color>
-    <color name="widget_ink">#BDCAE1</color>
-    <color name="widget_muted">#8C9CB8</color>
-    <color name="widget_accent">#61A9AF</color>
+    <!-- The widget wears the default Coffee dark palette from Theme.kt. -->
+    <color name="widget_background">#1E1D1A</color>
+    <color name="widget_ink">#E6E1D6</color>
+    <color name="widget_muted">#9D968A</color>
+    <color name="widget_accent">#D97757</color>
 </resources>

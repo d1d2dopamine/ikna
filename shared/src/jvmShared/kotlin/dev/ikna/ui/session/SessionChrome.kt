@@ -12,7 +12,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -127,80 +126,95 @@ fun IknaSessionEmptyState(
         }
     }
     val result = availability
+    val colors = MaterialTheme.colorScheme
+    val cardShape = iknaCardShape()
+    val cardFill = lerp(colors.background, colors.surfaceVariant, 0.24f)
+    val cardBorder = colors.outlineVariant.copy(alpha = 0.55f)
     IknaScrollableColumn(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = EDGE),
+            .padding(horizontal = EDGE, vertical = Space.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // The app's own mark, drawn once when the day closes. This was a Lottie
-        // file: an animation runtime plus a JSON asset, shipped to play one shape
-        // once a day. The shape is now the launcher icon itself, in the user's own
-        // accent colour, so the object that ends a session is the object that
-        // started it.
-        if (state.answeredToday > 0) {
-            val sound = LocalIknaSoundFeedback.current
-            val appear = remember { Animatable(if (animations) 0f else 1f) }
-            LaunchedEffect(state.answeredToday) {
-                if (state.answeredToday != lastCelebratedAnswersToday) {
-                    lastCelebratedAnswersToday = state.answeredToday
-                    sound.play(IknaSoundCue.COMPLETE)
+        Column(
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(cardFill, cardShape)
+                .border(1.dp, cardBorder, cardShape)
+                .padding(horizontal = Space.xl, vertical = Space.xl),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (state.answeredToday > 0) {
+                val sound = LocalIknaSoundFeedback.current
+                val appear = remember { Animatable(if (animations) 0f else 1f) }
+                LaunchedEffect(state.answeredToday) {
+                    if (state.answeredToday != lastCelebratedAnswersToday) {
+                        lastCelebratedAnswersToday = state.answeredToday
+                        sound.play(IknaSoundCue.COMPLETE)
+                    }
                 }
+                LaunchedEffect(animations) {
+                    if (animations) appear.animateTo(1f, Motion.reveal) else appear.snapTo(1f)
+                }
+                IknaSpark(
+                    color = colors.primary,
+                    size = 96.dp,
+                    progress = appear.value
+                )
+                Spacer(Modifier.height(Space.md))
             }
-            LaunchedEffect(animations) {
-                if (animations) appear.animateTo(1f, Motion.reveal) else appear.snapTo(1f)
-            }
-            IknaSpark(
-                color = MaterialTheme.colorScheme.primary,
-                size = 120.dp,
-                progress = appear.value
-            )
-            Spacer(Modifier.height(Space.lg))
-        }
 
-        Text(
-            text = when {
-                state.reason == GovernorReason.PACK_EXHAUSTED -> S.t("sess.004")
-                state.answeredToday > 0 -> S.t("sess.005")
-                else -> S.t("sess.006")
-            },
-            style = MaterialTheme.typography.displaySmall,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            text = if (result != null && !result.second) {
-                S.t(sessionFinishMessageKey(state, result.first))
-            } else emptyExplanation(state),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        nextDueLabel(state.nextDueAt)?.let { label ->
-            Spacer(Modifier.height(8.dp))
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = when {
+                    state.reason == GovernorReason.PACK_EXHAUSTED -> S.t("sess.004")
+                    state.answeredToday > 0 -> S.t("sess.005")
+                    else -> S.t("sess.006")
+                },
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
-        }
 
-        Spacer(Modifier.height(28.dp))
+            IknaChapterBreak(verticalPadding = Space.md)
 
-        if (result?.second == true) {
-            IknaTextButton(label = S.t("sess.009"), onClick = onExtra)
-            Spacer(Modifier.height(Space.md))
             Text(
-                text = S.t("sess.010"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = if (result != null && !result.second) {
+                    S.t(sessionFinishMessageKey(state, result.first))
+                } else emptyExplanation(state),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+
+            nextDueLabel(state.nextDueAt)?.let { label ->
+                Spacer(Modifier.height(Space.sm))
+                Text(
+                    text = label,
+                    style = iknaNumberStyle(MaterialTheme.typography.labelMedium),
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            if (result?.second == true) {
+                Spacer(Modifier.height(Space.lg))
+                IknaWideButton(
+                    label = S.t("sess.009"),
+                    onClick = onExtra,
+                    fillWidth = false,
+                    height = 44.dp
+                )
+                Spacer(Modifier.height(Space.sm))
+                Text(
+                    text = S.t("sess.010"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -229,9 +243,8 @@ fun IknaSessionUndoBar(
 
     val motionEnabled = LocalIknaMotionEnabled.current
     val colors = MaterialTheme.colorScheme
-    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val capsuleShape = RoundedCornerShape(if (rounded) 14.dp else 0.dp)
-    val actionShape = RoundedCornerShape(if (rounded) 9.dp else 0.dp)
+    val capsuleShape = dev.ikna.ui.theme.iknaControlShape()
+    val actionShape = dev.ikna.ui.theme.iknaCompactShape()
     val surfaceFill = lerp(colors.surface, colors.onSurface, 0.06f)
     val borderColor = colors.outline.copy(alpha = 0.42f)
     val sound = LocalIknaSoundFeedback.current

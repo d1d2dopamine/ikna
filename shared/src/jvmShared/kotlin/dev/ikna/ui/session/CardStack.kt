@@ -4,6 +4,7 @@ import dev.ikna.ui.text.S
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -23,7 +24,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -75,6 +78,7 @@ import dev.ikna.domain.grading.INPUT_SWIPE
 import dev.ikna.domain.session.ReviewSignalTracker
 import dev.ikna.domain.session.ReviewSignals
 import dev.ikna.domain.session.TimingDiscardReason
+import dev.ikna.ui.theme.IknaChapterBreak
 import dev.ikna.ui.theme.IknaScrollableColumn
 import dev.ikna.ui.theme.IknaSoundCue
 import dev.ikna.ui.theme.IknaWideButton
@@ -82,6 +86,8 @@ import dev.ikna.ui.theme.LocalIknaMotionEnabled
 import dev.ikna.ui.theme.LocalIknaSoundFeedback
 import dev.ikna.ui.theme.Motion
 import dev.ikna.ui.theme.Space
+import dev.ikna.ui.theme.iknaCardShape
+import dev.ikna.ui.theme.iknaControlShape
 import dev.ikna.ui.theme.iknaTileShape
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -128,6 +134,8 @@ fun SwipeableCard(
      * proportion to the card whatever size the window is.
      */
     threshold: Float = SWIPE_THRESHOLD,
+    /** Preview of the next card sitting directly underneath the active card in the deck stack. */
+    nextContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val offsetX = remember(key) { Animatable(0f) }
@@ -145,8 +153,11 @@ fun SwipeableCard(
     val flying = remember(key) { mutableStateOf(false) }
     val usesAnimatedOffset = remember(key) { mutableStateOf(false) }
     val shift: () -> Float = { if (usesAnimatedOffset.value) offsetX.value else drag.value }
-    // 0 while the card is still arriving, 1 once it has taken its place.
-    val arrival = remember(key) { Animatable(if (animations) 0f else 1f) }
+    // Start near full opacity so the handoff from the visible next card in the stack is seamless.
+    val arrival = remember(key) { Animatable(if (animations) 0.86f else 1f) }
+    // Quick micro-shift + cross-fade for button/keyboard grades (0 -> 1 in 90ms).
+    val quickSwap = remember(key) { Animatable(0f) }
+    val isQuickSwap = remember(key) { mutableStateOf(false) }
     val armed = remember(key) { mutableStateOf<Rating?>(null) }
     // Was the back of the card visible when this gesture began? Read once, at
     // the start, so a pull that reveals the answer cannot also grade it.
@@ -187,28 +198,29 @@ fun SwipeableCard(
     }
 
     LaunchedEffect(key, animations) {
-        if (animations) arrival.animateTo(1f, tween(230, easing = LinearOutSlowInEasing)) else arrival.snapTo(1f)
+        if (animations) arrival.animateTo(1f, tween(95, easing = LinearOutSlowInEasing)) else arrival.snapTo(1f)
     }
 
     val line = if (threshold > 0f) threshold else SWIPE_THRESHOLD
     val progress: () -> Float = {
-        when (throwing.value) {
-            Rating.AGAIN -> -1f
-            Rating.GOOD -> 1f
+        when {
+            isQuickSwap.value -> 0f
+            throwing.value == Rating.AGAIN -> -1f
+            throwing.value == Rating.GOOD -> 1f
             else -> if (gradable.value) (shift() / line).coerceIn(-1f, 1f) else 0f
         }
     }
-    val ready: () -> Boolean = { armed.value != null || throwing.value != null }
+    val ready: () -> Boolean = { armed.value != null || (throwing.value != null && !isQuickSwap.value) }
 
     suspend fun completeDirectGrade(rating: Rating, observation: ReviewSignals) {
         soundNow.value.play(if (rating == Rating.GOOD) IknaSoundCue.KNOW else IknaSoundCue.DONT_KNOW)
         throwing.value = rating
+        isQuickSwap.value = true
         var rated = false
         try {
             if (animations) {
-                offsetX.snapTo(drag.value)
-                usesAnimatedOffset.value = true
-                throwOut(offsetX, rating, Velocity.Zero)
+                quickSwap.snapTo(0f)
+                quickSwap.animateTo(1f, tween(90, easing = FastOutSlowInEasing))
             }
             if (currentKey.value == key) {
                 rateNow.value(rating, observation)
@@ -219,6 +231,8 @@ fun SwipeableCard(
             if (!rated) {
                 drag.value = 0f
                 usesAnimatedOffset.value = false
+                isQuickSwap.value = false
+                quickSwap.snapTo(0f)
                 throwing.value = null
                 flying.value = false
             }
@@ -257,7 +271,7 @@ fun SwipeableCard(
     val keepAction = S.t("a11y.009")
 
     Column(Modifier.fillMaxSize()) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
@@ -403,31 +417,99 @@ fun SwipeableCard(
                     )
                 }
         ) {
+            val wideStage = maxWidth >= 720.dp
+            val cardWidth = (maxWidth - CARD_MARGIN * 2).coerceAtMost(660.dp).coerceAtLeast(240.dp)
+            val maxCardH = if (wideStage) 470.dp else 560.dp
+            val cardHeight = (maxHeight - Space.lg).coerceAtMost(maxCardH).coerceAtLeast(minOf(maxHeight, 260.dp))
+            val cardSlot = Modifier
+                .align(Alignment.Center)
+                .width(cardWidth)
+                .height(cardHeight)
+
             SwipeGlow(progress, ready, animations)
-            if (hasNextCard && animations && (throwing.value != null || saving)) {
-                IknaCardBacking(
-                    Modifier.matchParentSize().graphicsLayer {
+
+            // Visible 2-sheet physical deck stack under the active card:
+            // bottom depth sheet + the real upcoming card rising smoothly as the top card leaves.
+            if (hasNextCard) {
+                val deckShape = iknaCardShape()
+                val deckScheme = MaterialTheme.colorScheme
+                Box(
+                    modifier = cardSlot.graphicsLayer {
                         val leaving = when {
                             saving -> 1f
+                            isQuickSwap.value -> quickSwap.value
                             else -> (abs(shift()) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
                         }
-                        scaleX = 0.96f + 0.04f * leaving
+                        scaleX = 0.94f + 0.03f * leaving
                         scaleY = scaleX
-                        translationY = (1f - leaving) * 12.dp.toPx()
+                        translationY = (14.dp.toPx()) * (1f - leaving * 0.45f)
                     }
+                        .clip(deckShape)
+                        .background(lerp(deckScheme.background, deckScheme.surfaceVariant, 0.16f))
+                        .border(1.dp, deckScheme.outlineVariant.copy(alpha = 0.28f), deckShape)
                 )
+                Box(
+                    modifier = cardSlot.graphicsLayer {
+                        val leaving = when {
+                            saving -> 1f
+                            isQuickSwap.value -> quickSwap.value
+                            else -> (abs(shift()) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        }
+                        scaleX = 0.97f + 0.03f * leaving
+                        scaleY = scaleX
+                        translationY = (7.dp.toPx()) * (1f - leaving)
+                    }
+                        .clip(deckShape)
+                        .background(lerp(deckScheme.background, deckScheme.surfaceVariant, 0.24f))
+                        .then(
+                            if (nextContent == null) {
+                                Modifier.border(1.dp, deckScheme.outlineVariant.copy(alpha = 0.42f), deckShape)
+                            } else Modifier
+                        )
+                        .clearAndSetSemantics {}
+                ) {
+                    if (nextContent != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    val leaving = when {
+                                        saving -> 1f
+                                        isQuickSwap.value -> quickSwap.value
+                                        else -> (abs(shift()) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                    }
+                                    alpha = 0.68f + 0.32f * leaving
+                                }
+                        ) {
+                            nextContent()
+                        }
+                    }
+                }
             }
-            // The travelling layer.
+
+            // The travelling card layer — quick micro-shift + fade on buttons/keys,
+            // smooth damped swipe + soft fade on pointer drag.
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
+                modifier = cardSlot
                     .graphicsLayer {
                         val landed = arrival.value.coerceIn(0f, 1f)
-                        val travelled = shift()
-                        translationX = travelled
-                        translationY = if (animations) ((1f - landed) * 6f).dp.toPx() else 0f
-                        rotationZ = if (animations) (travelled / ROTATION_DIVISOR).coerceIn(-6f, 6f) else 0f
-                        alpha = if (saving && animations) 0f else landed
+                        val swap = quickSwap.value.coerceIn(0f, 1f)
+                        if (isQuickSwap.value) {
+                            val dir = if (throwing.value == Rating.AGAIN) -1f else 1f
+                            translationX = if (animations) dir * swap * 48.dp.toPx() else 0f
+                            translationY = 0f
+                            rotationZ = 0f
+                            alpha = if (saving && animations) 0f else (1f - swap) * landed
+                        } else {
+                            val travelled = shift()
+                            val swipeFade = if (animations && throwing.value != null) {
+                                (1f - (abs(travelled) / 560f)).coerceIn(0f, 1f)
+                            } else 1f
+                            translationX = travelled
+                            translationY = if (animations) ((1f - landed) * 3f).dp.toPx() else 0f
+                            rotationZ = if (animations) (travelled / ROTATION_DIVISOR).coerceIn(-5f, 5f) else 0f
+                            alpha = if (saving && animations) 0f else landed * swipeFade
+                        }
                     }
             ) {
                 content()
@@ -438,7 +520,7 @@ fun SwipeableCard(
         Row(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .widthIn(max = 680.dp)
+                .widthIn(max = 660.dp)
                 .fillMaxWidth()
                 .padding(horizontal = CARD_MARGIN, vertical = Space.sm),
             horizontalArrangement = Arrangement.spacedBy(Space.sm)
@@ -530,20 +612,20 @@ fun ChunkCard(
     modifier: Modifier = Modifier
 ) {
     val palette = MaterialTheme.colorScheme
-    val shape = iknaTileShape()
-    val surface = lerp(palette.background, palette.surfaceVariant, 0.22f)
+    val cardShape = iknaCardShape()
+    val innerShape = iknaControlShape()
+    val surface = lerp(palette.background, palette.surfaceVariant, 0.34f)
     val answerAlpha = animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = if (animations) tween(190, easing = LinearOutSlowInEasing) else snap(),
+        animationSpec = if (animations) tween(110, easing = LinearOutSlowInEasing) else snap(),
         label = "card-answer"
     )
 
     BoxWithConstraints(
         modifier = modifier
-            .padding(horizontal = CARD_MARGIN, vertical = Space.sm)
-            .clip(shape)
+            .clip(cardShape)
             .background(surface)
-            .border(1.dp, palette.outlineVariant.copy(alpha = 0.65f), shape)
+            .border(1.dp, palette.outlineVariant.copy(alpha = 0.58f), cardShape)
             .then(if (tapEnabled) Modifier.iknaPointerHand() else Modifier)
             .clickable(
                 enabled = tapEnabled,
@@ -553,14 +635,11 @@ fun ChunkCard(
     ) {
         // Place the prompt near the optical reading centre while keeping its Y
         // position rock-steady when the answer appears below it.
-        val promptTopLead = (maxHeight * 0.22f).coerceIn(Space.xl, 112.dp)
+        val promptTopLead = (maxHeight * 0.16f).coerceIn(Space.lg, 72.dp)
         IknaScrollableColumn(
             modifier = Modifier
                 .fillMaxHeight()
-                // The reading measure: the phrase composes as a centred column,
-                // while the silent field and the throwing gesture keep the whole
-                // pane. On the phone the pane is the measure, so nothing moves.
-                .widthIn(max = 680.dp)
+                .widthIn(max = 620.dp)
                 .align(Alignment.Center)
                 .padding(horizontal = Space.lg)
                 .padding(vertical = Space.lg),
@@ -579,7 +658,7 @@ fun ChunkCard(
                         style = MaterialTheme.typography.labelMedium,
                         color = palette.primary,
                         modifier = Modifier
-                            .background(palette.primary.copy(alpha = 0.10f), shape)
+                            .background(palette.primary.copy(alpha = 0.10f), innerShape)
                             .padding(horizontal = Space.sm, vertical = Space.xs)
                     )
                 }
@@ -612,7 +691,9 @@ fun ChunkCard(
             }
 
             if (revealed) {
-                Spacer(Modifier.height(Space.lg))
+                Spacer(Modifier.height(Space.md))
+                IknaChapterBreak(verticalPadding = Space.xs)
+                Spacer(Modifier.height(Space.xs))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -620,7 +701,7 @@ fun ChunkCard(
                             alpha = answerAlpha.value
                             translationY = (1f - answerAlpha.value) * 3.dp.toPx()
                         }
-                        .background(palette.primary.copy(alpha = 0.07f), shape)
+                        .background(palette.primary.copy(alpha = 0.07f), innerShape)
                         .padding(Space.md)
                 ) {
                     Text(
@@ -665,13 +746,14 @@ fun ChunkCard(
 /** Face-down preview while the next prompt waits for the current answer to save. */
 @Composable
 fun IknaCardBacking(modifier: Modifier = Modifier) {
-    val shape = iknaTileShape()
+    val shape = iknaCardShape()
     val palette = MaterialTheme.colorScheme
     Box(
         modifier
             .padding(horizontal = CARD_MARGIN, vertical = Space.sm)
-            .background(lerp(palette.background, palette.surfaceVariant, 0.22f), shape)
-            .border(1.dp, palette.outlineVariant, shape)
+            .clip(shape)
+            .background(lerp(palette.background, palette.surfaceVariant, 0.30f), shape)
+            .border(1.dp, palette.outlineVariant.copy(alpha = 0.55f), shape)
     )
 }
 
@@ -710,7 +792,7 @@ private fun BoxScope.SwipeGlow(progress: () -> Float, ready: () -> Boolean, anim
 @Composable
 private fun BoxScope.SwipeIntent(progress: () -> Float, ready: () -> Boolean) {
     val palette = MaterialTheme.colorScheme
-    val shape = iknaTileShape()
+    val shape = iknaControlShape()
     for (known in listOf(false, true)) {
         val color = if (known) palette.primary else palette.tertiary
         Text(

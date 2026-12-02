@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +50,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.delay
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -249,7 +252,7 @@ fun buildProfileStatsCardData(
 }
 
 /**
- * Circular user avatar photo, or a calm typographic monogram (or '+' in edit mode).
+ * User avatar photo, or a generative emblem matching the active cover banner style (or '+' in edit mode).
  */
 @Composable
 fun IknaProfileAvatar(
@@ -257,22 +260,21 @@ fun IknaProfileAvatar(
     size: Dp = 74.dp,
     modifier: Modifier = Modifier,
     displayName: String = "",
-    showAddHint: Boolean = false
+    showAddHint: Boolean = false,
+    bannerPresetId: String = DEFAULT_BANNER_PRESET
 ) {
     val colors = MaterialTheme.colorScheme
     val bitmap = remember(avatarPath) {
         if (avatarPath.isBlank()) null else loadProfileAvatarBitmap(avatarPath)
     }
-    val initial = remember(displayName) {
-        displayName.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString().orEmpty()
-    }
 
+    val avatarShape = dev.ikna.ui.theme.iknaCardShape()
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(colors.surface, CircleShape)
-            .border(1.dp, colors.outline.copy(alpha = 0.50f), CircleShape),
+            .clip(avatarShape)
+            .background(colors.surface, avatarShape)
+            .border(1.dp, colors.outline.copy(alpha = 0.50f), avatarShape),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
@@ -282,12 +284,10 @@ fun IknaProfileAvatar(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (initial.isNotEmpty() && !showAddHint) {
-            Text(
-                text = initial,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.primary
+        } else if (!showAddHint) {
+            ProfileAvatarPresetCanvas(
+                presetId = bannerPresetId,
+                modifier = Modifier.fillMaxSize()
             )
         } else {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -309,6 +309,136 @@ fun IknaProfileAvatar(
                     strokeWidth = stroke,
                     cap = StrokeCap.Round
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileAvatarPresetCanvas(
+    presetId: String,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalIknaPalette.current
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+        val bg = palette.background
+        val ink = palette.ink
+        val accent = palette.accent
+        fun tint(fg: Color, alpha: Float): Color = fg.copy(alpha = alpha).compositeOver(bg)
+        val deepSurface = tint(ink, 0.045f)
+        val hairline = 1.dp.toPx()
+
+        when (presetId) {
+            "horizon" -> {
+                val bands = floatArrayOf(0f, 0.28f, 0.54f, 0.74f, 1f)
+                val tones = arrayOf(
+                    tint(ink, 0.035f),
+                    tint(ink, 0.07f),
+                    tint(accent, 0.13f),
+                    tint(ink, 0.045f)
+                )
+                for (i in tones.indices) {
+                    drawRect(tones[i], Offset(0f, h * bands[i]), Size(w, h * (bands[i + 1] - bands[i]) + 0.5f))
+                }
+                drawLine(
+                    color = accent.copy(alpha = 0.72f),
+                    start = Offset(0f, h * bands[2]),
+                    end = Offset(w, h * bands[2]),
+                    strokeWidth = hairline * 1.4f
+                )
+            }
+            "topo" -> {
+                drawRect(tint(ink, 0.06f))
+                val lineCount = 5
+                val samples = 28
+                for (i in 0 until lineCount) {
+                    val t = i.toFloat() / (lineCount - 1)
+                    val baseY = h * (0.22f + t * 0.58f)
+                    val amp = h * (0.08f + (1f - t) * 0.04f)
+                    val phase = i * 0.55f
+                    val path = Path()
+                    for (s in 0..samples) {
+                        val u = s.toFloat() / samples
+                        val x = u * w
+                        val dy = sin(u * 2.2f * PI.toFloat() + phase) * amp
+                        if (s == 0) path.moveTo(x, baseY + dy) else path.lineTo(x, baseY + dy)
+                    }
+                    val focal = i == 2
+                    drawPath(
+                        path = path,
+                        color = if (focal) accent.copy(alpha = 0.72f) else ink.copy(alpha = 0.18f),
+                        style = Stroke(width = if (focal) hairline * 1.45f else hairline, cap = StrokeCap.Round)
+                    )
+                }
+            }
+            "grid" -> {
+                drawRect(deepSurface)
+                val n = 4
+                val step = w / n
+                val arm = step * 0.18f
+                for (r in 1 until n) {
+                    for (c in 1 until n) {
+                        val ix = c * step
+                        val iy = r * step
+                        val focal = c == 2 && r == 2
+                        val col = if (focal) accent.copy(alpha = 0.78f) else ink.copy(alpha = 0.22f)
+                        drawLine(col, Offset(ix - arm, iy), Offset(ix + arm, iy), hairline)
+                        drawLine(col, Offset(ix, iy - arm), Offset(ix, iy + arm), hairline)
+                    }
+                }
+                drawRect(accent.copy(alpha = 0.16f), Offset(step * 2f, step), Size(step, step))
+                drawRect(accent.copy(alpha = 0.60f), Offset(step * 2f, step), Size(step, step), style = Stroke(hairline))
+            }
+            "prism" -> {
+                drawRect(bg)
+                val cuts = floatArrayOf(0f, 0.22f, 0.44f, 0.62f, 0.72f, 1f)
+                val alphas = floatArrayOf(0.03f, 0.07f, 0.045f, -1f, 0.08f)
+                for (i in alphas.indices) {
+                    val x0 = w * cuts[i]
+                    val x1 = w * cuts[i + 1]
+                    val col = if (alphas[i] < 0f) tint(accent, 0.30f) else tint(ink, alphas[i])
+                    drawRect(col, Offset(x0, 0f), Size(x1 - x0 + 0.5f, h))
+                    if (i > 0) {
+                        val edge = alphas[i] < 0f || alphas[i - 1] < 0f
+                        drawLine(
+                            color = if (edge) accent.copy(alpha = 0.62f) else ink.copy(alpha = 0.10f),
+                            start = Offset(x0, 0f),
+                            end = Offset(x0, h),
+                            strokeWidth = hairline
+                        )
+                    }
+                }
+            }
+            else -> {
+                // Default "aurora": miniature 5x5 Swiss halftone matrix matching the cover banner.
+                drawRect(deepSurface)
+                val n = 5
+                val pad = w * 0.14f
+                val step = (w - pad * 2f) / n
+                val maxCell = step * 0.66f
+                val radius = if (rounded) CornerRadius(maxCell * 0.28f) else CornerRadius.Zero
+                for (r in 0 until n) {
+                    for (c in 0 until n) {
+                        val nx = (c + 0.5f) / n
+                        val ny = (r + 0.5f) / n
+                        val wave = 0.5f + 0.5f * sin((nx * 2.1f - ny * 1.4f) * PI.toFloat())
+                        val density = (0.35f + 0.65f * wave) * (0.45f + 0.55f * (nx + (1f - ny)) / 2f)
+                        val cell = maxCell * density.coerceIn(0.32f, 1f)
+                        val cx = pad + (c + 0.5f) * step - cell / 2f
+                        val cy = pad + (r + 0.5f) * step - cell / 2f
+                        val isAccent = (c == 3 && r == 1) || (c == 2 && r == 2) || (c == 4 && r == 0)
+                        val color = if (isAccent) {
+                            accent.copy(alpha = if (c == 3 && r == 1) 0.85f else 0.58f)
+                        } else {
+                            ink.copy(alpha = (0.09f + density * 0.18f).coerceAtMost(0.28f))
+                        }
+                        drawRoundRect(color, Offset(cx, cy), Size(cell, cell), radius)
+                    }
+                }
             }
         }
     }
@@ -370,31 +500,14 @@ fun IknaLocalProfileCard(
     val monthYearFmt = remember { DateTimeFormatter.ofPattern("yyyy-MM", Locale.ROOT) }
 
     val sinceFmt = S.t("prof.since")
-    val totalAnswersFmt = S.t("prof.total_answers_short")
-    val inMemoryFmt = S.t("prof.in_memory_short")
-    val activeDaysFmt = S.t("prof.active_days_short")
-    val identityMeta = remember(snapshot, zone, sinceFmt, totalAnswersFmt, inMemoryFmt, activeDaysFmt) {
-        val ins = snapshot?.insights
-        if (ins == null) {
-            ""
-        } else {
-            val parts = mutableListOf<String>()
-            ins.memberSinceMs?.let { ts ->
-                val label = monthYearFmt.format(Instant.ofEpochMilli(ts).atZone(zone))
-                parts += sinceFmt.replace("{date}", label)
-            }
-            if (ins.totalAnswersAllTime > 0) {
-                parts += totalAnswersFmt.replace("{count}", ins.totalAnswersAllTime.toString())
-            }
-            val inMemory = ins.matureCards + ins.youngCards + ins.learningCards
-            if (inMemory > 0) {
-                parts += inMemoryFmt.replace("{count}", inMemory.toString())
-            }
-            if (ins.activeDays84d > 0) {
-                parts += activeDaysFmt.replace("{count}", ins.activeDays84d.toString())
-            }
-            parts.joinToString(" · ")
-        }
+    val memberSinceLabel = remember(snapshot, zone, sinceFmt) {
+        snapshot?.insights?.memberSinceMs?.let { ts ->
+            val label = monthYearFmt.format(Instant.ofEpochMilli(ts).atZone(zone))
+            sinceFmt.replace("{date}", label)
+        }.orEmpty()
+    }
+    val avatarPresetId = remember(profileBanner) {
+        resolveBannerPresetId(profileBanner) ?: DEFAULT_BANNER_PRESET
     }
 
     val badges = remember(snapshot, zone, S.lang, S.pseudo) {
@@ -433,10 +546,11 @@ fun IknaLocalProfileCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
+                        val avatarFrameShape = dev.ikna.ui.theme.iknaCardShape()
                         Box(
                             modifier = Modifier
                                 .size(avatarOuter)
-                                .background(colors.background, CircleShape)
+                                .background(colors.background, avatarFrameShape)
                                 .padding(3.dp)
                         ) {
                             IknaProfileAvatar(
@@ -444,6 +558,7 @@ fun IknaLocalProfileCard(
                                 size = avatarInner,
                                 displayName = displayName,
                                 showAddHint = editing,
+                                bannerPresetId = avatarPresetId,
                                 modifier = if (onPickAvatar != null) {
                                     Modifier.iknaPointerHand().clickable(onClick = onPickAvatar)
                                 } else {
@@ -525,20 +640,12 @@ fun IknaLocalProfileCard(
                         }
                     }
 
-                    Text(
-                        text = profileBio.trim().ifEmpty { S.t("prof.local_note") },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    if (identityMeta.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
+                    val customBio = profileBio.trim()
+                    if (customBio.isNotEmpty()) {
                         Text(
-                            text = identityMeta,
-                            style = iknaNumberStyle(MaterialTheme.typography.bodySmall),
-                            color = colors.onSurfaceVariant.copy(alpha = 0.82f),
+                            text = customBio,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -696,11 +803,12 @@ fun IknaLocalProfileCard(
             val ins = snapshot.insights
             val uDay = S.t("prof.unit_day")
 
-            // 3. Clean Editorial 2-Tab Switcher: Profile (Overview) | Analytics
+            // 3. Clean Editorial 2-Tab Switcher: Profile (Overview) | Analytics  + compact since date on the right
             ProfileTabBar(
                 selected = activeTab,
                 onSelect = setTab,
-                hairline = hairline
+                hairline = hairline,
+                trailingMeta = memberSinceLabel
             )
 
             if (activeTab == ProfileTab.OVERVIEW) {
@@ -767,7 +875,7 @@ fun IknaLocalProfileCard(
                 val stabNote = if (ins.avgStabilityDays >= 1.0) "~${ins.avgStabilityDays.roundToInt()} $uDay" else ""
                 val recallNote = if (month.repeatAnswers >= 5) "${month.recalledRepeatAnswers}/${month.repeatAnswers}" else ""
                 val answersNote = if (month.answers > 0) {
-                    totalAnswersFmt.replace("{count}", month.answers.toString())
+                    S.t("prof.total_answers_short").replace("{count}", month.answers.toString())
                 } else {
                     ""
                 }
@@ -1171,6 +1279,27 @@ private fun ProfileHeaderActions(
 ) {
     val colors = MaterialTheme.colorScheme
     val actionShape = iknaTileShape()
+    val editInteraction = remember { MutableInteractionSource() }
+    val editHovered by editInteraction.collectIsHoveredAsState()
+    val editBg by animateColorAsState(
+        targetValue = when {
+            editing && editHovered -> colors.primary.copy(alpha = 0.22f).compositeOver(colors.surface)
+            editing -> colors.primary.copy(alpha = 0.14f).compositeOver(colors.surface)
+            editHovered -> lerp(colors.surface, colors.onBackground, 0.08f)
+            else -> colors.surface.copy(alpha = 0.88f)
+        },
+        animationSpec = tween(durationMillis = 90),
+        label = "profile-edit-bg"
+    )
+    val editBorder by animateColorAsState(
+        targetValue = when {
+            editing -> colors.primary.copy(alpha = 0.65f)
+            editHovered -> colors.outline.copy(alpha = 0.72f)
+            else -> colors.outline.copy(alpha = 0.45f)
+        },
+        animationSpec = tween(durationMillis = 90),
+        label = "profile-edit-border"
+    )
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1178,10 +1307,15 @@ private fun ProfileHeaderActions(
         Box(
             modifier = Modifier
                 .clip(actionShape)
-                .background(if (editing) colors.primary.copy(alpha = 0.14f) else colors.surface.copy(alpha = 0.88f), actionShape)
-                .border(1.dp, if (editing) colors.primary.copy(alpha = 0.65f) else colors.outline.copy(alpha = 0.45f), actionShape)
+                .background(editBg, actionShape)
+                .border(1.dp, editBorder, actionShape)
+                .hoverable(editInteraction)
                 .iknaPointerHand()
-            .clickable(onClick = onToggleEdit)
+                .clickable(
+                    interactionSource = editInteraction,
+                    indication = null,
+                    onClick = onToggleEdit
+                )
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -1282,85 +1416,93 @@ internal fun buildFactualProfileBadges(
 private fun ProfileBadgeEmblem(
     kind: ProfileBadgeKind,
     earned: Boolean,
-    size: Dp = 16.dp
+    size: Dp = 15.dp
 ) {
     val colors = MaterialTheme.colorScheme
-    val tint = if (earned) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.38f)
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    val tint = if (earned) colors.primary.copy(alpha = 0.92f) else colors.onSurfaceVariant.copy(alpha = 0.38f)
     Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
         val cx = w / 2f
         val cy = h / 2f
-        val strokeWidth = (w * 0.09f).coerceAtLeast(1.15.dp.toPx())
-        val fineWidth = (strokeWidth * 0.78f).coerceAtLeast(1.dp.toPx())
+        val strokeWidth = (w * 0.095f).coerceAtLeast(1.15.dp.toPx())
         val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (kind) {
             ProfileBadgeKind.FIRST_SESSION -> {
-                // Seed compass: crisp ring + cardinal ticks + warm core
-                drawCircle(color = tint, radius = w * 0.36f, style = stroke)
-                drawCircle(color = tint, radius = w * 0.14f)
-                val inner = w * 0.36f
-                val outer = w * 0.47f
-                drawLine(tint.copy(alpha = 0.75f), Offset(cx, cy - inner), Offset(cx, cy - outer), strokeWidth = fineWidth, cap = StrokeCap.Round)
-                drawLine(tint.copy(alpha = 0.75f), Offset(cx, cy + inner), Offset(cx, cy + outer), strokeWidth = fineWidth, cap = StrokeCap.Round)
-                drawLine(tint.copy(alpha = 0.75f), Offset(cx - inner, cy), Offset(cx - outer, cy), strokeWidth = fineWidth, cap = StrokeCap.Round)
-                drawLine(tint.copy(alpha = 0.75f), Offset(cx + inner, cy), Offset(cx + outer, cy), strokeWidth = fineWidth, cap = StrokeCap.Round)
-            }
-            ProfileBadgeKind.HUNDRED_ANSWERS -> {
-                // Faceted cadence diamond with solid inner gem
-                val diamond = Path().apply {
-                    moveTo(cx, h * 0.08f)
-                    lineTo(w * 0.92f, cy)
-                    lineTo(cx, h * 0.92f)
-                    lineTo(w * 0.08f, cy)
+                // Signature 4-point Ikna spark: crisp solid silhouette
+                val spark = Path().apply {
+                    moveTo(cx, h * 0.06f)
+                    quadraticTo(w * 0.56f, h * 0.44f, w * 0.94f, cy)
+                    quadraticTo(w * 0.56f, h * 0.56f, cx, h * 0.94f)
+                    quadraticTo(w * 0.44f, h * 0.56f, w * 0.06f, cy)
+                    quadraticTo(w * 0.44f, h * 0.44f, cx, h * 0.06f)
                     close()
                 }
-                drawPath(diamond, color = tint, style = stroke)
-                if (earned) {
-                    val innerGem = Path().apply {
-                        moveTo(cx, h * 0.32f)
-                        lineTo(w * 0.68f, cy)
-                        lineTo(cx, h * 0.68f)
-                        lineTo(w * 0.32f, cy)
-                        close()
-                    }
-                    drawPath(innerGem, color = tint.copy(alpha = 0.85f))
+                drawPath(spark, color = tint)
+            }
+            ProfileBadgeKind.HUNDRED_ANSWERS -> {
+                // Momentum: three clean ascending solid bars
+                val barW = w * 0.21f
+                val gap = w * 0.11f
+                val startX = (w - (barW * 3f + gap * 2f)) / 2f
+                val corner = if (rounded) CornerRadius(barW * 0.35f) else CornerRadius.Zero
+                val heights = listOf(0.36f, 0.62f, 0.86f)
+                heights.forEachIndexed { idx, frac ->
+                    val bh = h * frac
+                    val alpha = if (idx == 2) 1f else if (idx == 1) 0.78f else 0.56f
+                    drawRoundRect(
+                        color = tint.copy(alpha = tint.alpha * alpha),
+                        topLeft = Offset(startX + idx * (barW + gap), h * 0.93f - bh),
+                        size = Size(barW, bh),
+                        cornerRadius = corner
+                    )
                 }
             }
             ProfileBadgeKind.FIRST_MATURE -> {
-                // Deep memory hexagonal prism with central axis & crown facet
-                val hex = Path().apply {
-                    moveTo(cx, h * 0.07f)
-                    lineTo(w * 0.87f, h * 0.28f)
-                    lineTo(w * 0.87f, h * 0.72f)
-                    lineTo(cx, h * 0.93f)
-                    lineTo(w * 0.13f, h * 0.72f)
-                    lineTo(w * 0.13f, h * 0.28f)
+                // Matured memory: crisp solid bookmark ribbon
+                val ribbon = Path().apply {
+                    moveTo(w * 0.22f, h * 0.10f)
+                    lineTo(w * 0.78f, h * 0.10f)
+                    lineTo(w * 0.78f, h * 0.90f)
+                    lineTo(cx, h * 0.68f)
+                    lineTo(w * 0.22f, h * 0.90f)
                     close()
                 }
-                drawPath(hex, color = tint, style = stroke)
-                drawLine(tint, Offset(cx, h * 0.28f), Offset(cx, h * 0.72f), strokeWidth = fineWidth, cap = StrokeCap.Round)
-                drawCircle(color = tint, radius = w * 0.09f, center = Offset(cx, cy))
+                drawPath(ribbon, color = tint)
             }
             ProfileBadgeKind.MULTILINGUAL -> {
-                // Twin interlocked orbits with shared nexus dot
-                drawCircle(color = tint, radius = w * 0.28f, center = Offset(w * 0.36f, cy), style = stroke)
-                drawCircle(color = tint, radius = w * 0.28f, center = Offset(w * 0.64f, cy), style = stroke)
-                drawCircle(color = tint, radius = w * 0.085f, center = Offset(cx, cy))
+                // Languages: clean minimal globe (outer ring, equator, vertical meridian)
+                val r = w * 0.40f
+                drawCircle(color = tint, radius = r, center = Offset(cx, cy), style = stroke)
+                drawLine(tint.copy(alpha = tint.alpha * 0.85f), Offset(cx - r, cy), Offset(cx + r, cy), strokeWidth = strokeWidth * 0.85f)
+                drawOval(
+                    color = tint.copy(alpha = tint.alpha * 0.85f),
+                    topLeft = Offset(cx - r * 0.46f, cy - r),
+                    size = Size(r * 0.92f, r * 2f),
+                    style = Stroke(width = strokeWidth * 0.85f)
+                )
             }
             ProfileBadgeKind.FIVE_HUNDRED_ANSWERS -> {
-                // Archive lattice (signature ikna 3x3 frame with lit center node)
-                val pad = w * 0.14f
+                // Milestone: clean minimal 3-peak geometric crown
+                val crown = Path().apply {
+                    moveTo(w * 0.12f, h * 0.76f)
+                    lineTo(w * 0.16f, h * 0.30f)
+                    lineTo(w * 0.36f, h * 0.50f)
+                    lineTo(cx, h * 0.20f)
+                    lineTo(w * 0.64f, h * 0.50f)
+                    lineTo(w * 0.84f, h * 0.30f)
+                    lineTo(w * 0.88f, h * 0.76f)
+                    close()
+                }
+                drawPath(crown, color = tint)
+                val baseCorner = if (rounded) CornerRadius(h * 0.06f) else CornerRadius.Zero
                 drawRoundRect(
-                    color = tint,
-                    topLeft = Offset(pad, pad),
-                    size = Size(w - pad * 2f, h - pad * 2f),
-                    cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx()),
-                    style = stroke
+                    color = tint.copy(alpha = tint.alpha * 0.78f),
+                    topLeft = Offset(w * 0.14f, h * 0.82f),
+                    size = Size(w * 0.72f, h * 0.10f),
+                    cornerRadius = baseCorner
                 )
-                drawLine(tint.copy(alpha = 0.72f), Offset(cx, pad), Offset(cx, h - pad), strokeWidth = fineWidth)
-                drawLine(tint.copy(alpha = 0.72f), Offset(pad, cy), Offset(w - pad, cy), strokeWidth = fineWidth)
-                drawCircle(color = tint, radius = w * 0.11f, center = Offset(cx, cy))
             }
         }
     }
@@ -1426,20 +1568,30 @@ private fun ProfileBadgeMedallion(
     onDismissPin: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val shape = if (rounded) CircleShape else RoundedCornerShape(4.dp)
+    val shape = dev.ikna.ui.theme.iknaCompactShape()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    var hoverPopupVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(hovered) {
+        if (hovered) {
+            delay(140L)
+            hoverPopupVisible = true
+        } else {
+            hoverPopupVisible = false
+        }
+    }
     val active = hovered || pinned
+    val showPopup = hoverPopupVisible || pinned
 
+    val restingBg = lerp(colors.surface, colors.surfaceVariant, 0.45f)
     val bg by animateColorAsState(
-        targetValue = colors.primary.copy(alpha = if (active) 0.24f else 0.13f).compositeOver(colors.surface),
-        animationSpec = tween(durationMillis = 120),
+        targetValue = if (active) colors.primary.copy(alpha = 0.16f).compositeOver(colors.surfaceVariant) else restingBg,
+        animationSpec = tween(durationMillis = 100),
         label = "badge_medallion_bg"
     )
     val rim by animateColorAsState(
-        targetValue = colors.primary.copy(alpha = if (active) 0.86f else 0.42f),
-        animationSpec = tween(durationMillis = 120),
+        targetValue = if (active) colors.primary.copy(alpha = 0.62f) else colors.outlineVariant.copy(alpha = 0.50f),
+        animationSpec = tween(durationMillis = 100),
         label = "badge_medallion_rim"
     )
     val density = LocalDensity.current
@@ -1452,7 +1604,7 @@ private fun ProfileBadgeMedallion(
 
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(26.dp)
             .clip(shape)
             .background(bg, shape)
             .border(1.dp, rim, shape)
@@ -1468,33 +1620,14 @@ private fun ProfileBadgeMedallion(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val inset = 2.5.dp.toPx()
-            val innerRim = colors.primary.copy(alpha = if (active) 0.28f else 0.15f)
-            if (rounded) {
-                drawCircle(
-                    color = innerRim,
-                    radius = (size.minDimension / 2f) - inset,
-                    style = Stroke(width = 0.8.dp.toPx())
-                )
-            } else {
-                drawRoundRect(
-                    color = innerRim,
-                    topLeft = Offset(inset, inset),
-                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
-                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-                    style = Stroke(width = 0.8.dp.toPx())
-                )
-            }
-        }
         ProfileBadgeEmblem(
             kind = badge.kind,
             earned = true,
-            size = 15.dp
+            size = 14.dp
         )
 
-        if (active) {
-            val pillShape = if (rounded) RoundedCornerShape(999.dp) else RoundedCornerShape(2.dp)
+        if (showPopup) {
+            val pillShape = dev.ikna.ui.theme.iknaControlShape()
             val pillBg = colors.surfaceVariant.copy(alpha = 0.96f).compositeOver(colors.background)
             Popup(
                 popupPositionProvider = pillPosition,
@@ -1504,7 +1637,7 @@ private fun ProfileBadgeMedallion(
                 Surface(
                     shape = pillShape,
                     color = pillBg,
-                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.48f)),
+                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.42f)),
                     shadowElevation = 6.dp
                 ) {
                     Row(
@@ -1578,40 +1711,65 @@ private fun cleanLanguageDisplayName(code: String): String = when (code.trim().l
 private fun ProfileTabBar(
     selected: ProfileTab,
     onSelect: (ProfileTab) -> Unit,
-    hairline: Color
+    hairline: Color,
+    trailingMeta: String = ""
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.lg)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf(
-                ProfileTab.OVERVIEW to S.t("prof.tab_overview"),
-                ProfileTab.ANALYTICS to S.t("prof.tab_analytics")
-            ).forEach { (tab, title) ->
-                val isSelected = selected == tab
-                Column(
-                    modifier = Modifier
-                        .iknaPointerHand()
-                        .clickable { onSelect(tab) }
-                        .padding(top = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isSelected) colors.onBackground else colors.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    Box(
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                listOf(
+                    ProfileTab.OVERVIEW to S.t("prof.tab_overview"),
+                    ProfileTab.ANALYTICS to S.t("prof.tab_analytics")
+                ).forEach { (tab, title) ->
+                    val isSelected = selected == tab
+                    val tabInteraction = remember(tab) { MutableInteractionSource() }
+                    val tabHovered by tabInteraction.collectIsHoveredAsState()
+                    Column(
                         modifier = Modifier
-                            .width(48.dp)
-                            .height(2.dp)
-                            .background(if (isSelected) colors.primary else Color.Transparent)
-                    )
+                            .hoverable(tabInteraction)
+                            .iknaPointerHand()
+                            .clickable(
+                                interactionSource = tabInteraction,
+                                indication = null,
+                                onClick = { onSelect(tab) }
+                            )
+                            .padding(top = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = when {
+                                isSelected -> colors.onBackground
+                                tabHovered -> colors.onBackground.copy(alpha = 0.86f)
+                                else -> colors.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(48.dp)
+                                .height(2.dp)
+                                .background(if (isSelected) colors.primary else Color.Transparent)
+                        )
+                    }
                 }
+            }
+            if (trailingMeta.isNotBlank()) {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = trailingMeta,
+                    style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
+                    color = colors.onSurfaceVariant.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = Space.md, bottom = 6.dp)
+                )
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))

@@ -1,5 +1,9 @@
 package dev.ikna.ui.decks
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,10 +61,8 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val unifiedFooter = LocalIknaUnifiedFooter.current
     val colors = MaterialTheme.colorScheme
-    val cardFill = lerp(colors.surface, colors.onSurface, 0.04f)
-    val cardBorder = colors.outline.copy(alpha = 0.34f)
-    val cardShape = iknaCardShape()
-    val badgeShape = iknaControlShape()
+    val versionShape = iknaCompactShape()
+    val versionFill = lerp(colors.surface, colors.surfaceVariant, 0.45f)
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
         IknaBrandPatternBackdrop(intensity = 0.72f)
@@ -70,17 +72,18 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = Edge, end = Edge, top = Space.xl, bottom = Space.md),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(start = Edge, end = Edge, top = Space.xl, bottom = Space.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
                 Column(
-                    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Space.md),
+                    modifier = Modifier.widthIn(max = 700.dp).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Space.lg),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Space.xs)
+                        verticalArrangement = Arrangement.spacedBy(Space.sm)
                     ) {
                         IknaWordmark(height = 28.dp)
                         Text(
@@ -95,10 +98,11 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(badgeShape)
-                                    .background(cardFill, badgeShape)
-                                    .border(1.dp, cardBorder, badgeShape)
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .align(Alignment.CenterVertically)
+                                    .clip(versionShape)
+                                    .background(versionFill, versionShape)
+                                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.45f), versionShape)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = S.t("upd.011") + installedVersion,
@@ -106,33 +110,39 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                                     color = colors.onSurfaceVariant
                                 )
                             }
-                            IknaTextButton(S.t("support.changelog"), onClick = {
-                                failed = runCatching { handler.openUri(UpdateCheck.RELEASES_PAGE) }.isFailure
-                            })
+                            IknaTextButton(
+                                label = S.t("support.changelog"),
+                                color = colors.primary,
+                                onClick = {
+                                    failed = runCatching { handler.openUri(UpdateCheck.RELEASES_PAGE) }.isFailure
+                                }
+                            )
                         }
                     }
+
+                    IknaChapterBreak(verticalPadding = 2.dp)
 
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         if (maxWidth >= 560.dp) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                                horizontalArrangement = Arrangement.spacedBy(Space.md)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(Space.lg)
                             ) {
                                 for (pillar in SUPPORT_PILLARS) {
-                                    SupportPillarCard(
+                                    SupportPillarItem(
                                         pillar = pillar,
                                         compact = false,
-                                        modifier = Modifier.weight(1f).fillMaxHeight()
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
                         } else {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(Space.xs)
+                                verticalArrangement = Arrangement.spacedBy(Space.md)
                             ) {
                                 for (pillar in SUPPORT_PILLARS) {
-                                    SupportPillarCard(
+                                    SupportPillarItem(
                                         pillar = pillar,
                                         compact = true,
                                         modifier = Modifier.fillMaxWidth()
@@ -142,22 +152,19 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                         }
                     }
 
+                    IknaChapterBreak(verticalPadding = 2.dp)
+
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(cardShape)
-                            .background(cardFill, cardShape)
-                            .border(1.dp, cardBorder, cardShape)
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(Space.sm),
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Space.md),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             text = S.t("support.body"),
-                            modifier = Modifier.widthIn(max = 580.dp),
+                            modifier = Modifier.widthIn(max = 560.dp),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurface
+                            color = colors.onSurfaceVariant
                         )
                         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                             if (maxWidth >= 340.dp) {
@@ -212,31 +219,27 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun SupportPillarCard(
+private fun SupportPillarItem(
     pillar: SupportPillar,
     compact: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val cardShape = iknaCardShape()
-    val badgeShape = iknaControlShape()
-    val fill = lerp(colors.surface, colors.onSurface, 0.04f)
-    val frameModifier = modifier
-        .clip(cardShape)
-        .background(fill, cardShape)
-        .border(1.dp, colors.outline.copy(alpha = 0.34f), cardShape)
+    val iconShape = iknaCompactShape()
+    val iconFill = lerp(colors.surface, colors.surfaceVariant, 0.48f)
 
     if (compact) {
         Row(
-            modifier = frameModifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
             verticalAlignment = Alignment.Top
         ) {
             Box(
                 modifier = Modifier
                     .size(28.dp)
-                    .clip(badgeShape)
-                    .background(colors.primary.copy(alpha = 0.13f), badgeShape),
+                    .clip(iconShape)
+                    .background(iconFill, iconShape)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.45f), iconShape),
                 contentAlignment = Alignment.Center
             ) {
                 IknaGlyphIcon(
@@ -247,7 +250,7 @@ private fun SupportPillarCard(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = S.t(pillar.titleKey),
@@ -264,20 +267,21 @@ private fun SupportPillarCard(
         }
     } else {
         Column(
-            modifier = frameModifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(badgeShape)
-                    .background(colors.primary.copy(alpha = 0.13f), badgeShape),
+                    .size(30.dp)
+                    .clip(iconShape)
+                    .background(iconFill, iconShape)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.45f), iconShape),
                 contentAlignment = Alignment.Center
             ) {
                 IknaGlyphIcon(
                     glyph = pillar.glyph,
                     color = colors.primary,
-                    size = 16.dp
+                    size = 15.dp
                 )
             }
             Text(
@@ -302,6 +306,7 @@ private fun SupportLinkTile(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val controlColors = LocalIknaControlColors.current
     val shape = iknaControlShape()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -309,12 +314,35 @@ private fun SupportLinkTile(
     val motionEnabled = LocalIknaMotionEnabled.current
     val scale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.96f)
     val sound = LocalIknaSoundFeedback.current
-    val fill = lerp(colors.surface, colors.onSurface, if (hovered || pressed) 0.09f else 0.05f)
-    val border = if (hovered || pressed) colors.primary.copy(alpha = 0.65f) else colors.outline.copy(alpha = 0.38f)
+    val restFill = lerp(colors.surface, colors.surfaceVariant, 0.35f)
+    val fill by animateColorAsState(
+        targetValue = when {
+            pressed -> controlColors.pressed
+            hovered -> controlColors.hover
+            else -> restFill
+        },
+        animationSpec = if (motionEnabled) tween(
+            durationMillis = Motion.controlChangeDurationMillis,
+            easing = LinearOutSlowInEasing
+        ) else snap(),
+        label = "support-link-fill"
+    )
+    val border by animateColorAsState(
+        targetValue = when {
+            hovered || pressed -> colors.primary.copy(alpha = 0.58f)
+            else -> colors.outlineVariant.copy(alpha = 0.48f)
+        },
+        animationSpec = if (motionEnabled) tween(
+            durationMillis = Motion.controlChangeDurationMillis,
+            easing = LinearOutSlowInEasing
+        ) else snap(),
+        label = "support-link-border"
+    )
+    val iconTint = if (hovered || pressed) colors.primary else colors.onSurface.copy(alpha = 0.88f)
 
     Column(
         modifier = modifier
-            .heightIn(min = 76.dp)
+            .heightIn(min = 70.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -336,13 +364,13 @@ private fun SupportLinkTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.xs, Alignment.CenterVertically)
     ) {
-        SupportBrandMark(destination.icon)
+        SupportBrandMark(destination.icon, tint = iconTint, size = 20.dp)
         Text(
             text = S.t(destination.label),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Medium,
-            color = colors.onSurface,
+            color = if (hovered || pressed) colors.onBackground else colors.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

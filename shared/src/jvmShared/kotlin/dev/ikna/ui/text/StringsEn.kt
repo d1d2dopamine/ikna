@@ -397,7 +397,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	// НОЛЬ
 	"set.120" to "ZERO",
 	// НЕЙТРАЛЬНАЯ
-	"set.121" to "NEUTRAL",
+	"set.121" to "COFFEE",
 	// РОЗА
 	"set.125" to "ROSE",
 	// ИНЕЙ
@@ -964,7 +964,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	"src.006" to "Card hidden · report copied",
 	"src.007" to "SOURCE",
 	"search.001" to "Search decks",
-	"search.002" to "Searches only decks already installed on this phone. No network is used.",
+	"search.002" to "Searches only decks already installed on this device. No network is used.",
 	"search.003" to "Phrase, sentence or translation",
 	"search.004" to "SEARCH",
 	"search.005" to "SEARCHING…",
@@ -1266,7 +1266,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
     "sync.profile.use_other_named" to "Take data from {device}",
     "prof.settings_hint" to "Stored locally on this device ({device}). Used on PNG stats cards and to identify this device during LAN sync.",
     "prof.title" to "LOCAL PROFILE",
-    "prof.default_name" to "Local learner",
+    "prof.default_name" to "My profile",
     "prof.local_note" to "Stored only on this device. No account, no streaks.",
     "prof.edit_name" to "Edit profile",
     "prof.cancel" to "Cancel",

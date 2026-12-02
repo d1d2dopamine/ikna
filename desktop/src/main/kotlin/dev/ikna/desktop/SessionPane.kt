@@ -497,13 +497,14 @@ private fun SessionPaneContent(
                 // uses this bounded eight-percent line. The shared gesture still
                 // measures real drag latency and release velocity unchanged.
                 val swipeLine = (cardWidthPx * 0.08f).coerceIn(40f, 112f)
+                val upcoming = cards.getOrNull(index + 1)
                 Box(Modifier.fillMaxSize().clipToBounds()) {
                     SwipeableCard(
                         key = current.card.key + ":" + index,
                         revealed = revealed,
                         animations = settings.animations,
                         haptics = settings.haptics,
-                        hasNextCard = index + 1 < cards.size,
+                        hasNextCard = upcoming != null,
                         saving = saving,
                         shortcuts = CardShortcuts(
                             reveal = hotkeys[HotkeyAction.REVEAL]?.encoded,
@@ -517,7 +518,35 @@ private fun SessionPaneContent(
                         onProgrammaticSwipeHandled = { token ->
                             if (programmaticSwipe?.token == token) programmaticSwipe = null
                         },
-                        threshold = swipeLine
+                        threshold = swipeLine,
+                        nextContent = upcoming?.let { next ->
+                            val nextMode = settings.phoneticsFor(next.chunk.packId)
+                            {
+                                ChunkCard(
+                                    label = S.t(if (next.isFirstContact && cards.take(index + 1).none { it.card.key == next.card.key }) "card.new" else "card.review"),
+                                    language = next.chunk.lang.takeUnless { it == NO_LANG },
+                                    deck = sessionDecks[next.chunk.packId],
+                                    look = settings.lookFor(next.chunk.packId),
+                                    prompt = next.prompt,
+                                    answer = next.answer,
+                                    promptTarget = next.promptTarget,
+                                    answerTarget = next.answerTarget,
+                                    promptTranscription = Phonetics.line(
+                                        ipa = next.promptIpa,
+                                        lang = next.chunk.lang,
+                                        mode = nextMode
+                                    ),
+                                    answerTranscription = null,
+                                    hint = null,
+                                    sourceLabel = null,
+                                    onSource = null,
+                                    revealed = false,
+                                    onTap = {},
+                                    tapEnabled = false,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
                     ) {
                         ChunkCard(
                             label = S.t(if (current.isFirstContact && cards.take(index).none { it.card.key == current.card.key }) "card.new" else "card.review"),

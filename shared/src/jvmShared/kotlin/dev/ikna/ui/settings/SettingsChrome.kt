@@ -503,8 +503,8 @@ fun IknaSettingsSidebar(
                 targetValue = when {
                     active -> controlColors.fill
                     pressed -> controlColors.pressed.copy(alpha = 0.65f)
-                    hovered -> controlColors.idle.copy(alpha = 0.90f)
-                    else -> Color.Transparent
+                    hovered -> controlColors.hover.copy(alpha = 0.55f)
+                    else -> controlColors.hover.copy(alpha = 0f)
                 },
                 animationSpec = if (motionEnabled) tween(Motion.controlChangeDurationMillis) else snap(),
                 label = "settings-nav-fill"

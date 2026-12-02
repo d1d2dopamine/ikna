@@ -91,32 +91,32 @@ fun Modifier.readable(): Modifier = this.widthIn(max = ReadableWidth)
 val LocalIknaMotionEnabled = staticCompositionLocalOf { true }
 
 object Motion {
-    /** A complete Shared Axis X route change. */
-    const val sharedAxisDurationMillis = 280
+    /** A crisp Shared Axis X route change — fast enough to feel immediate, clear enough to read direction. */
+    const val sharedAxisDurationMillis = 140
 
-    /** Incoming content waits until the outgoing route is fully clear. */
-    const val sharedAxisFadeInDelayMillis = 90
+    /** Incoming content waits briefly while the outgoing route clears. */
+    const val sharedAxisFadeInDelayMillis = 40
 
-    /** The new route reaches full opacity exactly as its translation finishes. */
-    const val sharedAxisFadeInDurationMillis = 190
+    /** The new route reaches full opacity as its translation finishes. */
+    const val sharedAxisFadeInDurationMillis = 100
 
-    /** The old route owns the first phase, then yields the surface completely. */
-    const val sharedAxisFadeOutDurationMillis = 90
+    /** The old route yields the surface quickly without lingering. */
+    const val sharedAxisFadeOutDurationMillis = 40
 
     /** Small enough to read as continuity rather than as a full-screen carousel. */
     val sharedAxisTravel = 14.dp
 
     /** Settings section jumps use the same calm rhythm, not navigation geometry. */
-    const val sectionScrollDurationMillis = 180
+    const val sectionScrollDurationMillis = 140
 
-    /** Switches, chips and enabled states acknowledge a deliberate tap. */
-    const val controlChangeDurationMillis = 160
+    /** Switches, chips and enabled states respond immediately to a tap. */
+    const val controlChangeDurationMillis = 90
 
-    /** Conditional settings content changes shape without jumping. */
-    const val contentChangeDurationMillis = 200
+    /** Conditional settings content changes shape cleanly without sluggishness. */
+    const val contentChangeDurationMillis = 130
 
     /** Progress follows real work while filtering noisy per-chunk updates. */
-    const val progressChangeDurationMillis = 260
+    const val progressChangeDurationMillis = 180
 
     /** A moving Signal Frame makes one calm perimeter circuit. */
     const val signalFrameCycleDurationMillis = 2800
@@ -153,10 +153,10 @@ object Motion {
      */
     fun thrown(speedPxPerSecond: Float, haste: Float = 1f): AnimationSpec<Float> {
         val speed = max(abs(speedPxPerSecond), 0f)
-        // Smooth, deliberate exit: a fast flick leaves in ~210ms and a slow push in ~320ms.
-        val base = (320f - speed / 38f).coerceIn(210f, 320f)
+        // Snappy physical exit: a fast flick leaves in ~105ms and a deliberate drag in ~160ms.
+        val base = (160f - speed / 65f).coerceIn(105f, 160f)
         val scale = if (haste <= 0f) 1f else haste
-        val millis = (base / scale).coerceIn(180f, 380f).toInt()
+        val millis = (base / scale).coerceIn(90f, 195f).toInt()
         return tween(durationMillis = millis, easing = FastOutLinearInEasing)
     }
 }

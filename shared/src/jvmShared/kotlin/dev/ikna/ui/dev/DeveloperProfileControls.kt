@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.dev.IknaDataProfile
 import dev.ikna.data.dev.DeveloperScenario
 import dev.ikna.ui.text.S
+import dev.ikna.ui.theme.IknaDeveloperBadge
 import dev.ikna.ui.theme.IknaDialog
 import dev.ikna.ui.theme.IknaWideButton
 
@@ -23,7 +25,13 @@ fun DeveloperProfileControls(
     var error by remember(profile) { mutableStateOf<String?>(null) }
     val active = profile == IknaDataProfile.DEVELOPER
     Column {
-        Text(S.t("dev.002"), style = MaterialTheme.typography.titleMedium)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(S.t("dev.002"), style = MaterialTheme.typography.titleMedium)
+            if (active) IknaDeveloperBadge()
+        }
         Text(S.t(if (active) "dev.026" else "dev.003"), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
         IknaWideButton(label = S.t(if (active) "dev.006" else "dev.005"),

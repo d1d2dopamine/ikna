@@ -67,10 +67,14 @@ fun controlColors(p: IknaPalette): IknaControlColors {
     )
 }
 
-/** Rich primary button fill softened slightly against background so near-white accents stay refined. */
+/** Rich primary button fill softened against background so near-white accents stay calm instead of blinding bricks. */
 private fun primarySurface(p: IknaPalette, strength: Float): Color {
     val accentLuma = relativeLuminance(p.accent)
-    val capped = if (!p.light && accentLuma > 0.72) (strength * 0.86f).coerceIn(0.60f, 0.85f) else strength
+    val capped = when {
+        !p.light && accentLuma > 0.72 -> (strength * 0.72f).coerceIn(0.48f, 0.70f)
+        !p.light && accentLuma > 0.45 -> (strength * 0.84f).coerceIn(0.62f, 0.82f)
+        else -> strength
+    }
     return blend(p.background, p.accent, capped)
 }
 

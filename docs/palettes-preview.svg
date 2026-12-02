@@ -4,772 +4,772 @@
 <rect width="100%" height="100%" fill="#26292D"/>
 <text x="20" y="28" fill="#CFD2D6" font-family="Arial, sans-serif" font-size="20">IKNA / QUIET CONTROLS / GREY LIGHT LIGHTING</text>
 <text x="20" y="55" fill="#B0B5BD" font-family="Arial, sans-serif" font-size="14">Source-derived colour study. Dark left / Grey right. Not an application screenshot.</text>
-<rect x="10" y="76" width="685" height="184" fill="#0B1120"/>
-<text x="28" y="103" fill="#E5EAF4" font-family="Arial, sans-serif" font-size="19">INK / DARK</text>
-<text x="28" y="125" fill="#78859C" font-family="Arial, sans-serif" font-size="12">background #0B1120 / accent #FF7A5C</text>
-<text x="28" y="148" fill="#E5EAF4" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="165" width="122" height="37" fill="#B65B4A"/>
-<rect x="29" y="166" width="120" height="35" fill="#281E27"/>
-<text x="38" y="188" fill="#E5EAF4" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="165" width="122" height="37" fill="#69768C"/>
-<rect x="165" y="166" width="120" height="35" fill="#0B1120"/>
-<text x="174" y="188" fill="#E5EAF4" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="165" width="122" height="37" fill="#B65B4A"/>
-<rect x="310" y="167" width="118" height="33" fill="#281E27"/>
-<text x="318" y="188" fill="#E5EAF4" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="167" width="56" height="32" fill="#69768C"/>
-<rect x="449" y="168" width="54" height="30" fill="#131927"/>
-<rect x="452" y="171" width="24" height="24" fill="#69768C"/>
-<rect x="453" y="172" width="22" height="22" fill="#131927"/>
-<text x="510" y="188" fill="#78859C" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="167" width="56" height="32" fill="#B65B4A"/>
-<rect x="541" y="168" width="54" height="30" fill="#281E27"/>
-<rect x="568" y="171" width="24" height="24" fill="#B65B4A"/>
-<rect x="569" y="172" width="22" height="22" fill="#B65B4A"/>
-<text x="602" y="188" fill="#78859C" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="227" fill="#8C929E" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="213" width="106" height="29" fill="#69768C"/>
-<rect x="171" y="214" width="104" height="27" fill="#302129"/>
-<text x="182" y="233" fill="#E5EAF4" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="213" width="106" height="29" fill="#B65B4A"/>
-<rect x="290" y="214" width="104" height="27" fill="#37242B"/>
-<text x="301" y="233" fill="#E5EAF4" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="227" fill="#78859C" font-family="Arial, sans-serif" font-size="12">quiet text 4.64:1</text>
-<text x="420" y="244" fill="#78859C" font-family="Arial, sans-serif" font-size="12">background luminance 0.006</text>
-<rect x="705" y="76" width="685" height="184" fill="#282934"/>
-<text x="723" y="103" fill="#E2E8F5" font-family="Arial, sans-serif" font-size="19">INK / GREY</text>
-<text x="723" y="125" fill="#95A2BA" font-family="Arial, sans-serif" font-size="12">background #282934 / accent #FF8A70</text>
-<text x="723" y="148" fill="#E2E8F5" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="165" width="122" height="37" fill="#CF7463"/>
-<rect x="724" y="166" width="120" height="35" fill="#42353B"/>
-<text x="733" y="188" fill="#E2E8F5" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="165" width="122" height="37" fill="#838EA3"/>
-<rect x="860" y="166" width="120" height="35" fill="#282934"/>
-<text x="869" y="188" fill="#E2E8F5" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="165" width="122" height="37" fill="#CF7463"/>
-<rect x="1005" y="167" width="118" height="33" fill="#42353B"/>
-<text x="1013" y="188" fill="#E2E8F5" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="167" width="56" height="32" fill="#838EA3"/>
-<rect x="1144" y="168" width="54" height="30" fill="#2F303B"/>
-<rect x="1147" y="171" width="24" height="24" fill="#838EA3"/>
-<rect x="1148" y="172" width="22" height="22" fill="#2F303B"/>
-<text x="1205" y="188" fill="#95A2BA" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="167" width="56" height="32" fill="#CF7463"/>
-<rect x="1236" y="168" width="54" height="30" fill="#42353B"/>
-<rect x="1263" y="171" width="24" height="24" fill="#CF7463"/>
-<rect x="1264" y="172" width="22" height="22" fill="#CF7463"/>
-<text x="1297" y="188" fill="#95A2BA" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="227" fill="#A8ACB8" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="213" width="106" height="29" fill="#838EA3"/>
-<rect x="866" y="214" width="104" height="27" fill="#48383D"/>
-<text x="877" y="233" fill="#E2E8F5" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="213" width="106" height="29" fill="#CF7463"/>
-<rect x="985" y="214" width="104" height="27" fill="#4F3A3F"/>
-<text x="996" y="233" fill="#E2E8F5" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="227" fill="#95A2BA" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="1115" y="244" fill="#95A2BA" font-family="Arial, sans-serif" font-size="12">background luminance 0.023</text>
-<rect x="10" y="270" width="685" height="184" fill="#0F1712"/>
-<text x="28" y="297" fill="#E8EEE4" font-family="Arial, sans-serif" font-size="19">LIBRARY / DARK</text>
-<text x="28" y="319" fill="#7D9083" font-family="Arial, sans-serif" font-size="12">background #0F1712 / accent #E3B45E</text>
-<text x="28" y="342" fill="#E8EEE4" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="359" width="122" height="37" fill="#957B42"/>
-<rect x="29" y="360" width="120" height="35" fill="#282A1B"/>
-<text x="38" y="382" fill="#E8EEE4" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="359" width="122" height="37" fill="#718376"/>
-<rect x="165" y="360" width="120" height="35" fill="#0F1712"/>
-<text x="174" y="382" fill="#E8EEE4" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="359" width="122" height="37" fill="#957B42"/>
-<rect x="310" y="361" width="118" height="33" fill="#282A1B"/>
-<text x="318" y="382" fill="#E8EEE4" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="361" width="56" height="32" fill="#718376"/>
-<rect x="449" y="362" width="54" height="30" fill="#171F19"/>
-<rect x="452" y="365" width="24" height="24" fill="#718376"/>
-<rect x="453" y="366" width="22" height="22" fill="#171F19"/>
-<text x="510" y="382" fill="#7D9083" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="361" width="56" height="32" fill="#957B42"/>
-<rect x="541" y="362" width="54" height="30" fill="#282A1B"/>
-<rect x="568" y="365" width="24" height="24" fill="#957B42"/>
-<rect x="569" y="366" width="22" height="22" fill="#957B42"/>
-<text x="602" y="382" fill="#7D9083" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="421" fill="#979D95" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="407" width="106" height="29" fill="#718376"/>
-<rect x="171" y="408" width="104" height="27" fill="#2F2F1D"/>
-<text x="182" y="427" fill="#E8EEE4" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="407" width="106" height="29" fill="#957B42"/>
-<rect x="290" y="408" width="104" height="27" fill="#353320"/>
-<text x="301" y="427" fill="#E8EEE4" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="421" fill="#7D9083" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
-<text x="420" y="438" fill="#7D9083" font-family="Arial, sans-serif" font-size="12">background luminance 0.008</text>
-<rect x="705" y="270" width="685" height="184" fill="#202C27"/>
-<text x="723" y="297" fill="#E2ECE5" font-family="Arial, sans-serif" font-size="19">LIBRARY / GREY</text>
-<text x="723" y="319" fill="#92A699" font-family="Arial, sans-serif" font-size="12">background #202C27 / accent #EDC16C</text>
-<text x="723" y="342" fill="#E2ECE5" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="359" width="122" height="37" fill="#AC9156"/>
-<rect x="724" y="360" width="120" height="35" fill="#393E2F"/>
-<text x="733" y="382" fill="#E2ECE5" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="359" width="122" height="37" fill="#86998D"/>
-<rect x="860" y="360" width="120" height="35" fill="#202C27"/>
-<text x="869" y="382" fill="#E2ECE5" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="359" width="122" height="37" fill="#AC9156"/>
-<rect x="1005" y="361" width="118" height="33" fill="#393E2F"/>
-<text x="1013" y="382" fill="#E2ECE5" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="361" width="56" height="32" fill="#86998D"/>
-<rect x="1144" y="362" width="54" height="30" fill="#27332E"/>
-<rect x="1147" y="365" width="24" height="24" fill="#86998D"/>
-<rect x="1148" y="366" width="22" height="22" fill="#27332E"/>
-<text x="1205" y="382" fill="#92A699" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="361" width="56" height="32" fill="#AC9156"/>
-<rect x="1236" y="362" width="54" height="30" fill="#393E2F"/>
-<rect x="1263" y="365" width="24" height="24" fill="#AC9156"/>
-<rect x="1264" y="366" width="22" height="22" fill="#AC9156"/>
-<text x="1297" y="382" fill="#92A699" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="421" fill="#ACB7B0" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="407" width="106" height="29" fill="#86998D"/>
-<rect x="866" y="408" width="104" height="27" fill="#3F4231"/>
-<text x="877" y="427" fill="#E2ECE5" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="407" width="106" height="29" fill="#AC9156"/>
-<rect x="985" y="408" width="104" height="27" fill="#454733"/>
-<text x="996" y="427" fill="#E2ECE5" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="421" fill="#92A699" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="1115" y="438" fill="#92A699" font-family="Arial, sans-serif" font-size="12">background luminance 0.023</text>
-<rect x="10" y="464" width="685" height="184" fill="#17100C"/>
-<text x="28" y="491" fill="#F2E6D9" font-family="Arial, sans-serif" font-size="19">EMBER / DARK</text>
-<text x="28" y="513" fill="#9C8574" font-family="Arial, sans-serif" font-size="12">background #17100C / accent #F2683C</text>
-<text x="28" y="536" fill="#F2E6D9" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="553" width="122" height="37" fill="#BF5331"/>
-<rect x="29" y="554" width="120" height="35" fill="#311B12"/>
-<text x="38" y="576" fill="#F2E6D9" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="553" width="122" height="37" fill="#857062"/>
-<rect x="165" y="554" width="120" height="35" fill="#17100C"/>
-<text x="174" y="576" fill="#F2E6D9" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="553" width="122" height="37" fill="#BF5331"/>
-<rect x="310" y="555" width="118" height="33" fill="#311B12"/>
-<text x="318" y="576" fill="#F2E6D9" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="555" width="56" height="32" fill="#857062"/>
-<rect x="449" y="556" width="54" height="30" fill="#1F1713"/>
-<rect x="452" y="559" width="24" height="24" fill="#857062"/>
-<rect x="453" y="560" width="22" height="22" fill="#1F1713"/>
-<text x="510" y="576" fill="#9C8574" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="555" width="56" height="32" fill="#BF5331"/>
-<rect x="541" y="556" width="54" height="30" fill="#311B12"/>
-<rect x="568" y="559" width="24" height="24" fill="#BF5331"/>
-<rect x="569" y="560" width="22" height="22" fill="#BF5331"/>
-<text x="602" y="576" fill="#9C8574" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="615" fill="#988E85" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="601" width="106" height="29" fill="#857062"/>
-<rect x="171" y="602" width="104" height="27" fill="#381D13"/>
-<text x="182" y="621" fill="#F2E6D9" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="601" width="106" height="29" fill="#BF5331"/>
-<rect x="290" y="602" width="104" height="27" fill="#3E2015"/>
-<text x="301" y="621" fill="#F2E6D9" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="615" fill="#9C8574" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
-<text x="420" y="632" fill="#9C8574" font-family="Arial, sans-serif" font-size="12">background luminance 0.006</text>
-<rect x="705" y="464" width="685" height="184" fill="#2E2622"/>
-<text x="723" y="491" fill="#EFE6DC" font-family="Arial, sans-serif" font-size="19">EMBER / GREY</text>
-<text x="723" y="513" fill="#A8978A" font-family="Arial, sans-serif" font-size="12">background #2E2622 / accent #FF885E</text>
-<text x="723" y="536" fill="#EFE6DC" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="553" width="122" height="37" fill="#D17351"/>
-<rect x="724" y="554" width="120" height="35" fill="#473229"/>
-<text x="733" y="576" fill="#EFE6DC" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="553" width="122" height="37" fill="#998A7E"/>
-<rect x="860" y="554" width="120" height="35" fill="#2E2622"/>
-<text x="869" y="576" fill="#EFE6DC" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="553" width="122" height="37" fill="#D17351"/>
-<rect x="1005" y="555" width="118" height="33" fill="#473229"/>
-<text x="1013" y="576" fill="#EFE6DC" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="555" width="56" height="32" fill="#998A7E"/>
-<rect x="1144" y="556" width="54" height="30" fill="#352D29"/>
-<rect x="1147" y="559" width="24" height="24" fill="#998A7E"/>
-<rect x="1148" y="560" width="22" height="22" fill="#352D29"/>
-<text x="1205" y="576" fill="#A8978A" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="555" width="56" height="32" fill="#D17351"/>
-<rect x="1236" y="556" width="54" height="30" fill="#473229"/>
-<rect x="1263" y="559" width="24" height="24" fill="#D17351"/>
-<rect x="1264" y="560" width="22" height="22" fill="#D17351"/>
-<text x="1297" y="576" fill="#A8978A" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="615" fill="#B2AAA1" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="601" width="106" height="29" fill="#998A7E"/>
-<rect x="866" y="602" width="104" height="27" fill="#4D352B"/>
-<text x="877" y="621" fill="#EFE6DC" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="601" width="106" height="29" fill="#D17351"/>
-<rect x="985" y="602" width="104" height="27" fill="#54382D"/>
-<text x="996" y="621" fill="#EFE6DC" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="615" fill="#A8978A" font-family="Arial, sans-serif" font-size="12">quiet text 4.62:1</text>
-<text x="1115" y="632" fill="#A8978A" font-family="Arial, sans-serif" font-size="12">background luminance 0.021</text>
-<rect x="10" y="658" width="685" height="184" fill="#150F1C"/>
-<text x="28" y="685" fill="#EDE6F1" font-family="Arial, sans-serif" font-size="19">PLUM / DARK</text>
-<text x="28" y="707" fill="#897D94" font-family="Arial, sans-serif" font-size="12">background #150F1C / accent #45D6A6</text>
-<text x="28" y="730" fill="#EDE6F1" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="747" width="122" height="37" fill="#338A71"/>
-<rect x="29" y="748" width="120" height="35" fill="#1B272D"/>
-<text x="38" y="770" fill="#EDE6F1" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="747" width="122" height="37" fill="#83778D"/>
-<rect x="165" y="748" width="120" height="35" fill="#150F1C"/>
-<text x="174" y="770" fill="#EDE6F1" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="747" width="122" height="37" fill="#338A71"/>
-<rect x="310" y="749" width="118" height="33" fill="#1B272D"/>
-<text x="318" y="770" fill="#EDE6F1" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="749" width="56" height="32" fill="#83778D"/>
-<rect x="449" y="750" width="54" height="30" fill="#1D1723"/>
-<rect x="452" y="753" width="24" height="24" fill="#83778D"/>
-<rect x="453" y="754" width="22" height="22" fill="#1D1723"/>
-<text x="510" y="770" fill="#897D94" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="749" width="56" height="32" fill="#338A71"/>
-<rect x="541" y="750" width="54" height="30" fill="#1B272D"/>
-<rect x="568" y="753" width="24" height="24" fill="#338A71"/>
-<rect x="569" y="754" width="22" height="22" fill="#338A71"/>
-<text x="602" y="770" fill="#897D94" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="809" fill="#9C96A1" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="795" width="106" height="29" fill="#83778D"/>
-<rect x="171" y="796" width="104" height="27" fill="#1C2D31"/>
-<text x="182" y="815" fill="#EDE6F1" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="795" width="106" height="29" fill="#338A71"/>
-<rect x="290" y="796" width="104" height="27" fill="#1E3335"/>
-<text x="301" y="815" fill="#EDE6F1" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="809" fill="#897D94" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="420" y="826" fill="#897D94" font-family="Arial, sans-serif" font-size="12">background luminance 0.006</text>
+<rect x="10" y="76" width="685" height="184" fill="#141926"/>
+<text x="28" y="103" fill="#DDE3EE" font-family="Arial, sans-serif" font-size="19">INK / DARK</text>
+<text x="28" y="125" fill="#8895AC" font-family="Arial, sans-serif" font-size="12">background #141926 / accent #E38D76</text>
+<text x="28" y="148" fill="#DDE3EE" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="165" width="122" height="37" fill="#AB6D60"/>
+<rect x="29" y="166" width="120" height="35" fill="#2D2730"/>
+<text x="38" y="188" fill="#DDE3EE" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="165" width="122" height="37" fill="#727E93"/>
+<rect x="165" y="166" width="120" height="35" fill="#141926"/>
+<text x="174" y="188" fill="#DDE3EE" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="165" width="122" height="37" fill="#AB6D60"/>
+<rect x="310" y="167" width="118" height="33" fill="#2D2730"/>
+<text x="318" y="188" fill="#DDE3EE" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="167" width="56" height="32" fill="#727E93"/>
+<rect x="449" y="168" width="54" height="30" fill="#1B202D"/>
+<rect x="452" y="171" width="24" height="24" fill="#727E93"/>
+<rect x="453" y="172" width="22" height="22" fill="#1B202D"/>
+<text x="510" y="188" fill="#8895AC" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="167" width="56" height="32" fill="#AB6D60"/>
+<rect x="541" y="168" width="54" height="30" fill="#2D2730"/>
+<rect x="568" y="171" width="24" height="24" fill="#AB6D60"/>
+<rect x="569" y="172" width="22" height="22" fill="#AB6D60"/>
+<text x="602" y="188" fill="#8895AC" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="227" fill="#949AA6" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="213" width="106" height="29" fill="#727E93"/>
+<rect x="171" y="214" width="104" height="27" fill="#332A32"/>
+<text x="182" y="233" fill="#DDE3EE" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="213" width="106" height="29" fill="#AB6D60"/>
+<rect x="290" y="214" width="104" height="27" fill="#392E34"/>
+<text x="301" y="233" fill="#DDE3EE" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="227" fill="#8895AC" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
+<text x="420" y="244" fill="#8895AC" font-family="Arial, sans-serif" font-size="12">background luminance 0.010</text>
+<rect x="705" y="76" width="685" height="184" fill="#272933"/>
+<text x="723" y="103" fill="#DFE5F0" font-family="Arial, sans-serif" font-size="19">INK / GREY</text>
+<text x="723" y="125" fill="#9BA7BC" font-family="Arial, sans-serif" font-size="12">background #272933 / accent #EC9A84</text>
+<text x="723" y="148" fill="#DFE5F0" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="165" width="122" height="37" fill="#BD7F70"/>
+<rect x="724" y="166" width="120" height="35" fill="#3F373D"/>
+<text x="733" y="188" fill="#DFE5F0" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="165" width="122" height="37" fill="#848FA1"/>
+<rect x="860" y="166" width="120" height="35" fill="#272933"/>
+<text x="869" y="188" fill="#DFE5F0" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="165" width="122" height="37" fill="#BD7F70"/>
+<rect x="1005" y="167" width="118" height="33" fill="#3F373D"/>
+<text x="1013" y="188" fill="#DFE5F0" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="167" width="56" height="32" fill="#848FA1"/>
+<rect x="1144" y="168" width="54" height="30" fill="#2D303A"/>
+<rect x="1147" y="171" width="24" height="24" fill="#848FA1"/>
+<rect x="1148" y="172" width="22" height="22" fill="#2D303A"/>
+<text x="1205" y="188" fill="#9BA7BC" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="167" width="56" height="32" fill="#BD7F70"/>
+<rect x="1236" y="168" width="54" height="30" fill="#3F373D"/>
+<rect x="1263" y="171" width="24" height="24" fill="#BD7F70"/>
+<rect x="1264" y="172" width="22" height="22" fill="#BD7F70"/>
+<text x="1297" y="188" fill="#9BA7BC" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="227" fill="#A9AEB8" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="213" width="106" height="29" fill="#848FA1"/>
+<rect x="866" y="214" width="104" height="27" fill="#453A3F"/>
+<text x="877" y="233" fill="#DFE5F0" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="213" width="106" height="29" fill="#BD7F70"/>
+<rect x="985" y="214" width="104" height="27" fill="#4A3D42"/>
+<text x="996" y="233" fill="#DFE5F0" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="227" fill="#9BA7BC" font-family="Arial, sans-serif" font-size="12">quiet text 4.63:1</text>
+<text x="1115" y="244" fill="#9BA7BC" font-family="Arial, sans-serif" font-size="12">background luminance 0.023</text>
+<rect x="10" y="270" width="685" height="184" fill="#141C17"/>
+<text x="28" y="297" fill="#DFE6DC" font-family="Arial, sans-serif" font-size="19">LIBRARY / DARK</text>
+<text x="28" y="319" fill="#889B8E" font-family="Arial, sans-serif" font-size="12">background #141C17 / accent #D7B26E</text>
+<text x="28" y="342" fill="#DFE6DC" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="359" width="122" height="37" fill="#958051"/>
+<rect x="29" y="360" width="120" height="35" fill="#2B2E21"/>
+<text x="38" y="382" fill="#DFE6DC" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="359" width="122" height="37" fill="#75877B"/>
+<rect x="165" y="360" width="120" height="35" fill="#141C17"/>
+<text x="174" y="382" fill="#DFE6DC" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="359" width="122" height="37" fill="#958051"/>
+<rect x="310" y="361" width="118" height="33" fill="#2B2E21"/>
+<text x="318" y="382" fill="#DFE6DC" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="361" width="56" height="32" fill="#75877B"/>
+<rect x="449" y="362" width="54" height="30" fill="#1B231E"/>
+<rect x="452" y="365" width="24" height="24" fill="#75877B"/>
+<rect x="453" y="366" width="22" height="22" fill="#1B231E"/>
+<text x="510" y="382" fill="#889B8E" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="361" width="56" height="32" fill="#958051"/>
+<rect x="541" y="362" width="54" height="30" fill="#2B2E21"/>
+<rect x="568" y="365" width="24" height="24" fill="#958051"/>
+<rect x="569" y="366" width="22" height="22" fill="#958051"/>
+<text x="602" y="382" fill="#889B8E" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="421" fill="#9AA299" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="407" width="106" height="29" fill="#75877B"/>
+<rect x="171" y="408" width="104" height="27" fill="#313324"/>
+<text x="182" y="427" fill="#DFE6DC" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="407" width="106" height="29" fill="#958051"/>
+<rect x="290" y="408" width="104" height="27" fill="#373727"/>
+<text x="301" y="427" fill="#DFE6DC" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="421" fill="#889B8E" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
+<text x="420" y="438" fill="#889B8E" font-family="Arial, sans-serif" font-size="12">background luminance 0.010</text>
+<rect x="705" y="270" width="685" height="184" fill="#222C26"/>
+<text x="723" y="297" fill="#E0E8E2" font-family="Arial, sans-serif" font-size="19">LIBRARY / GREY</text>
+<text x="723" y="319" fill="#98AB9E" font-family="Arial, sans-serif" font-size="12">background #222C26 / accent #E2BE7A</text>
+<text x="723" y="342" fill="#E0E8E2" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="359" width="122" height="37" fill="#A79260"/>
+<rect x="724" y="360" width="120" height="35" fill="#393E30"/>
+<text x="733" y="382" fill="#E0E8E2" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="359" width="122" height="37" fill="#86988C"/>
+<rect x="860" y="360" width="120" height="35" fill="#222C26"/>
+<text x="869" y="382" fill="#E0E8E2" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="359" width="122" height="37" fill="#A79260"/>
+<rect x="1005" y="361" width="118" height="33" fill="#393E30"/>
+<text x="1013" y="382" fill="#E0E8E2" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="361" width="56" height="32" fill="#86988C"/>
+<rect x="1144" y="362" width="54" height="30" fill="#29332D"/>
+<rect x="1147" y="365" width="24" height="24" fill="#86988C"/>
+<rect x="1148" y="366" width="22" height="22" fill="#29332D"/>
+<text x="1205" y="382" fill="#98AB9E" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="361" width="56" height="32" fill="#A79260"/>
+<rect x="1236" y="362" width="54" height="30" fill="#393E30"/>
+<rect x="1263" y="365" width="24" height="24" fill="#A79260"/>
+<rect x="1264" y="366" width="22" height="22" fill="#A79260"/>
+<text x="1297" y="382" fill="#98AB9E" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="421" fill="#ADB6B0" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="407" width="106" height="29" fill="#86988C"/>
+<rect x="866" y="408" width="104" height="27" fill="#3F4233"/>
+<text x="877" y="427" fill="#E0E8E2" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="407" width="106" height="29" fill="#A79260"/>
+<rect x="985" y="408" width="104" height="27" fill="#454635"/>
+<text x="996" y="427" fill="#E0E8E2" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="421" fill="#98AB9E" font-family="Arial, sans-serif" font-size="12">quiet text 4.63:1</text>
+<text x="1115" y="438" fill="#98AB9E" font-family="Arial, sans-serif" font-size="12">background luminance 0.023</text>
+<rect x="10" y="464" width="685" height="184" fill="#1E1612"/>
+<text x="28" y="491" fill="#E9DFD4" font-family="Arial, sans-serif" font-size="19">EMBER / DARK</text>
+<text x="28" y="513" fill="#9E8A7C" font-family="Arial, sans-serif" font-size="12">background #1E1612 / accent #DE7E57</text>
+<text x="28" y="536" fill="#E9DFD4" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="553" width="122" height="37" fill="#B36747"/>
+<rect x="29" y="554" width="120" height="35" fill="#35221A"/>
+<text x="38" y="576" fill="#E9DFD4" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="553" width="122" height="37" fill="#8A776B"/>
+<rect x="165" y="554" width="120" height="35" fill="#1E1612"/>
+<text x="174" y="576" fill="#E9DFD4" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="553" width="122" height="37" fill="#B36747"/>
+<rect x="310" y="555" width="118" height="33" fill="#35221A"/>
+<text x="318" y="576" fill="#E9DFD4" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="555" width="56" height="32" fill="#8A776B"/>
+<rect x="449" y="556" width="54" height="30" fill="#251D19"/>
+<rect x="452" y="559" width="24" height="24" fill="#8A776B"/>
+<rect x="453" y="560" width="22" height="22" fill="#251D19"/>
+<text x="510" y="576" fill="#9E8A7C" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="555" width="56" height="32" fill="#B36747"/>
+<rect x="541" y="556" width="54" height="30" fill="#35221A"/>
+<rect x="568" y="559" width="24" height="24" fill="#B36747"/>
+<rect x="569" y="560" width="22" height="22" fill="#B36747"/>
+<text x="602" y="576" fill="#9E8A7C" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="615" fill="#9F968D" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="601" width="106" height="29" fill="#8A776B"/>
+<rect x="171" y="602" width="104" height="27" fill="#3B261C"/>
+<text x="182" y="621" fill="#E9DFD4" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="601" width="106" height="29" fill="#B36747"/>
+<rect x="290" y="602" width="104" height="27" fill="#41291E"/>
+<text x="301" y="621" fill="#E9DFD4" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="615" fill="#9E8A7C" font-family="Arial, sans-serif" font-size="12">quiet text 4.63:1</text>
+<text x="420" y="632" fill="#9E8A7C" font-family="Arial, sans-serif" font-size="12">background luminance 0.009</text>
+<rect x="705" y="464" width="685" height="184" fill="#2D2521"/>
+<text x="723" y="491" fill="#EAE1D8" font-family="Arial, sans-serif" font-size="19">EMBER / GREY</text>
+<text x="723" y="513" fill="#AA998D" font-family="Arial, sans-serif" font-size="12">background #2D2521 / accent #E88E68</text>
+<text x="723" y="536" fill="#EAE1D8" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="553" width="122" height="37" fill="#C27859"/>
+<rect x="724" y="554" width="120" height="35" fill="#43322A"/>
+<text x="733" y="576" fill="#EAE1D8" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="553" width="122" height="37" fill="#97887D"/>
+<rect x="860" y="554" width="120" height="35" fill="#2D2521"/>
+<text x="869" y="576" fill="#EAE1D8" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="553" width="122" height="37" fill="#C27859"/>
+<rect x="1005" y="555" width="118" height="33" fill="#43322A"/>
+<text x="1013" y="576" fill="#EAE1D8" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="555" width="56" height="32" fill="#97887D"/>
+<rect x="1144" y="556" width="54" height="30" fill="#342C27"/>
+<rect x="1147" y="559" width="24" height="24" fill="#97887D"/>
+<rect x="1148" y="560" width="22" height="22" fill="#342C27"/>
+<text x="1205" y="576" fill="#AA998D" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="555" width="56" height="32" fill="#C27859"/>
+<rect x="1236" y="556" width="54" height="30" fill="#43322A"/>
+<rect x="1263" y="559" width="24" height="24" fill="#C27859"/>
+<rect x="1264" y="560" width="22" height="22" fill="#C27859"/>
+<text x="1297" y="576" fill="#AA998D" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="615" fill="#B0A8A0" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="601" width="106" height="29" fill="#97887D"/>
+<rect x="866" y="602" width="104" height="27" fill="#49352C"/>
+<text x="877" y="621" fill="#EAE1D8" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="601" width="106" height="29" fill="#C27859"/>
+<rect x="985" y="602" width="104" height="27" fill="#4F382E"/>
+<text x="996" y="621" fill="#EAE1D8" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="615" fill="#AA998D" font-family="Arial, sans-serif" font-size="12">quiet text 4.62:1</text>
+<text x="1115" y="632" fill="#AA998D" font-family="Arial, sans-serif" font-size="12">background luminance 0.020</text>
+<rect x="10" y="658" width="685" height="184" fill="#1B1522"/>
+<text x="28" y="685" fill="#E5DFEB" font-family="Arial, sans-serif" font-size="19">PLUM / DARK</text>
+<text x="28" y="707" fill="#94889F" font-family="Arial, sans-serif" font-size="12">background #1B1522 / accent #72C5A8</text>
+<text x="28" y="730" fill="#E5DFEB" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="747" width="122" height="37" fill="#558A7B"/>
+<rect x="29" y="748" width="120" height="35" fill="#252A32"/>
+<text x="38" y="770" fill="#E5DFEB" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="747" width="122" height="37" fill="#877B91"/>
+<rect x="165" y="748" width="120" height="35" fill="#1B1522"/>
+<text x="174" y="770" fill="#E5DFEB" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="747" width="122" height="37" fill="#558A7B"/>
+<rect x="310" y="749" width="118" height="33" fill="#252A32"/>
+<text x="318" y="770" fill="#E5DFEB" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="749" width="56" height="32" fill="#877B91"/>
+<rect x="449" y="750" width="54" height="30" fill="#221C29"/>
+<rect x="452" y="753" width="24" height="24" fill="#877B91"/>
+<rect x="453" y="754" width="22" height="22" fill="#221C29"/>
+<text x="510" y="770" fill="#94889F" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="749" width="56" height="32" fill="#558A7B"/>
+<rect x="541" y="750" width="54" height="30" fill="#252A32"/>
+<rect x="568" y="753" width="24" height="24" fill="#558A7B"/>
+<rect x="569" y="754" width="22" height="22" fill="#558A7B"/>
+<text x="602" y="770" fill="#94889F" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="809" fill="#A19BA7" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="795" width="106" height="29" fill="#877B91"/>
+<rect x="171" y="796" width="104" height="27" fill="#282F36"/>
+<text x="182" y="815" fill="#E5DFEB" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="795" width="106" height="29" fill="#558A7B"/>
+<rect x="290" y="796" width="104" height="27" fill="#2B353A"/>
+<text x="301" y="815" fill="#E5DFEB" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="809" fill="#94889F" font-family="Arial, sans-serif" font-size="12">quiet text 4.64:1</text>
+<text x="420" y="826" fill="#94889F" font-family="Arial, sans-serif" font-size="12">background luminance 0.009</text>
 <rect x="705" y="658" width="685" height="184" fill="#2B2531"/>
-<text x="723" y="685" fill="#ECE4F4" font-family="Arial, sans-serif" font-size="19">PLUM / GREY</text>
-<text x="723" y="707" fill="#A092B0" font-family="Arial, sans-serif" font-size="12">background #2B2531 / accent #5CE0B4</text>
-<text x="723" y="730" fill="#ECE4F4" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="747" width="122" height="37" fill="#4BA188"/>
-<rect x="724" y="748" width="120" height="35" fill="#313B41"/>
-<text x="733" y="770" fill="#ECE4F4" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="747" width="122" height="37" fill="#9A8DAA"/>
+<text x="723" y="685" fill="#E7E0EE" font-family="Arial, sans-serif" font-size="19">PLUM / GREY</text>
+<text x="723" y="707" fill="#A396B0" font-family="Arial, sans-serif" font-size="12">background #2B2531 / accent #82D1B5</text>
+<text x="723" y="730" fill="#E7E0EE" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="747" width="122" height="37" fill="#679B8C"/>
+<rect x="724" y="748" width="120" height="35" fill="#353A41"/>
+<text x="733" y="770" fill="#E7E0EE" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="747" width="122" height="37" fill="#998CA5"/>
 <rect x="860" y="748" width="120" height="35" fill="#2B2531"/>
-<text x="869" y="770" fill="#ECE4F4" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="747" width="122" height="37" fill="#4BA188"/>
-<rect x="1005" y="749" width="118" height="33" fill="#313B41"/>
-<text x="1013" y="770" fill="#ECE4F4" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="749" width="56" height="32" fill="#9A8DAA"/>
+<text x="869" y="770" fill="#E7E0EE" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="747" width="122" height="37" fill="#679B8C"/>
+<rect x="1005" y="749" width="118" height="33" fill="#353A41"/>
+<text x="1013" y="770" fill="#E7E0EE" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="749" width="56" height="32" fill="#998CA5"/>
 <rect x="1144" y="750" width="54" height="30" fill="#322C38"/>
-<rect x="1147" y="753" width="24" height="24" fill="#9A8DAA"/>
+<rect x="1147" y="753" width="24" height="24" fill="#998CA5"/>
 <rect x="1148" y="754" width="22" height="22" fill="#322C38"/>
-<text x="1205" y="770" fill="#A092B0" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="749" width="56" height="32" fill="#4BA188"/>
-<rect x="1236" y="750" width="54" height="30" fill="#313B41"/>
-<rect x="1263" y="753" width="24" height="24" fill="#4BA188"/>
-<rect x="1264" y="754" width="22" height="22" fill="#4BA188"/>
-<text x="1297" y="770" fill="#A092B0" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="809" fill="#B6AFBE" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="795" width="106" height="29" fill="#9A8DAA"/>
-<rect x="866" y="796" width="104" height="27" fill="#324145"/>
-<text x="877" y="815" fill="#ECE4F4" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="795" width="106" height="29" fill="#4BA188"/>
-<rect x="985" y="796" width="104" height="27" fill="#344749"/>
-<text x="996" y="815" fill="#ECE4F4" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="809" fill="#A092B0" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
-<text x="1115" y="826" fill="#A092B0" font-family="Arial, sans-serif" font-size="12">background luminance 0.021</text>
-<rect x="10" y="852" width="685" height="184" fill="#1A0E15"/>
-<text x="28" y="879" fill="#F6E7EE" font-family="Arial, sans-serif" font-size="19">ROSE / DARK</text>
-<text x="28" y="901" fill="#A2808F" font-family="Arial, sans-serif" font-size="12">background #1A0E15 / accent #FF7FB8</text>
-<text x="28" y="924" fill="#F6E7EE" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="941" width="122" height="37" fill="#B55B83"/>
-<rect x="29" y="942" width="120" height="35" fill="#351C29"/>
-<text x="38" y="964" fill="#F6E7EE" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="941" width="122" height="37" fill="#8E707E"/>
-<rect x="165" y="942" width="120" height="35" fill="#1A0E15"/>
-<text x="174" y="964" fill="#F6E7EE" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="941" width="122" height="37" fill="#B55B83"/>
-<rect x="310" y="943" width="118" height="33" fill="#351C29"/>
-<text x="318" y="964" fill="#F6E7EE" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="943" width="56" height="32" fill="#8E707E"/>
-<rect x="449" y="944" width="54" height="30" fill="#22161D"/>
-<rect x="452" y="947" width="24" height="24" fill="#8E707E"/>
-<rect x="453" y="948" width="22" height="22" fill="#22161D"/>
-<text x="510" y="964" fill="#A2808F" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="943" width="56" height="32" fill="#B55B83"/>
-<rect x="541" y="944" width="54" height="30" fill="#351C29"/>
-<rect x="568" y="947" width="24" height="24" fill="#B55B83"/>
-<rect x="569" y="948" width="22" height="22" fill="#B55B83"/>
-<text x="602" y="964" fill="#A2808F" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="1003" fill="#9F9198" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="989" width="106" height="29" fill="#8E707E"/>
-<rect x="171" y="990" width="104" height="27" fill="#3C1F2D"/>
-<text x="182" y="1009" fill="#F6E7EE" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="989" width="106" height="29" fill="#B55B83"/>
-<rect x="290" y="990" width="104" height="27" fill="#432232"/>
-<text x="301" y="1009" fill="#F6E7EE" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="1003" fill="#A2808F" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="420" y="1020" fill="#A2808F" font-family="Arial, sans-serif" font-size="12">background luminance 0.006</text>
-<rect x="705" y="852" width="685" height="184" fill="#30242B"/>
-<text x="723" y="879" fill="#F2E4EB" font-family="Arial, sans-serif" font-size="19">ROSE / GREY</text>
-<text x="723" y="901" fill="#AE94A0" font-family="Arial, sans-serif" font-size="12">background #30242B / accent #FF8EC0</text>
-<text x="723" y="924" fill="#F2E4EB" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="941" width="122" height="37" fill="#C97399"/>
-<rect x="724" y="942" width="120" height="35" fill="#49313D"/>
-<text x="733" y="964" fill="#F2E4EB" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="941" width="122" height="37" fill="#A08793"/>
-<rect x="860" y="942" width="120" height="35" fill="#30242B"/>
-<text x="869" y="964" fill="#F2E4EB" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="941" width="122" height="37" fill="#C97399"/>
-<rect x="1005" y="943" width="118" height="33" fill="#49313D"/>
-<text x="1013" y="964" fill="#F2E4EB" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="943" width="56" height="32" fill="#A08793"/>
-<rect x="1144" y="944" width="54" height="30" fill="#372B32"/>
-<rect x="1147" y="947" width="24" height="24" fill="#A08793"/>
-<rect x="1148" y="948" width="22" height="22" fill="#372B32"/>
-<text x="1205" y="964" fill="#AE94A0" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="943" width="56" height="32" fill="#C97399"/>
-<rect x="1236" y="944" width="54" height="30" fill="#49313D"/>
-<rect x="1263" y="947" width="24" height="24" fill="#C97399"/>
-<rect x="1264" y="948" width="22" height="22" fill="#C97399"/>
-<text x="1297" y="964" fill="#AE94A0" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="1003" fill="#B7A9B0" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="989" width="106" height="29" fill="#A08793"/>
-<rect x="866" y="990" width="104" height="27" fill="#4F3441"/>
-<text x="877" y="1009" fill="#F2E4EB" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="989" width="106" height="29" fill="#C97399"/>
-<rect x="985" y="990" width="104" height="27" fill="#553746"/>
-<text x="996" y="1009" fill="#F2E4EB" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="1003" fill="#AE94A0" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="1115" y="1020" fill="#AE94A0" font-family="Arial, sans-serif" font-size="12">background luminance 0.021</text>
-<rect x="10" y="1046" width="685" height="184" fill="#1B2232"/>
-<text x="28" y="1073" fill="#BDCAE1" font-family="Arial, sans-serif" font-size="19">FROST / DARK</text>
-<text x="28" y="1095" fill="#8C9CB8" font-family="Arial, sans-serif" font-size="12">background #1B2232 / accent #61A9AF</text>
-<text x="28" y="1118" fill="#BDCAE1" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="1135" width="122" height="37" fill="#538E96"/>
-<rect x="29" y="1136" width="120" height="35" fill="#233241"/>
-<text x="38" y="1158" fill="#BDCAE1" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="1135" width="122" height="37" fill="#77869F"/>
-<rect x="165" y="1136" width="120" height="35" fill="#1B2232"/>
-<text x="174" y="1158" fill="#BDCAE1" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="1135" width="122" height="37" fill="#538E96"/>
-<rect x="310" y="1137" width="118" height="33" fill="#233241"/>
-<text x="318" y="1158" fill="#BDCAE1" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="1137" width="56" height="32" fill="#77869F"/>
-<rect x="449" y="1138" width="54" height="30" fill="#212838"/>
-<rect x="452" y="1141" width="24" height="24" fill="#77869F"/>
-<rect x="453" y="1142" width="22" height="22" fill="#212838"/>
-<text x="510" y="1158" fill="#8C9CB8" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="1137" width="56" height="32" fill="#538E96"/>
-<rect x="541" y="1138" width="54" height="30" fill="#233241"/>
-<rect x="568" y="1141" width="24" height="24" fill="#538E96"/>
-<rect x="569" y="1142" width="22" height="22" fill="#538E96"/>
-<text x="602" y="1158" fill="#8C9CB8" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="1197" fill="#97A3B8" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="1183" width="106" height="29" fill="#77869F"/>
-<rect x="171" y="1184" width="104" height="27" fill="#263645"/>
-<text x="182" y="1203" fill="#BDCAE1" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="1183" width="106" height="29" fill="#538E96"/>
-<rect x="290" y="1184" width="104" height="27" fill="#283A49"/>
-<text x="301" y="1203" fill="#BDCAE1" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="1197" fill="#8C9CB8" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
-<text x="420" y="1214" fill="#8C9CB8" font-family="Arial, sans-serif" font-size="12">background luminance 0.016</text>
-<rect x="705" y="1046" width="685" height="184" fill="#2B2C37"/>
-<text x="723" y="1073" fill="#D8E2F2" font-family="Arial, sans-serif" font-size="19">FROST / GREY</text>
-<text x="723" y="1095" fill="#95A4BC" font-family="Arial, sans-serif" font-size="12">background #2B2C37 / accent #72C2C9</text>
-<text x="723" y="1118" fill="#D8E2F2" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="1135" width="122" height="37" fill="#619EA5"/>
-<rect x="724" y="1136" width="120" height="35" fill="#343E49"/>
-<text x="733" y="1158" fill="#D8E2F2" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="1135" width="122" height="37" fill="#8795AB"/>
-<rect x="860" y="1136" width="120" height="35" fill="#2B2C37"/>
-<text x="869" y="1158" fill="#D8E2F2" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="1135" width="122" height="37" fill="#619EA5"/>
-<rect x="1005" y="1137" width="118" height="33" fill="#343E49"/>
-<text x="1013" y="1158" fill="#D8E2F2" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="1137" width="56" height="32" fill="#8795AB"/>
-<rect x="1144" y="1138" width="54" height="30" fill="#31323E"/>
-<rect x="1147" y="1141" width="24" height="24" fill="#8795AB"/>
-<rect x="1148" y="1142" width="22" height="22" fill="#31323E"/>
-<text x="1205" y="1158" fill="#95A4BC" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="1137" width="56" height="32" fill="#619EA5"/>
-<rect x="1236" y="1138" width="54" height="30" fill="#343E49"/>
-<rect x="1263" y="1141" width="24" height="24" fill="#619EA5"/>
-<rect x="1264" y="1142" width="22" height="22" fill="#619EA5"/>
-<text x="1297" y="1158" fill="#95A4BC" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="1197" fill="#ACB4C3" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="1183" width="106" height="29" fill="#8795AB"/>
-<rect x="866" y="1184" width="104" height="27" fill="#36434D"/>
-<text x="877" y="1203" fill="#D8E2F2" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="1183" width="106" height="29" fill="#619EA5"/>
-<rect x="985" y="1184" width="104" height="27" fill="#384751"/>
-<text x="996" y="1203" fill="#D8E2F2" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="1197" fill="#95A4BC" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
-<text x="1115" y="1214" fill="#95A4BC" font-family="Arial, sans-serif" font-size="12">background luminance 0.026</text>
-<rect x="10" y="1240" width="685" height="184" fill="#040A06"/>
-<text x="28" y="1267" fill="#B8F5CB" font-family="Arial, sans-serif" font-size="19">PHOSPHOR / DARK</text>
-<text x="28" y="1289" fill="#6DA981" font-family="Arial, sans-serif" font-size="12">background #040A06 / accent #4AF08C</text>
-<text x="28" y="1312" fill="#B8F5CB" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="1329" width="122" height="37" fill="#2B8950"/>
-<rect x="29" y="1330" width="120" height="35" fill="#0C2616"/>
-<text x="38" y="1352" fill="#B8F5CB" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="1329" width="122" height="37" fill="#548363"/>
-<rect x="165" y="1330" width="120" height="35" fill="#040A06"/>
-<text x="174" y="1352" fill="#B8F5CB" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="1329" width="122" height="37" fill="#2B8950"/>
-<rect x="310" y="1331" width="118" height="33" fill="#0C2616"/>
-<text x="318" y="1352" fill="#B8F5CB" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="1331" width="56" height="32" fill="#548363"/>
-<rect x="449" y="1332" width="54" height="30" fill="#0A120D"/>
-<rect x="452" y="1335" width="24" height="24" fill="#548363"/>
-<rect x="453" y="1336" width="22" height="22" fill="#0A120D"/>
-<text x="510" y="1352" fill="#6DA981" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="1331" width="56" height="32" fill="#2B8950"/>
-<rect x="541" y="1332" width="54" height="30" fill="#0C2616"/>
-<rect x="568" y="1335" width="24" height="24" fill="#2B8950"/>
-<rect x="569" y="1336" width="22" height="22" fill="#2B8950"/>
-<text x="602" y="1352" fill="#6DA981" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="1391" fill="#68A27B" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="1377" width="106" height="29" fill="#548363"/>
-<rect x="171" y="1378" width="104" height="27" fill="#0F2D1A"/>
-<text x="182" y="1397" fill="#B8F5CB" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="1377" width="106" height="29" fill="#2B8950"/>
-<rect x="290" y="1378" width="104" height="27" fill="#11331E"/>
-<text x="301" y="1397" fill="#B8F5CB" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="1391" fill="#6DA981" font-family="Arial, sans-serif" font-size="12">quiet text 4.65:1</text>
-<text x="420" y="1408" fill="#6DA981" font-family="Arial, sans-serif" font-size="12">background luminance 0.003</text>
-<rect x="705" y="1240" width="685" height="184" fill="#1E2924"/>
-<text x="723" y="1267" fill="#D4F5DE" font-family="Arial, sans-serif" font-size="19">PHOSPHOR / GREY</text>
-<text x="723" y="1289" fill="#8BB399" font-family="Arial, sans-serif" font-size="12">background #1E2924 / accent #62EB9D</text>
-<text x="723" y="1312" fill="#D4F5DE" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="1329" width="122" height="37" fill="#4AA571"/>
-<rect x="724" y="1330" width="120" height="35" fill="#264033"/>
-<text x="733" y="1352" fill="#D4F5DE" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="1329" width="122" height="37" fill="#799C86"/>
-<rect x="860" y="1330" width="120" height="35" fill="#1E2924"/>
-<text x="869" y="1352" fill="#D4F5DE" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="1329" width="122" height="37" fill="#4AA571"/>
-<rect x="1005" y="1331" width="118" height="33" fill="#264033"/>
-<text x="1013" y="1352" fill="#D4F5DE" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="1331" width="56" height="32" fill="#799C86"/>
-<rect x="1144" y="1332" width="54" height="30" fill="#24302B"/>
-<rect x="1147" y="1335" width="24" height="24" fill="#799C86"/>
-<rect x="1148" y="1336" width="22" height="22" fill="#24302B"/>
-<text x="1205" y="1352" fill="#8BB399" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="1331" width="56" height="32" fill="#4AA571"/>
-<rect x="1236" y="1332" width="54" height="30" fill="#264033"/>
-<rect x="1263" y="1335" width="24" height="24" fill="#4AA571"/>
-<rect x="1264" y="1336" width="22" height="22" fill="#4AA571"/>
-<text x="1297" y="1352" fill="#8BB399" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="1391" fill="#A0BAA9" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="1377" width="106" height="29" fill="#799C86"/>
-<rect x="866" y="1378" width="104" height="27" fill="#284636"/>
-<text x="877" y="1397" fill="#D4F5DE" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="1377" width="106" height="29" fill="#4AA571"/>
-<rect x="985" y="1378" width="104" height="27" fill="#2A4C3A"/>
-<text x="996" y="1397" fill="#D4F5DE" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="1391" fill="#8BB399" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
-<text x="1115" y="1408" fill="#8BB399" font-family="Arial, sans-serif" font-size="12">background luminance 0.020</text>
-<rect x="10" y="1434" width="685" height="184" fill="#000000"/>
-<text x="28" y="1461" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="19">ZERO / DARK</text>
-<text x="28" y="1483" fill="#8F8F8F" font-family="Arial, sans-serif" font-size="12">background #000000 / accent #FFFFFF</text>
-<text x="28" y="1506" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="1523" width="122" height="37" fill="#7A7A7A"/>
-<rect x="29" y="1524" width="120" height="35" fill="#1F1F1F"/>
-<text x="38" y="1546" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="1523" width="122" height="37" fill="#7A7A7A"/>
-<rect x="165" y="1524" width="120" height="35" fill="#000000"/>
-<text x="174" y="1546" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="1523" width="122" height="37" fill="#7A7A7A"/>
-<rect x="310" y="1525" width="118" height="33" fill="#1F1F1F"/>
-<text x="318" y="1546" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="1525" width="56" height="32" fill="#7A7A7A"/>
-<rect x="449" y="1526" width="54" height="30" fill="#090909"/>
-<rect x="452" y="1529" width="24" height="24" fill="#7A7A7A"/>
-<rect x="453" y="1530" width="22" height="22" fill="#090909"/>
-<text x="510" y="1546" fill="#8F8F8F" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="1525" width="56" height="32" fill="#7A7A7A"/>
-<rect x="541" y="1526" width="54" height="30" fill="#1F1F1F"/>
-<rect x="568" y="1529" width="24" height="24" fill="#7A7A7A"/>
-<rect x="569" y="1530" width="22" height="22" fill="#7A7A7A"/>
-<text x="602" y="1546" fill="#8F8F8F" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="1585" fill="#979797" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="1571" width="106" height="29" fill="#7A7A7A"/>
-<rect x="171" y="1572" width="104" height="27" fill="#262626"/>
-<text x="182" y="1591" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="1571" width="106" height="29" fill="#7A7A7A"/>
-<rect x="290" y="1572" width="104" height="27" fill="#2E2E2E"/>
-<text x="301" y="1591" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="1585" fill="#8F8F8F" font-family="Arial, sans-serif" font-size="12">quiet text 4.65:1</text>
-<text x="420" y="1602" fill="#8F8F8F" font-family="Arial, sans-serif" font-size="12">background luminance 0.000</text>
+<text x="1205" y="770" fill="#A396B0" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="749" width="56" height="32" fill="#679B8C"/>
+<rect x="1236" y="750" width="54" height="30" fill="#353A41"/>
+<rect x="1263" y="753" width="24" height="24" fill="#679B8C"/>
+<rect x="1264" y="754" width="22" height="22" fill="#679B8C"/>
+<text x="1297" y="770" fill="#A396B0" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="809" fill="#B4AEBB" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="795" width="106" height="29" fill="#998CA5"/>
+<rect x="866" y="796" width="104" height="27" fill="#383F45"/>
+<text x="877" y="815" fill="#E7E0EE" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="795" width="106" height="29" fill="#679B8C"/>
+<rect x="985" y="796" width="104" height="27" fill="#3B4449"/>
+<text x="996" y="815" fill="#E7E0EE" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="809" fill="#A396B0" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
+<text x="1115" y="826" fill="#A396B0" font-family="Arial, sans-serif" font-size="12">background luminance 0.021</text>
+<rect x="10" y="852" width="685" height="184" fill="#1F151B"/>
+<text x="28" y="879" fill="#ECE0E6" font-family="Arial, sans-serif" font-size="19">ROSE / DARK</text>
+<text x="28" y="901" fill="#A48895" font-family="Arial, sans-serif" font-size="12">background #1F151B / accent #DF8AB0</text>
+<text x="28" y="924" fill="#ECE0E6" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="941" width="122" height="37" fill="#AA6A87"/>
+<rect x="29" y="942" width="120" height="35" fill="#36232D"/>
+<text x="38" y="964" fill="#ECE0E6" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="941" width="122" height="37" fill="#907682"/>
+<rect x="165" y="942" width="120" height="35" fill="#1F151B"/>
+<text x="174" y="964" fill="#ECE0E6" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="941" width="122" height="37" fill="#AA6A87"/>
+<rect x="310" y="943" width="118" height="33" fill="#36232D"/>
+<text x="318" y="964" fill="#ECE0E6" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="943" width="56" height="32" fill="#907682"/>
+<rect x="449" y="944" width="54" height="30" fill="#261C22"/>
+<rect x="452" y="947" width="24" height="24" fill="#907682"/>
+<rect x="453" y="948" width="22" height="22" fill="#261C22"/>
+<text x="510" y="964" fill="#A48895" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="943" width="56" height="32" fill="#AA6A87"/>
+<rect x="541" y="944" width="54" height="30" fill="#36232D"/>
+<rect x="568" y="947" width="24" height="24" fill="#AA6A87"/>
+<rect x="569" y="948" width="22" height="22" fill="#AA6A87"/>
+<text x="602" y="964" fill="#A48895" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="1003" fill="#A2979D" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="989" width="106" height="29" fill="#907682"/>
+<rect x="171" y="990" width="104" height="27" fill="#3C2731"/>
+<text x="182" y="1009" fill="#ECE0E6" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="989" width="106" height="29" fill="#AA6A87"/>
+<rect x="290" y="990" width="104" height="27" fill="#422A36"/>
+<text x="301" y="1009" fill="#ECE0E6" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="1003" fill="#A48895" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
+<text x="420" y="1020" fill="#A48895" font-family="Arial, sans-serif" font-size="12">background luminance 0.009</text>
+<rect x="705" y="852" width="685" height="184" fill="#2F242A"/>
+<text x="723" y="879" fill="#ECE1E7" font-family="Arial, sans-serif" font-size="19">ROSE / GREY</text>
+<text x="723" y="901" fill="#B096A2" font-family="Arial, sans-serif" font-size="12">background #2F242A / accent #EA98BC</text>
+<text x="723" y="924" fill="#ECE1E7" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="941" width="122" height="37" fill="#BA7B97"/>
+<rect x="724" y="942" width="120" height="35" fill="#45323C"/>
+<text x="733" y="964" fill="#ECE1E7" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="941" width="122" height="37" fill="#9F8793"/>
+<rect x="860" y="942" width="120" height="35" fill="#2F242A"/>
+<text x="869" y="964" fill="#ECE1E7" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="941" width="122" height="37" fill="#BA7B97"/>
+<rect x="1005" y="943" width="118" height="33" fill="#45323C"/>
+<text x="1013" y="964" fill="#ECE1E7" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="943" width="56" height="32" fill="#9F8793"/>
+<rect x="1144" y="944" width="54" height="30" fill="#362B31"/>
+<rect x="1147" y="947" width="24" height="24" fill="#9F8793"/>
+<rect x="1148" y="948" width="22" height="22" fill="#362B31"/>
+<text x="1205" y="964" fill="#B096A2" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="943" width="56" height="32" fill="#BA7B97"/>
+<rect x="1236" y="944" width="54" height="30" fill="#45323C"/>
+<rect x="1263" y="947" width="24" height="24" fill="#BA7B97"/>
+<rect x="1264" y="948" width="22" height="22" fill="#BA7B97"/>
+<text x="1297" y="964" fill="#B096A2" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="1003" fill="#B5AAB0" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="989" width="106" height="29" fill="#9F8793"/>
+<rect x="866" y="990" width="104" height="27" fill="#4B3540"/>
+<text x="877" y="1009" fill="#ECE1E7" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="989" width="106" height="29" fill="#BA7B97"/>
+<rect x="985" y="990" width="104" height="27" fill="#513944"/>
+<text x="996" y="1009" fill="#ECE1E7" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="1003" fill="#B096A2" font-family="Arial, sans-serif" font-size="12">quiet text 4.63:1</text>
+<text x="1115" y="1020" fill="#B096A2" font-family="Arial, sans-serif" font-size="12">background luminance 0.020</text>
+<rect x="10" y="1046" width="685" height="184" fill="#181F2D"/>
+<text x="28" y="1073" fill="#D5DFEE" font-family="Arial, sans-serif" font-size="19">FROST / DARK</text>
+<text x="28" y="1095" fill="#8E9EB8" font-family="Arial, sans-serif" font-size="12">background #181F2D / accent #74B2B8</text>
+<text x="28" y="1118" fill="#D5DFEE" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="1135" width="122" height="37" fill="#5C8B93"/>
+<rect x="29" y="1136" width="120" height="35" fill="#23313E"/>
+<text x="38" y="1158" fill="#D5DFEE" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="1135" width="122" height="37" fill="#76859C"/>
+<rect x="165" y="1136" width="120" height="35" fill="#181F2D"/>
+<text x="174" y="1158" fill="#D5DFEE" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="1135" width="122" height="37" fill="#5C8B93"/>
+<rect x="310" y="1137" width="118" height="33" fill="#23313E"/>
+<text x="318" y="1158" fill="#D5DFEE" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="1137" width="56" height="32" fill="#76859C"/>
+<rect x="449" y="1138" width="54" height="30" fill="#1F2634"/>
+<rect x="452" y="1141" width="24" height="24" fill="#76859C"/>
+<rect x="453" y="1142" width="22" height="22" fill="#1F2634"/>
+<text x="510" y="1158" fill="#8E9EB8" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="1137" width="56" height="32" fill="#5C8B93"/>
+<rect x="541" y="1138" width="54" height="30" fill="#23313E"/>
+<rect x="568" y="1141" width="24" height="24" fill="#5C8B93"/>
+<rect x="569" y="1142" width="22" height="22" fill="#5C8B93"/>
+<text x="602" y="1158" fill="#8E9EB8" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="1197" fill="#99A2B0" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="1183" width="106" height="29" fill="#76859C"/>
+<rect x="171" y="1184" width="104" height="27" fill="#263542"/>
+<text x="182" y="1203" fill="#D5DFEE" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="1183" width="106" height="29" fill="#5C8B93"/>
+<rect x="290" y="1184" width="104" height="27" fill="#293946"/>
+<text x="301" y="1203" fill="#D5DFEE" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="1197" fill="#8E9EB8" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
+<text x="420" y="1214" fill="#8E9EB8" font-family="Arial, sans-serif" font-size="12">background luminance 0.014</text>
+<rect x="705" y="1046" width="685" height="184" fill="#2A2C35"/>
+<text x="723" y="1073" fill="#DAE3F0" font-family="Arial, sans-serif" font-size="19">FROST / GREY</text>
+<text x="723" y="1095" fill="#9AA8BF" font-family="Arial, sans-serif" font-size="12">background #2A2C35 / accent #84C2C8</text>
+<text x="723" y="1118" fill="#DAE3F0" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="1135" width="122" height="37" fill="#6D9CA2"/>
+<rect x="724" y="1136" width="120" height="35" fill="#353E47"/>
+<text x="733" y="1158" fill="#DAE3F0" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="1135" width="122" height="37" fill="#8895A9"/>
+<rect x="860" y="1136" width="120" height="35" fill="#2A2C35"/>
+<text x="869" y="1158" fill="#DAE3F0" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="1135" width="122" height="37" fill="#6D9CA2"/>
+<rect x="1005" y="1137" width="118" height="33" fill="#353E47"/>
+<text x="1013" y="1158" fill="#DAE3F0" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="1137" width="56" height="32" fill="#8895A9"/>
+<rect x="1144" y="1138" width="54" height="30" fill="#30323C"/>
+<rect x="1147" y="1141" width="24" height="24" fill="#8895A9"/>
+<rect x="1148" y="1142" width="22" height="22" fill="#30323C"/>
+<text x="1205" y="1158" fill="#9AA8BF" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="1137" width="56" height="32" fill="#6D9CA2"/>
+<rect x="1236" y="1138" width="54" height="30" fill="#353E47"/>
+<rect x="1263" y="1141" width="24" height="24" fill="#6D9CA2"/>
+<rect x="1264" y="1142" width="22" height="22" fill="#6D9CA2"/>
+<text x="1297" y="1158" fill="#9AA8BF" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="1197" fill="#ADB5C0" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="1183" width="106" height="29" fill="#8895A9"/>
+<rect x="866" y="1184" width="104" height="27" fill="#38434B"/>
+<text x="877" y="1203" fill="#DAE3F0" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="1183" width="106" height="29" fill="#6D9CA2"/>
+<rect x="985" y="1184" width="104" height="27" fill="#3A474F"/>
+<text x="996" y="1203" fill="#DAE3F0" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="1197" fill="#9AA8BF" font-family="Arial, sans-serif" font-size="12">quiet text 4.62:1</text>
+<text x="1115" y="1214" fill="#9AA8BF" font-family="Arial, sans-serif" font-size="12">background luminance 0.026</text>
+<rect x="10" y="1240" width="685" height="184" fill="#111A14"/>
+<text x="28" y="1267" fill="#CBE8D4" font-family="Arial, sans-serif" font-size="19">PHOSPHOR / DARK</text>
+<text x="28" y="1289" fill="#7EA88C" font-family="Arial, sans-serif" font-size="12">background #111A14 / accent #6EC98E</text>
+<text x="28" y="1312" fill="#CBE8D4" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="1329" width="122" height="37" fill="#4E8E65"/>
+<rect x="29" y="1330" width="120" height="35" fill="#1C2F23"/>
+<text x="38" y="1352" fill="#CBE8D4" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="1329" width="122" height="37" fill="#668971"/>
+<rect x="165" y="1330" width="120" height="35" fill="#111A14"/>
+<text x="174" y="1352" fill="#CBE8D4" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="1329" width="122" height="37" fill="#4E8E65"/>
+<rect x="310" y="1331" width="118" height="33" fill="#1C2F23"/>
+<text x="318" y="1352" fill="#CBE8D4" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="1331" width="56" height="32" fill="#668971"/>
+<rect x="449" y="1332" width="54" height="30" fill="#18211B"/>
+<rect x="452" y="1335" width="24" height="24" fill="#668971"/>
+<rect x="453" y="1336" width="22" height="22" fill="#18211B"/>
+<text x="510" y="1352" fill="#7EA88C" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="1331" width="56" height="32" fill="#4E8E65"/>
+<rect x="541" y="1332" width="54" height="30" fill="#1C2F23"/>
+<rect x="568" y="1335" width="24" height="24" fill="#4E8E65"/>
+<rect x="569" y="1336" width="22" height="22" fill="#4E8E65"/>
+<text x="602" y="1352" fill="#7EA88C" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="1391" fill="#7EA88C" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="1377" width="106" height="29" fill="#668971"/>
+<rect x="171" y="1378" width="104" height="27" fill="#1F3426"/>
+<text x="182" y="1397" fill="#CBE8D4" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="1377" width="106" height="29" fill="#4E8E65"/>
+<rect x="290" y="1378" width="104" height="27" fill="#223A2A"/>
+<text x="301" y="1397" fill="#CBE8D4" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="1391" fill="#7EA88C" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
+<text x="420" y="1408" fill="#7EA88C" font-family="Arial, sans-serif" font-size="12">background luminance 0.009</text>
+<rect x="705" y="1240" width="685" height="184" fill="#202A24"/>
+<text x="723" y="1267" fill="#D2ECDA" font-family="Arial, sans-serif" font-size="19">PHOSPHOR / GREY</text>
+<text x="723" y="1289" fill="#8EB39A" font-family="Arial, sans-serif" font-size="12">background #202A24 / accent #7ED49C</text>
+<text x="723" y="1312" fill="#D2ECDA" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="1329" width="122" height="37" fill="#61A077"/>
+<rect x="724" y="1330" width="120" height="35" fill="#2B3E32"/>
+<text x="733" y="1352" fill="#D2ECDA" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="1329" width="122" height="37" fill="#7A9A84"/>
+<rect x="860" y="1330" width="120" height="35" fill="#202A24"/>
+<text x="869" y="1352" fill="#D2ECDA" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="1329" width="122" height="37" fill="#61A077"/>
+<rect x="1005" y="1331" width="118" height="33" fill="#2B3E32"/>
+<text x="1013" y="1352" fill="#D2ECDA" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="1331" width="56" height="32" fill="#7A9A84"/>
+<rect x="1144" y="1332" width="54" height="30" fill="#26312A"/>
+<rect x="1147" y="1335" width="24" height="24" fill="#7A9A84"/>
+<rect x="1148" y="1336" width="22" height="22" fill="#26312A"/>
+<text x="1205" y="1352" fill="#8EB39A" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="1331" width="56" height="32" fill="#61A077"/>
+<rect x="1236" y="1332" width="54" height="30" fill="#2B3E32"/>
+<rect x="1263" y="1335" width="24" height="24" fill="#61A077"/>
+<rect x="1264" y="1336" width="22" height="22" fill="#61A077"/>
+<text x="1297" y="1352" fill="#8EB39A" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="1391" fill="#A2B7A8" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="1377" width="106" height="29" fill="#7A9A84"/>
+<rect x="866" y="1378" width="104" height="27" fill="#2E4436"/>
+<text x="877" y="1397" fill="#D2ECDA" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="1377" width="106" height="29" fill="#61A077"/>
+<rect x="985" y="1378" width="104" height="27" fill="#31493A"/>
+<text x="996" y="1397" fill="#D2ECDA" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="1391" fill="#8EB39A" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
+<text x="1115" y="1408" fill="#8EB39A" font-family="Arial, sans-serif" font-size="12">background luminance 0.021</text>
+<rect x="10" y="1434" width="685" height="184" fill="#121212"/>
+<text x="28" y="1461" fill="#E2E2E2" font-family="Arial, sans-serif" font-size="19">ZERO / DARK</text>
+<text x="28" y="1483" fill="#969696" font-family="Arial, sans-serif" font-size="12">background #121212 / accent #C8C8C8</text>
+<text x="28" y="1506" fill="#E2E2E2" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="1523" width="122" height="37" fill="#7F7F7F"/>
+<rect x="29" y="1524" width="120" height="35" fill="#282828"/>
+<text x="38" y="1546" fill="#E2E2E2" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="1523" width="122" height="37" fill="#7F7F7F"/>
+<rect x="165" y="1524" width="120" height="35" fill="#121212"/>
+<text x="174" y="1546" fill="#E2E2E2" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="1523" width="122" height="37" fill="#7F7F7F"/>
+<rect x="310" y="1525" width="118" height="33" fill="#282828"/>
+<text x="318" y="1546" fill="#E2E2E2" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="1525" width="56" height="32" fill="#7F7F7F"/>
+<rect x="449" y="1526" width="54" height="30" fill="#191919"/>
+<rect x="452" y="1529" width="24" height="24" fill="#7F7F7F"/>
+<rect x="453" y="1530" width="22" height="22" fill="#191919"/>
+<text x="510" y="1546" fill="#969696" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="1525" width="56" height="32" fill="#7F7F7F"/>
+<rect x="541" y="1526" width="54" height="30" fill="#282828"/>
+<rect x="568" y="1529" width="24" height="24" fill="#7F7F7F"/>
+<rect x="569" y="1530" width="22" height="22" fill="#7F7F7F"/>
+<text x="602" y="1546" fill="#969696" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="1585" fill="#9C9C9C" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="1571" width="106" height="29" fill="#7F7F7F"/>
+<rect x="171" y="1572" width="104" height="27" fill="#2D2D2D"/>
+<text x="182" y="1591" fill="#E2E2E2" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="1571" width="106" height="29" fill="#7F7F7F"/>
+<rect x="290" y="1572" width="104" height="27" fill="#333333"/>
+<text x="301" y="1591" fill="#E2E2E2" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="1585" fill="#969696" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
+<text x="420" y="1602" fill="#969696" font-family="Arial, sans-serif" font-size="12">background luminance 0.006</text>
 <rect x="705" y="1434" width="685" height="184" fill="#262626"/>
-<text x="723" y="1461" fill="#E8E8E8" font-family="Arial, sans-serif" font-size="19">ZERO / GREY</text>
-<text x="723" y="1483" fill="#A0A0A0" font-family="Arial, sans-serif" font-size="12">background #262626 / accent #C8C8C8</text>
-<text x="723" y="1506" fill="#E8E8E8" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="1523" width="122" height="37" fill="#929292"/>
-<rect x="724" y="1524" width="120" height="35" fill="#393939"/>
-<text x="733" y="1546" fill="#E8E8E8" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="1523" width="122" height="37" fill="#929292"/>
+<text x="723" y="1461" fill="#E5E5E5" font-family="Arial, sans-serif" font-size="19">ZERO / GREY</text>
+<text x="723" y="1483" fill="#A2A2A2" font-family="Arial, sans-serif" font-size="12">background #262626 / accent #D2D2D2</text>
+<text x="723" y="1506" fill="#E5E5E5" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="1523" width="122" height="37" fill="#949494"/>
+<rect x="724" y="1524" width="120" height="35" fill="#3B3B3B"/>
+<text x="733" y="1546" fill="#E5E5E5" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="1523" width="122" height="37" fill="#949494"/>
 <rect x="860" y="1524" width="120" height="35" fill="#262626"/>
-<text x="869" y="1546" fill="#E8E8E8" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="1523" width="122" height="37" fill="#929292"/>
-<rect x="1005" y="1525" width="118" height="33" fill="#393939"/>
-<text x="1013" y="1546" fill="#E8E8E8" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="1525" width="56" height="32" fill="#929292"/>
+<text x="869" y="1546" fill="#E5E5E5" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="1523" width="122" height="37" fill="#949494"/>
+<rect x="1005" y="1525" width="118" height="33" fill="#3B3B3B"/>
+<text x="1013" y="1546" fill="#E5E5E5" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="1525" width="56" height="32" fill="#949494"/>
 <rect x="1144" y="1526" width="54" height="30" fill="#2D2D2D"/>
-<rect x="1147" y="1529" width="24" height="24" fill="#929292"/>
+<rect x="1147" y="1529" width="24" height="24" fill="#949494"/>
 <rect x="1148" y="1530" width="22" height="22" fill="#2D2D2D"/>
-<text x="1205" y="1546" fill="#A0A0A0" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="1525" width="56" height="32" fill="#929292"/>
-<rect x="1236" y="1526" width="54" height="30" fill="#393939"/>
-<rect x="1263" y="1529" width="24" height="24" fill="#929292"/>
-<rect x="1264" y="1530" width="22" height="22" fill="#929292"/>
-<text x="1297" y="1546" fill="#A0A0A0" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="1585" fill="#B1B1B1" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="1571" width="106" height="29" fill="#929292"/>
-<rect x="866" y="1572" width="104" height="27" fill="#3E3E3E"/>
-<text x="877" y="1591" fill="#E8E8E8" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="1571" width="106" height="29" fill="#929292"/>
-<rect x="985" y="1572" width="104" height="27" fill="#434343"/>
-<text x="996" y="1591" fill="#E8E8E8" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="1585" fill="#A0A0A0" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="1115" y="1602" fill="#A0A0A0" font-family="Arial, sans-serif" font-size="12">background luminance 0.019</text>
-<rect x="10" y="1628" width="685" height="184" fill="#121110"/>
-<text x="28" y="1655" fill="#EDE9E1" font-family="Arial, sans-serif" font-size="19">NEUTRAL / DARK</text>
-<text x="28" y="1677" fill="#8F887A" font-family="Arial, sans-serif" font-size="12">background #121110 / accent #97A4D8</text>
-<text x="28" y="1700" fill="#EDE9E1" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="1717" width="122" height="37" fill="#6D769A"/>
-<rect x="29" y="1718" width="120" height="35" fill="#222328"/>
-<text x="38" y="1740" fill="#EDE9E1" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="1717" width="122" height="37" fill="#7D776A"/>
-<rect x="165" y="1718" width="120" height="35" fill="#121110"/>
-<text x="174" y="1740" fill="#EDE9E1" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="1717" width="122" height="37" fill="#6D769A"/>
-<rect x="310" y="1719" width="118" height="33" fill="#222328"/>
-<text x="318" y="1740" fill="#EDE9E1" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="1719" width="56" height="32" fill="#7D776A"/>
-<rect x="449" y="1720" width="54" height="30" fill="#1A1917"/>
-<rect x="452" y="1723" width="24" height="24" fill="#7D776A"/>
-<rect x="453" y="1724" width="22" height="22" fill="#1A1917"/>
-<text x="510" y="1740" fill="#8F887A" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="1719" width="56" height="32" fill="#6D769A"/>
-<rect x="541" y="1720" width="54" height="30" fill="#222328"/>
-<rect x="568" y="1723" width="24" height="24" fill="#6D769A"/>
-<rect x="569" y="1724" width="22" height="22" fill="#6D769A"/>
-<text x="602" y="1740" fill="#8F887A" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="1779" fill="#96948E" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="1765" width="106" height="29" fill="#7D776A"/>
-<rect x="171" y="1766" width="104" height="27" fill="#26272E"/>
-<text x="182" y="1785" fill="#EDE9E1" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="1765" width="106" height="29" fill="#6D769A"/>
-<rect x="290" y="1766" width="104" height="27" fill="#2A2B34"/>
-<text x="301" y="1785" fill="#EDE9E1" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="1779" fill="#8F887A" font-family="Arial, sans-serif" font-size="12">quiet text 4.64:1</text>
-<text x="420" y="1796" fill="#8F887A" font-family="Arial, sans-serif" font-size="12">background luminance 0.006</text>
-<rect x="705" y="1628" width="685" height="184" fill="#2C2A27"/>
-<text x="723" y="1655" fill="#EAE5DD" font-family="Arial, sans-serif" font-size="19">NEUTRAL / GREY</text>
-<text x="723" y="1677" fill="#A29C92" font-family="Arial, sans-serif" font-size="12">background #2C2A27 / accent #A8B6EC</text>
-<text x="723" y="1700" fill="#EAE5DD" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="1717" width="122" height="37" fill="#8791B7"/>
-<rect x="724" y="1718" width="120" height="35" fill="#3B3B3F"/>
-<text x="733" y="1740" fill="#EAE5DD" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="1717" width="122" height="37" fill="#979188"/>
-<rect x="860" y="1718" width="120" height="35" fill="#2C2A27"/>
-<text x="869" y="1740" fill="#EAE5DD" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="1717" width="122" height="37" fill="#8791B7"/>
-<rect x="1005" y="1719" width="118" height="33" fill="#3B3B3F"/>
-<text x="1013" y="1740" fill="#EAE5DD" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="1719" width="56" height="32" fill="#979188"/>
-<rect x="1144" y="1720" width="54" height="30" fill="#33312D"/>
-<rect x="1147" y="1723" width="24" height="24" fill="#979188"/>
-<rect x="1148" y="1724" width="22" height="22" fill="#33312D"/>
-<text x="1205" y="1740" fill="#A29C92" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="1719" width="56" height="32" fill="#8791B7"/>
-<rect x="1236" y="1720" width="54" height="30" fill="#3B3B3F"/>
-<rect x="1263" y="1723" width="24" height="24" fill="#8791B7"/>
-<rect x="1264" y="1724" width="22" height="22" fill="#8791B7"/>
-<text x="1297" y="1740" fill="#A29C92" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="1779" fill="#B5B1AA" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="1765" width="106" height="29" fill="#979188"/>
-<rect x="866" y="1766" width="104" height="27" fill="#3F3F45"/>
-<text x="877" y="1785" fill="#EAE5DD" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="1765" width="106" height="29" fill="#8791B7"/>
-<rect x="985" y="1766" width="104" height="27" fill="#42434A"/>
-<text x="996" y="1785" fill="#EAE5DD" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="1779" fill="#A29C92" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="1115" y="1796" fill="#A29C92" font-family="Arial, sans-serif" font-size="12">background luminance 0.023</text>
-<rect x="10" y="1822" width="685" height="184" fill="#110C24"/>
-<text x="28" y="1849" fill="#F0E9FF" font-family="Arial, sans-serif" font-size="19">ULTRAVIOLET / DARK</text>
-<text x="28" y="1871" fill="#9787B5" font-family="Arial, sans-serif" font-size="12">background #110C24 / accent #C29BFF</text>
-<text x="28" y="1894" fill="#F0E9FF" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="1911" width="122" height="37" fill="#866BB5"/>
-<rect x="29" y="1912" width="120" height="35" fill="#261D3E"/>
-<text x="38" y="1934" fill="#F0E9FF" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="1911" width="122" height="37" fill="#80719C"/>
-<rect x="165" y="1912" width="120" height="35" fill="#110C24"/>
-<text x="174" y="1934" fill="#F0E9FF" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="1911" width="122" height="37" fill="#866BB5"/>
-<rect x="310" y="1913" width="118" height="33" fill="#261D3E"/>
-<text x="318" y="1934" fill="#F0E9FF" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="1913" width="56" height="32" fill="#80719C"/>
-<rect x="449" y="1914" width="54" height="30" fill="#19142C"/>
-<rect x="452" y="1917" width="24" height="24" fill="#80719C"/>
-<rect x="453" y="1918" width="22" height="22" fill="#19142C"/>
-<text x="510" y="1934" fill="#9787B5" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="1913" width="56" height="32" fill="#866BB5"/>
-<rect x="541" y="1914" width="54" height="30" fill="#261D3E"/>
-<rect x="568" y="1917" width="24" height="24" fill="#866BB5"/>
-<rect x="569" y="1918" width="22" height="22" fill="#866BB5"/>
-<text x="602" y="1934" fill="#9787B5" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="1973" fill="#9891A8" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="1959" width="106" height="29" fill="#80719C"/>
-<rect x="171" y="1960" width="104" height="27" fill="#2C2145"/>
-<text x="182" y="1979" fill="#F0E9FF" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="1959" width="106" height="29" fill="#866BB5"/>
-<rect x="290" y="1960" width="104" height="27" fill="#31264B"/>
-<text x="301" y="1979" fill="#F0E9FF" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="1973" fill="#9787B5" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
-<text x="420" y="1990" fill="#9787B5" font-family="Arial, sans-serif" font-size="12">background luminance 0.005</text>
-<rect x="705" y="1822" width="685" height="184" fill="#272733"/>
-<text x="723" y="1849" fill="#ECE5FA" font-family="Arial, sans-serif" font-size="19">ULTRAVIOLET / GREY</text>
-<text x="723" y="1871" fill="#A295BA" font-family="Arial, sans-serif" font-size="12">background #272733 / accent #CCA8FF</text>
-<text x="723" y="1894" fill="#ECE5FA" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="1911" width="122" height="37" fill="#9E84C6"/>
-<rect x="724" y="1912" width="120" height="35" fill="#3B364B"/>
-<text x="733" y="1934" fill="#ECE5FA" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="1911" width="122" height="37" fill="#968BAD"/>
-<rect x="860" y="1912" width="120" height="35" fill="#272733"/>
-<text x="869" y="1934" fill="#ECE5FA" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="1911" width="122" height="37" fill="#9E84C6"/>
-<rect x="1005" y="1913" width="118" height="33" fill="#3B364B"/>
-<text x="1013" y="1934" fill="#ECE5FA" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="1913" width="56" height="32" fill="#968BAD"/>
-<rect x="1144" y="1914" width="54" height="30" fill="#2E2E3A"/>
-<rect x="1147" y="1917" width="24" height="24" fill="#968BAD"/>
-<rect x="1148" y="1918" width="22" height="22" fill="#2E2E3A"/>
-<text x="1205" y="1934" fill="#A295BA" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="1913" width="56" height="32" fill="#9E84C6"/>
-<rect x="1236" y="1914" width="54" height="30" fill="#3B364B"/>
-<rect x="1263" y="1917" width="24" height="24" fill="#9E84C6"/>
-<rect x="1264" y="1918" width="22" height="22" fill="#9E84C6"/>
-<text x="1297" y="1934" fill="#A295BA" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="1973" fill="#B1ADBF" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="1959" width="106" height="29" fill="#968BAD"/>
-<rect x="866" y="1960" width="104" height="27" fill="#403A52"/>
-<text x="877" y="1979" fill="#ECE5FA" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="1959" width="106" height="29" fill="#9E84C6"/>
-<rect x="985" y="1960" width="104" height="27" fill="#453E58"/>
-<text x="996" y="1979" fill="#ECE5FA" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="1973" fill="#A295BA" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="1115" y="1990" fill="#A295BA" font-family="Arial, sans-serif" font-size="12">background luminance 0.021</text>
-<rect x="10" y="2016" width="685" height="184" fill="#071918"/>
-<text x="28" y="2043" fill="#E2F5F1" font-family="Arial, sans-serif" font-size="19">LAGOON / DARK</text>
-<text x="28" y="2065" fill="#7F9F99" font-family="Arial, sans-serif" font-size="12">background #071918 / accent #69E0C0</text>
-<text x="28" y="2088" fill="#E2F5F1" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="2105" width="122" height="37" fill="#42917D"/>
-<rect x="29" y="2106" width="120" height="35" fill="#13312C"/>
-<text x="38" y="2128" fill="#E2F5F1" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="2105" width="122" height="37" fill="#6C8A84"/>
-<rect x="165" y="2106" width="120" height="35" fill="#071918"/>
-<text x="174" y="2128" fill="#E2F5F1" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="2105" width="122" height="37" fill="#42917D"/>
-<rect x="310" y="2107" width="118" height="33" fill="#13312C"/>
-<text x="318" y="2128" fill="#E2F5F1" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="2107" width="56" height="32" fill="#6C8A84"/>
-<rect x="449" y="2108" width="54" height="30" fill="#0F2120"/>
-<rect x="452" y="2111" width="24" height="24" fill="#6C8A84"/>
-<rect x="453" y="2112" width="22" height="22" fill="#0F2120"/>
-<text x="510" y="2128" fill="#7F9F99" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="2107" width="56" height="32" fill="#42917D"/>
-<rect x="541" y="2108" width="54" height="30" fill="#13312C"/>
-<rect x="568" y="2111" width="24" height="24" fill="#42917D"/>
-<rect x="569" y="2112" width="22" height="22" fill="#42917D"/>
-<text x="602" y="2128" fill="#7F9F99" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="2167" fill="#92A5A2" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="2153" width="106" height="29" fill="#6C8A84"/>
-<rect x="171" y="2154" width="104" height="27" fill="#163731"/>
-<text x="182" y="2173" fill="#E2F5F1" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="2153" width="106" height="29" fill="#42917D"/>
-<rect x="290" y="2154" width="104" height="27" fill="#193D36"/>
-<text x="301" y="2173" fill="#E2F5F1" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="2167" fill="#7F9F99" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
-<text x="420" y="2184" fill="#7F9F99" font-family="Arial, sans-serif" font-size="12">background luminance 0.008</text>
-<rect x="705" y="2016" width="685" height="184" fill="#20292C"/>
-<text x="723" y="2043" fill="#DFF2EE" font-family="Arial, sans-serif" font-size="19">LAGOON / GREY</text>
-<text x="723" y="2065" fill="#8DA8A3" font-family="Arial, sans-serif" font-size="12">background #20292C / accent #76E3C6</text>
-<text x="723" y="2088" fill="#DFF2EE" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="2105" width="122" height="37" fill="#58A190"/>
-<rect x="724" y="2106" width="120" height="35" fill="#2A3F3E"/>
-<text x="733" y="2128" fill="#DFF2EE" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="2105" width="122" height="37" fill="#819995"/>
-<rect x="860" y="2106" width="120" height="35" fill="#20292C"/>
-<text x="869" y="2128" fill="#DFF2EE" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="2105" width="122" height="37" fill="#58A190"/>
-<rect x="1005" y="2107" width="118" height="33" fill="#2A3F3E"/>
-<text x="1013" y="2128" fill="#DFF2EE" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="2107" width="56" height="32" fill="#819995"/>
-<rect x="1144" y="2108" width="54" height="30" fill="#273033"/>
-<rect x="1147" y="2111" width="24" height="24" fill="#819995"/>
-<rect x="1148" y="2112" width="22" height="22" fill="#273033"/>
-<text x="1205" y="2128" fill="#8DA8A3" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="2107" width="56" height="32" fill="#58A190"/>
-<rect x="1236" y="2108" width="54" height="30" fill="#2A3F3E"/>
-<rect x="1263" y="2111" width="24" height="24" fill="#58A190"/>
-<rect x="1264" y="2112" width="22" height="22" fill="#58A190"/>
-<text x="1297" y="2128" fill="#8DA8A3" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="2167" fill="#A7B8B6" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="2153" width="106" height="29" fill="#819995"/>
-<rect x="866" y="2154" width="104" height="27" fill="#2D4543"/>
-<text x="877" y="2173" fill="#DFF2EE" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="2153" width="106" height="29" fill="#58A190"/>
-<rect x="985" y="2154" width="104" height="27" fill="#2F4A48"/>
-<text x="996" y="2173" fill="#DFF2EE" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="2167" fill="#8DA8A3" font-family="Arial, sans-serif" font-size="12">quiet text 4.64:1</text>
-<text x="1115" y="2184" fill="#8DA8A3" font-family="Arial, sans-serif" font-size="12">background luminance 0.021</text>
-<rect x="10" y="2210" width="685" height="184" fill="#131610"/>
-<text x="28" y="2237" fill="#EAECE6" font-family="Arial, sans-serif" font-size="19">MOSS / DARK</text>
-<text x="28" y="2259" fill="#8C9484" font-family="Arial, sans-serif" font-size="12">background #131610 / accent #A7C97E</text>
-<text x="28" y="2282" fill="#EAECE6" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="28" y="2299" width="122" height="37" fill="#708755"/>
-<rect x="29" y="2300" width="120" height="35" fill="#252B1D"/>
-<text x="38" y="2322" fill="#EAECE6" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="164" y="2299" width="122" height="37" fill="#7A8273"/>
-<rect x="165" y="2300" width="120" height="35" fill="#131610"/>
-<text x="174" y="2322" fill="#EAECE6" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="308" y="2299" width="122" height="37" fill="#708755"/>
-<rect x="310" y="2301" width="118" height="33" fill="#252B1D"/>
-<text x="318" y="2322" fill="#EAECE6" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="448" y="2301" width="56" height="32" fill="#7A8273"/>
-<rect x="449" y="2302" width="54" height="30" fill="#1B1D17"/>
-<rect x="452" y="2305" width="24" height="24" fill="#7A8273"/>
-<rect x="453" y="2306" width="22" height="22" fill="#1B1D17"/>
-<text x="510" y="2322" fill="#8C9484" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="540" y="2301" width="56" height="32" fill="#708755"/>
-<rect x="541" y="2302" width="54" height="30" fill="#252B1D"/>
-<rect x="568" y="2305" width="24" height="24" fill="#708755"/>
-<rect x="569" y="2306" width="22" height="22" fill="#708755"/>
-<text x="602" y="2322" fill="#8C9484" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="28" y="2361" fill="#9B9E98" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="170" y="2347" width="106" height="29" fill="#7A8273"/>
-<rect x="171" y="2348" width="104" height="27" fill="#293121"/>
-<text x="182" y="2367" fill="#EAECE6" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="289" y="2347" width="106" height="29" fill="#708755"/>
-<rect x="290" y="2348" width="104" height="27" fill="#2E3624"/>
-<text x="301" y="2367" fill="#EAECE6" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="420" y="2361" fill="#8C9484" font-family="Arial, sans-serif" font-size="12">quiet text 4.64:1</text>
-<text x="420" y="2378" fill="#8C9484" font-family="Arial, sans-serif" font-size="12">background luminance 0.007</text>
-<rect x="705" y="2210" width="685" height="184" fill="#262A22"/>
-<text x="723" y="2237" fill="#E8ECE4" font-family="Arial, sans-serif" font-size="19">MOSS / GREY</text>
-<text x="723" y="2259" fill="#9EA896" font-family="Arial, sans-serif" font-size="12">background #262A22 / accent #B3D38A</text>
-<text x="723" y="2282" fill="#E8ECE4" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
-<rect x="723" y="2299" width="122" height="37" fill="#859C68"/>
-<rect x="724" y="2300" width="120" height="35" fill="#373E2E"/>
-<text x="733" y="2322" fill="#E8ECE4" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
-<rect x="859" y="2299" width="122" height="37" fill="#8D9786"/>
-<rect x="860" y="2300" width="120" height="35" fill="#262A22"/>
-<text x="869" y="2322" fill="#E8ECE4" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
-<rect x="1003" y="2299" width="122" height="37" fill="#859C68"/>
-<rect x="1005" y="2301" width="118" height="33" fill="#373E2E"/>
-<text x="1013" y="2322" fill="#E8ECE4" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
-<rect x="1143" y="2301" width="56" height="32" fill="#8D9786"/>
-<rect x="1144" y="2302" width="54" height="30" fill="#2D3129"/>
-<rect x="1147" y="2305" width="24" height="24" fill="#8D9786"/>
-<rect x="1148" y="2306" width="22" height="22" fill="#2D3129"/>
-<text x="1205" y="2322" fill="#9EA896" font-family="Arial, sans-serif" font-size="11">OFF</text>
-<rect x="1235" y="2301" width="56" height="32" fill="#859C68"/>
-<rect x="1236" y="2302" width="54" height="30" fill="#373E2E"/>
-<rect x="1263" y="2305" width="24" height="24" fill="#859C68"/>
-<rect x="1264" y="2306" width="22" height="22" fill="#859C68"/>
-<text x="1297" y="2322" fill="#9EA896" font-family="Arial, sans-serif" font-size="11">ON</text>
-<text x="723" y="2361" fill="#B1B5AD" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
-<rect x="865" y="2347" width="106" height="29" fill="#8D9786"/>
-<rect x="866" y="2348" width="104" height="27" fill="#3B4332"/>
-<text x="877" y="2367" fill="#E8ECE4" font-family="Arial, sans-serif" font-size="11">HOVER</text>
-<rect x="984" y="2347" width="106" height="29" fill="#859C68"/>
-<rect x="985" y="2348" width="104" height="27" fill="#3F4835"/>
-<text x="996" y="2367" fill="#E8ECE4" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
-<text x="1115" y="2361" fill="#9EA896" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
-<text x="1115" y="2378" fill="#9EA896" font-family="Arial, sans-serif" font-size="12">background luminance 0.022</text>
+<text x="1205" y="1546" fill="#A2A2A2" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="1525" width="56" height="32" fill="#949494"/>
+<rect x="1236" y="1526" width="54" height="30" fill="#3B3B3B"/>
+<rect x="1263" y="1529" width="24" height="24" fill="#949494"/>
+<rect x="1264" y="1530" width="22" height="22" fill="#949494"/>
+<text x="1297" y="1546" fill="#A2A2A2" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="1585" fill="#B4B4B4" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="1571" width="106" height="29" fill="#949494"/>
+<rect x="866" y="1572" width="104" height="27" fill="#404040"/>
+<text x="877" y="1591" fill="#E5E5E5" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="1571" width="106" height="29" fill="#949494"/>
+<rect x="985" y="1572" width="104" height="27" fill="#454545"/>
+<text x="996" y="1591" fill="#E5E5E5" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="1585" fill="#A2A2A2" font-family="Arial, sans-serif" font-size="12">quiet text 4.62:1</text>
+<text x="1115" y="1602" fill="#A2A2A2" font-family="Arial, sans-serif" font-size="12">background luminance 0.019</text>
+<rect x="10" y="1628" width="685" height="184" fill="#1E1D1A"/>
+<text x="28" y="1655" fill="#E6E1D6" font-family="Arial, sans-serif" font-size="19">NEUTRAL / DARK</text>
+<text x="28" y="1677" fill="#9D968A" font-family="Arial, sans-serif" font-size="12">background #1E1D1A / accent #D97757</text>
+<text x="28" y="1700" fill="#E6E1D6" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="1717" width="122" height="37" fill="#B9674C"/>
+<rect x="29" y="1718" width="120" height="35" fill="#342821"/>
+<text x="38" y="1740" fill="#E6E1D6" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="1717" width="122" height="37" fill="#827D72"/>
+<rect x="165" y="1718" width="120" height="35" fill="#1E1D1A"/>
+<text x="174" y="1740" fill="#E6E1D6" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="1717" width="122" height="37" fill="#B9674C"/>
+<rect x="310" y="1719" width="118" height="33" fill="#342821"/>
+<text x="318" y="1740" fill="#E6E1D6" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="1719" width="56" height="32" fill="#827D72"/>
+<rect x="449" y="1720" width="54" height="30" fill="#252421"/>
+<rect x="452" y="1723" width="24" height="24" fill="#827D72"/>
+<rect x="453" y="1724" width="22" height="22" fill="#252421"/>
+<text x="510" y="1740" fill="#9D968A" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="1719" width="56" height="32" fill="#B9674C"/>
+<rect x="541" y="1720" width="54" height="30" fill="#342821"/>
+<rect x="568" y="1723" width="24" height="24" fill="#B9674C"/>
+<rect x="569" y="1724" width="22" height="22" fill="#B9674C"/>
+<text x="602" y="1740" fill="#9D968A" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="1779" fill="#9D9A91" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="1765" width="106" height="29" fill="#827D72"/>
+<rect x="171" y="1766" width="104" height="27" fill="#3A2B23"/>
+<text x="182" y="1785" fill="#E6E1D6" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="1765" width="106" height="29" fill="#B9674C"/>
+<rect x="290" y="1766" width="104" height="27" fill="#402D25"/>
+<text x="301" y="1785" fill="#E6E1D6" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="1779" fill="#9D968A" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
+<text x="420" y="1796" fill="#9D968A" font-family="Arial, sans-serif" font-size="12">background luminance 0.012</text>
+<rect x="705" y="1628" width="685" height="184" fill="#2B2926"/>
+<text x="723" y="1655" fill="#EBE6DC" font-family="Arial, sans-serif" font-size="19">NEUTRAL / GREY</text>
+<text x="723" y="1677" fill="#ABA498" font-family="Arial, sans-serif" font-size="12">background #2B2926 / accent #E28566</text>
+<text x="723" y="1700" fill="#EBE6DC" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="1717" width="122" height="37" fill="#C6775C"/>
+<rect x="724" y="1718" width="120" height="35" fill="#41342E"/>
+<text x="733" y="1740" fill="#EBE6DC" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="1717" width="122" height="37" fill="#908B80"/>
+<rect x="860" y="1718" width="120" height="35" fill="#2B2926"/>
+<text x="869" y="1740" fill="#EBE6DC" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="1717" width="122" height="37" fill="#C6775C"/>
+<rect x="1005" y="1719" width="118" height="33" fill="#41342E"/>
+<text x="1013" y="1740" fill="#EBE6DC" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="1719" width="56" height="32" fill="#908B80"/>
+<rect x="1144" y="1720" width="54" height="30" fill="#32302C"/>
+<rect x="1147" y="1723" width="24" height="24" fill="#908B80"/>
+<rect x="1148" y="1724" width="22" height="22" fill="#32302C"/>
+<text x="1205" y="1740" fill="#ABA498" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="1719" width="56" height="32" fill="#C6775C"/>
+<rect x="1236" y="1720" width="54" height="30" fill="#41342E"/>
+<rect x="1263" y="1723" width="24" height="24" fill="#C6775C"/>
+<rect x="1264" y="1724" width="22" height="22" fill="#C6775C"/>
+<text x="1297" y="1740" fill="#ABA498" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="1779" fill="#AEAAA2" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="1765" width="106" height="29" fill="#908B80"/>
+<rect x="866" y="1766" width="104" height="27" fill="#463730"/>
+<text x="877" y="1785" fill="#EBE6DC" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="1765" width="106" height="29" fill="#C6775C"/>
+<rect x="985" y="1766" width="104" height="27" fill="#4C3A32"/>
+<text x="996" y="1785" fill="#EBE6DC" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="1779" fill="#ABA498" font-family="Arial, sans-serif" font-size="12">quiet text 4.63:1</text>
+<text x="1115" y="1796" fill="#ABA498" font-family="Arial, sans-serif" font-size="12">background luminance 0.022</text>
+<rect x="10" y="1822" width="685" height="184" fill="#181426"/>
+<text x="28" y="1849" fill="#E6DFF2" font-family="Arial, sans-serif" font-size="19">ULTRAVIOLET / DARK</text>
+<text x="28" y="1871" fill="#9A8DB5" font-family="Arial, sans-serif" font-size="12">background #181426 / accent #B494E8</text>
+<text x="28" y="1894" fill="#E6DFF2" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="1911" width="122" height="37" fill="#8870B2"/>
+<rect x="29" y="1912" width="120" height="35" fill="#2B233D"/>
+<text x="38" y="1934" fill="#E6DFF2" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="1911" width="122" height="37" fill="#82769A"/>
+<rect x="165" y="1912" width="120" height="35" fill="#181426"/>
+<text x="174" y="1934" fill="#E6DFF2" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="1911" width="122" height="37" fill="#8870B2"/>
+<rect x="310" y="1913" width="118" height="33" fill="#2B233D"/>
+<text x="318" y="1934" fill="#E6DFF2" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="1913" width="56" height="32" fill="#82769A"/>
+<rect x="449" y="1914" width="54" height="30" fill="#1F1B2D"/>
+<rect x="452" y="1917" width="24" height="24" fill="#82769A"/>
+<rect x="453" y="1918" width="22" height="22" fill="#1F1B2D"/>
+<text x="510" y="1934" fill="#9A8DB5" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="1913" width="56" height="32" fill="#8870B2"/>
+<rect x="541" y="1914" width="54" height="30" fill="#2B233D"/>
+<rect x="568" y="1917" width="24" height="24" fill="#8870B2"/>
+<rect x="569" y="1918" width="22" height="22" fill="#8870B2"/>
+<text x="602" y="1934" fill="#9A8DB5" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="1973" fill="#9B96A8" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="1959" width="106" height="29" fill="#82769A"/>
+<rect x="171" y="1960" width="104" height="27" fill="#2F2743"/>
+<text x="182" y="1979" fill="#E6DFF2" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="1959" width="106" height="29" fill="#8870B2"/>
+<rect x="290" y="1960" width="104" height="27" fill="#342B49"/>
+<text x="301" y="1979" fill="#E6DFF2" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="1973" fill="#9A8DB5" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
+<text x="420" y="1990" fill="#9A8DB5" font-family="Arial, sans-serif" font-size="12">background luminance 0.008</text>
+<rect x="705" y="1822" width="685" height="184" fill="#282632"/>
+<text x="723" y="1849" fill="#E8E1F4" font-family="Arial, sans-serif" font-size="19">ULTRAVIOLET / GREY</text>
+<text x="723" y="1871" fill="#A497BC" font-family="Arial, sans-serif" font-size="12">background #282632 / accent #C1A3F0</text>
+<text x="723" y="1894" fill="#E8E1F4" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="1911" width="122" height="37" fill="#9A84C0"/>
+<rect x="724" y="1912" width="120" height="35" fill="#3A3549"/>
+<text x="733" y="1934" fill="#E8E1F4" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="1911" width="122" height="37" fill="#9589AB"/>
+<rect x="860" y="1912" width="120" height="35" fill="#282632"/>
+<text x="869" y="1934" fill="#E8E1F4" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="1911" width="122" height="37" fill="#9A84C0"/>
+<rect x="1005" y="1913" width="118" height="33" fill="#3A3549"/>
+<text x="1013" y="1934" fill="#E8E1F4" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="1913" width="56" height="32" fill="#9589AB"/>
+<rect x="1144" y="1914" width="54" height="30" fill="#2F2D39"/>
+<rect x="1147" y="1917" width="24" height="24" fill="#9589AB"/>
+<rect x="1148" y="1918" width="22" height="22" fill="#2F2D39"/>
+<text x="1205" y="1934" fill="#A497BC" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="1913" width="56" height="32" fill="#9A84C0"/>
+<rect x="1236" y="1914" width="54" height="30" fill="#3A3549"/>
+<rect x="1263" y="1917" width="24" height="24" fill="#9A84C0"/>
+<rect x="1264" y="1918" width="22" height="22" fill="#9A84C0"/>
+<text x="1297" y="1934" fill="#A497BC" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="1973" fill="#B0ABBC" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="1959" width="106" height="29" fill="#9589AB"/>
+<rect x="866" y="1960" width="104" height="27" fill="#3F394F"/>
+<text x="877" y="1979" fill="#E8E1F4" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="1959" width="106" height="29" fill="#9A84C0"/>
+<rect x="985" y="1960" width="104" height="27" fill="#443D54"/>
+<text x="996" y="1979" fill="#E8E1F4" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="1973" fill="#A497BC" font-family="Arial, sans-serif" font-size="12">quiet text 4.60:1</text>
+<text x="1115" y="1990" fill="#A497BC" font-family="Arial, sans-serif" font-size="12">background luminance 0.021</text>
+<rect x="10" y="2016" width="685" height="184" fill="#111E1D"/>
+<text x="28" y="2043" fill="#D9ECE8" font-family="Arial, sans-serif" font-size="19">LAGOON / DARK</text>
+<text x="28" y="2065" fill="#85A39E" font-family="Arial, sans-serif" font-size="12">background #111E1D / accent #75C8B5</text>
+<text x="28" y="2088" fill="#D9ECE8" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="2105" width="122" height="37" fill="#549082"/>
+<rect x="29" y="2106" width="120" height="35" fill="#1D322F"/>
+<text x="38" y="2128" fill="#D9ECE8" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="2105" width="122" height="37" fill="#708A86"/>
+<rect x="165" y="2106" width="120" height="35" fill="#111E1D"/>
+<text x="174" y="2128" fill="#D9ECE8" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="2105" width="122" height="37" fill="#549082"/>
+<rect x="310" y="2107" width="118" height="33" fill="#1D322F"/>
+<text x="318" y="2128" fill="#D9ECE8" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="2107" width="56" height="32" fill="#708A86"/>
+<rect x="449" y="2108" width="54" height="30" fill="#182524"/>
+<rect x="452" y="2111" width="24" height="24" fill="#708A86"/>
+<rect x="453" y="2112" width="22" height="22" fill="#182524"/>
+<text x="510" y="2128" fill="#85A39E" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="2107" width="56" height="32" fill="#549082"/>
+<rect x="541" y="2108" width="54" height="30" fill="#1D322F"/>
+<rect x="568" y="2111" width="24" height="24" fill="#549082"/>
+<rect x="569" y="2112" width="22" height="22" fill="#549082"/>
+<text x="602" y="2128" fill="#85A39E" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="2167" fill="#96A6A3" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="2153" width="106" height="29" fill="#708A86"/>
+<rect x="171" y="2154" width="104" height="27" fill="#203834"/>
+<text x="182" y="2173" fill="#D9ECE8" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="2153" width="106" height="29" fill="#549082"/>
+<rect x="290" y="2154" width="104" height="27" fill="#233D38"/>
+<text x="301" y="2173" fill="#D9ECE8" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="2167" fill="#85A39E" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
+<text x="420" y="2184" fill="#85A39E" font-family="Arial, sans-serif" font-size="12">background luminance 0.011</text>
+<rect x="705" y="2016" width="685" height="184" fill="#212A2C"/>
+<text x="723" y="2043" fill="#DCEEEB" font-family="Arial, sans-serif" font-size="19">LAGOON / GREY</text>
+<text x="723" y="2065" fill="#92ABA7" font-family="Arial, sans-serif" font-size="12">background #212A2C / accent #84D4C1</text>
+<text x="723" y="2088" fill="#DCEEEB" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="2105" width="122" height="37" fill="#659F92"/>
+<rect x="724" y="2106" width="120" height="35" fill="#2D3E3E"/>
+<text x="733" y="2128" fill="#DCEEEB" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="2105" width="122" height="37" fill="#829995"/>
+<rect x="860" y="2106" width="120" height="35" fill="#212A2C"/>
+<text x="869" y="2128" fill="#DCEEEB" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="2105" width="122" height="37" fill="#659F92"/>
+<rect x="1005" y="2107" width="118" height="33" fill="#2D3E3E"/>
+<text x="1013" y="2128" fill="#DCEEEB" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="2107" width="56" height="32" fill="#829995"/>
+<rect x="1144" y="2108" width="54" height="30" fill="#283133"/>
+<rect x="1147" y="2111" width="24" height="24" fill="#829995"/>
+<rect x="1148" y="2112" width="22" height="22" fill="#283133"/>
+<text x="1205" y="2128" fill="#92ABA7" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="2107" width="56" height="32" fill="#659F92"/>
+<rect x="1236" y="2108" width="54" height="30" fill="#2D3E3E"/>
+<rect x="1263" y="2111" width="24" height="24" fill="#659F92"/>
+<rect x="1264" y="2112" width="22" height="22" fill="#659F92"/>
+<text x="1297" y="2128" fill="#92ABA7" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="2167" fill="#A7B7B5" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="2153" width="106" height="29" fill="#829995"/>
+<rect x="866" y="2154" width="104" height="27" fill="#304442"/>
+<text x="877" y="2173" fill="#DCEEEB" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="2153" width="106" height="29" fill="#659F92"/>
+<rect x="985" y="2154" width="104" height="27" fill="#334947"/>
+<text x="996" y="2173" fill="#DCEEEB" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="2167" fill="#92ABA7" font-family="Arial, sans-serif" font-size="12">quiet text 4.62:1</text>
+<text x="1115" y="2184" fill="#92ABA7" font-family="Arial, sans-serif" font-size="12">background luminance 0.022</text>
+<rect x="10" y="2210" width="685" height="184" fill="#161B15"/>
+<text x="28" y="2237" fill="#E1E8DC" font-family="Arial, sans-serif" font-size="19">MOSS / DARK</text>
+<text x="28" y="2259" fill="#8F9D89" font-family="Arial, sans-serif" font-size="12">background #161B15 / accent #A7C97E</text>
+<text x="28" y="2282" fill="#E1E8DC" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="28" y="2299" width="122" height="37" fill="#738B58"/>
+<rect x="29" y="2300" width="120" height="35" fill="#273022"/>
+<text x="38" y="2322" fill="#E1E8DC" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="164" y="2299" width="122" height="37" fill="#7A8775"/>
+<rect x="165" y="2300" width="120" height="35" fill="#161B15"/>
+<text x="174" y="2322" fill="#E1E8DC" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="308" y="2299" width="122" height="37" fill="#738B58"/>
+<rect x="310" y="2301" width="118" height="33" fill="#273022"/>
+<text x="318" y="2322" fill="#E1E8DC" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="448" y="2301" width="56" height="32" fill="#7A8775"/>
+<rect x="449" y="2302" width="54" height="30" fill="#1D221C"/>
+<rect x="452" y="2305" width="24" height="24" fill="#7A8775"/>
+<rect x="453" y="2306" width="22" height="22" fill="#1D221C"/>
+<text x="510" y="2322" fill="#8F9D89" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="540" y="2301" width="56" height="32" fill="#738B58"/>
+<rect x="541" y="2302" width="54" height="30" fill="#273022"/>
+<rect x="568" y="2305" width="24" height="24" fill="#738B58"/>
+<rect x="569" y="2306" width="22" height="22" fill="#738B58"/>
+<text x="602" y="2322" fill="#8F9D89" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="28" y="2361" fill="#9CA399" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="170" y="2347" width="106" height="29" fill="#7A8775"/>
+<rect x="171" y="2348" width="104" height="27" fill="#2C3525"/>
+<text x="182" y="2367" fill="#E1E8DC" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="289" y="2347" width="106" height="29" fill="#738B58"/>
+<rect x="290" y="2348" width="104" height="27" fill="#303A28"/>
+<text x="301" y="2367" fill="#E1E8DC" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="420" y="2361" fill="#8F9D89" font-family="Arial, sans-serif" font-size="12">quiet text 4.61:1</text>
+<text x="420" y="2378" fill="#8F9D89" font-family="Arial, sans-serif" font-size="12">background luminance 0.010</text>
+<rect x="705" y="2210" width="685" height="184" fill="#222621"/>
+<text x="723" y="2237" fill="#E4EBDF" font-family="Arial, sans-serif" font-size="19">MOSS / GREY</text>
+<text x="723" y="2259" fill="#9CA997" font-family="Arial, sans-serif" font-size="12">background #222621 / accent #B3D38A</text>
+<text x="723" y="2282" fill="#E4EBDF" font-family="Arial, sans-serif" font-size="15">Readable text. Calm surfaces, not inverted white rectangles.</text>
+<rect x="723" y="2299" width="122" height="37" fill="#819866"/>
+<rect x="724" y="2300" width="120" height="35" fill="#333B2E"/>
+<text x="733" y="2322" fill="#E4EBDF" font-family="Arial, sans-serif" font-size="12">PRIMARY</text>
+<rect x="859" y="2299" width="122" height="37" fill="#889484"/>
+<rect x="860" y="2300" width="120" height="35" fill="#222621"/>
+<text x="869" y="2322" fill="#E4EBDF" font-family="Arial, sans-serif" font-size="12">SECONDARY</text>
+<rect x="1003" y="2299" width="122" height="37" fill="#819866"/>
+<rect x="1005" y="2301" width="118" height="33" fill="#333B2E"/>
+<text x="1013" y="2322" fill="#E4EBDF" font-family="Arial, sans-serif" font-size="12">SELECTED</text>
+<rect x="1143" y="2301" width="56" height="32" fill="#889484"/>
+<rect x="1144" y="2302" width="54" height="30" fill="#292D28"/>
+<rect x="1147" y="2305" width="24" height="24" fill="#889484"/>
+<rect x="1148" y="2306" width="22" height="22" fill="#292D28"/>
+<text x="1205" y="2322" fill="#9CA997" font-family="Arial, sans-serif" font-size="11">OFF</text>
+<rect x="1235" y="2301" width="56" height="32" fill="#819866"/>
+<rect x="1236" y="2302" width="54" height="30" fill="#333B2E"/>
+<rect x="1263" y="2305" width="24" height="24" fill="#819866"/>
+<rect x="1264" y="2306" width="22" height="22" fill="#819866"/>
+<text x="1297" y="2322" fill="#9CA997" font-family="Arial, sans-serif" font-size="11">ON</text>
+<text x="723" y="2361" fill="#ABB2A8" font-family="Arial, sans-serif" font-size="14">Quiet action</text>
+<rect x="865" y="2347" width="106" height="29" fill="#889484"/>
+<rect x="866" y="2348" width="104" height="27" fill="#384031"/>
+<text x="877" y="2367" fill="#E4EBDF" font-family="Arial, sans-serif" font-size="11">HOVER</text>
+<rect x="984" y="2347" width="106" height="29" fill="#819866"/>
+<rect x="985" y="2348" width="104" height="27" fill="#3C4534"/>
+<text x="996" y="2367" fill="#E4EBDF" font-family="Arial, sans-serif" font-size="11">PRESSED</text>
+<text x="1115" y="2361" fill="#9CA997" font-family="Arial, sans-serif" font-size="12">quiet text 4.62:1</text>
+<text x="1115" y="2378" fill="#9CA997" font-family="Arial, sans-serif" font-size="12">background luminance 0.018</text>
 </svg>

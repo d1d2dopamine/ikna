@@ -50,16 +50,21 @@ fun IknaOnboardingTitle(
     }
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.Center
     ) {
         Text(
             text = S.t(titleKey),
             style = style,
-            color = color
+            color = color,
+            modifier = Modifier.alignByBaseline()
         )
-        Spacer(Modifier.width(6.dp))
-        IknaWordmark(height = 22.dp, label = "ikna")
-        Text(text = ".", style = style, color = color)
+        Spacer(Modifier.width(7.dp))
+        IknaWordmark(height = 22.dp, label = "ikna", modifier = Modifier.alignBy { it.measuredHeight })
+        Text(
+            text = ".",
+            style = style,
+            color = color,
+            modifier = Modifier.alignByBaseline()
+        )
     }
 }
