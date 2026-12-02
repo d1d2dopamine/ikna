@@ -10,6 +10,34 @@ class StudyStatsTest {
         ts: Long = id, previousNew: Boolean? = false, level: Int = 0, undoOf: Long? = null) =
         StudyAnswerRow(id, target, level, ts, rating, durationMs = 1000, prevIsNew = previousNew, undoOf = undoOf)
 
+    @Test fun profileDeckSummaryMatchesStableFullSortAndIncludesEveryLanguageDeck() {
+        val tied = listOf(
+            ProfileDeckProgress("Same", 3, 5, 4, "fr"),
+            ProfileDeckProgress("SAME", 3, 6, 4, "en"),
+            ProfileDeckProgress("same", 3, 7, 4, "fr"),
+            ProfileDeckProgress("SaMe", 3, 8, 4, "de"),
+            ProfileDeckProgress("sAME", 3, 9, 4, "en")
+        )
+        val input = tied + listOf(
+            ProfileDeckProgress("Best", 4, 9, 8, ""),
+            ProfileDeckProgress("First by title", 3, 5, 4, "de"),
+            ProfileDeckProgress("First by studied", 3, 6, 5, "fr"),
+            ProfileDeckProgress("Below the cutoff", 0, 7, 2, "es"),
+            tied.first()
+        )
+        for (decks in listOf(emptyList(), tied.take(2), tied, tied.reversed(), input, input.reversed())) {
+            val sorted = decks.sortedWith(compareByDescending<ProfileDeckProgress> { it.known }
+                .thenByDescending { it.studied }
+                .thenBy { it.title.lowercase() })
+            val languages = sorted.filter { it.lang.isNotBlank() }.groupBy { it.lang }.map { (lang, rows) ->
+                ProfileLanguageSummary(lang, rows.size, rows.sumOf { it.known }, rows.sumOf { it.studied })
+            }.sortedWith(compareByDescending<ProfileLanguageSummary> { it.mature }
+                .thenByDescending { it.studied }
+                .thenBy { it.lang })
+            assertEquals(sorted.take(4) to languages, summarizeProfileDecks(decks.asSequence()))
+        }
+    }
+
     @Test fun countsTargetsByIdentityAndKeepsUnknownSeparate() {
         val facts = studyEvidence(listOf(
             row(1, "dev-en"), row(2, "dev-en", previousNew = true),

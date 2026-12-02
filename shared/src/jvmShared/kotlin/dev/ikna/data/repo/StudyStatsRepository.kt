@@ -153,7 +153,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val packs = chunkDao.packs()
                     val countsByPack = chunkDao.deckProgressCounts(matureStability = 21.0, studiedStability = 0.001)
                         .associateBy { it.packId }
-                    val allDeckProgress = packs.mapNotNull { pack ->
+                    val decks = packs.asSequence().mapNotNull { pack ->
                         val counts = countsByPack[pack.id] ?: return@mapNotNull null
                         val label = pack.title?.trim()?.takeIf { it.isNotEmpty() } ?: pack.id
                         ProfileDeckProgress(
@@ -163,29 +163,8 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                             studied = counts.studied.coerceAtMost(counts.total),
                             lang = pack.lang.trim().lowercase()
                         )
-                    }.sortedWith(
-                        compareByDescending<ProfileDeckProgress> { it.known }
-                            .thenByDescending { it.studied }
-                            .thenBy { it.title.lowercase() }
-                    )
-                    val deckProgress = allDeckProgress.take(4)
-
-                    val languages = allDeckProgress
-                        .filter { it.lang.isNotBlank() }
-                        .groupBy { it.lang }
-                        .map { (lang, list) ->
-                            ProfileLanguageSummary(
-                                lang = lang,
-                                decks = list.size,
-                                mature = list.sumOf { it.known },
-                                studied = list.sumOf { it.studied }
-                            )
-                        }
-                        .sortedWith(
-                            compareByDescending<ProfileLanguageSummary> { it.mature }
-                                .thenByDescending { it.studied }
-                                .thenBy { it.lang }
-                        )
+                    }
+                    val (deckProgress, languages) = summarizeProfileDecks(decks)
 
                     val history = reviewDao.studyHistorySummary(now, matureStability = 21.0)
                     val hundredthAnswerAtMs = reviewDao.studyAnswerTimeAtOffset(now, 99)

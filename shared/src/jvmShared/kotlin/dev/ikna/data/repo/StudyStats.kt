@@ -30,6 +30,52 @@ data class ProfileLanguageSummary(
     val studied: Int
 )
 
+private const val TOP_DECK_LIMIT = 4
+
+private val profileDeckOrder = compareByDescending<ProfileDeckProgress> { it.known }
+    .thenByDescending { it.studied }
+    .thenBy { it.title.lowercase() }
+
+private class ProfileLanguageTotals {
+    var decks = 0
+    var mature = 0
+    var studied = 0
+}
+
+internal fun summarizeProfileDecks(
+    decks: Sequence<ProfileDeckProgress>
+): Pair<List<ProfileDeckProgress>, List<ProfileLanguageSummary>> {
+    val topDecks = ArrayList<ProfileDeckProgress>(TOP_DECK_LIMIT)
+    val totalsByLanguage = mutableMapOf<String, ProfileLanguageTotals>()
+    for (deck in decks) {
+        if (deck.lang.isNotBlank()) {
+            val totals = totalsByLanguage.getOrPut(deck.lang) { ProfileLanguageTotals() }
+            totals.decks++
+            totals.mature += deck.known
+            totals.studied += deck.studied
+        }
+
+        // Insert after equal decks so existing ties keep the order provided by the DAO.
+        var position = topDecks.size
+        while (position > 0 && profileDeckOrder.compare(deck, topDecks[position - 1]) < 0) {
+            position--
+        }
+        if (position < TOP_DECK_LIMIT) {
+            if (topDecks.size == TOP_DECK_LIMIT) topDecks.removeAt(TOP_DECK_LIMIT - 1)
+            topDecks.add(position, deck)
+        }
+    }
+
+    val languages = totalsByLanguage.map { (lang, totals) ->
+        ProfileLanguageSummary(lang, totals.decks, totals.mature, totals.studied)
+    }.sortedWith(
+        compareByDescending<ProfileLanguageSummary> { it.mature }
+            .thenByDescending { it.studied }
+            .thenBy { it.lang }
+    )
+    return topDecks to languages
+}
+
 data class ProfileLearnedPhrase(
     val text: String,
     val translation: String,
