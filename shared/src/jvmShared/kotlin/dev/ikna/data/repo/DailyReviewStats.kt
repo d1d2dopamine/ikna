@@ -84,6 +84,12 @@ internal class DailyReviewStats(
         return BrowsePolicy.requiredComplete(required, answered)
     }
 
+    /** Reads progress toward the minimum inside the caller's transaction. */
+    suspend fun goalAnswersToday(now: Long): Int {
+        val factualDone = statsDao.day(boundary().key(now))?.reviewsDone ?: 0
+        return admissionReviewsDone(factualDone, now)
+    }
+
     /** Keep historical/cached normal totals unchanged; optional credit is derived from the journal. */
     suspend fun admissionReviewsDone(factualDone: Int, ts: Long): Int {
         val until = boundary().nextDayStart(ts)

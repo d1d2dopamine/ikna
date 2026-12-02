@@ -271,8 +271,12 @@ class CompletionBoundaryIntegrationTest {
             val plan = f.db.planDao().plan(DAY)!!
             f.db.planDao().upsert(plan.copy(plannedIds = "required:0,hard:0", plannedTotal = 2))
             assertFalse(repo.requiredPlanComplete(NOW + 3))
-            assertEquals(listOf("hard"), repo.buildSession(now = NOW + 3).cards.map { it.chunk.id })
-            assertEquals(2, repo.answeredToday(NOW + 3)); assertEquals(1, repo.goalAnswersToday(NOW + 3))
+            val reopened = repo.buildSession(now = NOW + 3)
+            assertEquals(listOf("hard"), reopened.cards.map { it.chunk.id })
+            assertEquals(2, reopened.answeredToday)
+            assertEquals(1, reopened.goalAnswersToday)
+            assertEquals(reopened.answeredToday, repo.answeredToday(NOW + 3))
+            assertEquals(reopened.goalAnswersToday, repo.goalAnswersToday(NOW + 3))
         }
     }
 

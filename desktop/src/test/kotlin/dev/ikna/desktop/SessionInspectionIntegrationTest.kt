@@ -171,7 +171,9 @@ class SessionInspectionIntegrationTest {
             val committed = state(f)
             val remote = f.learning.inspectSession(now = NOW + 3)
             assertNull(remote.plan)
-            assertEquals(3, remote.answeredToday); assertEquals(2, remote.goalAnswersToday)
+            assertEquals(3, remote.answeredToday)
+            assertEquals(2, remote.goalAnswersToday)
+            assertEquals(remote.goalAnswersToday, f.learning.goalAnswersToday(NOW + 3))
             assertEquals(setOf("a:0", "b:0"), remote.answeredKeys)
             assertEquals(committed, state(f))
         }

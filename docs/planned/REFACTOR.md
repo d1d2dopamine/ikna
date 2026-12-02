@@ -145,9 +145,15 @@ checks. The reader checks the classic required prefix against active ordinary
 answers. A missing plan stays incomplete, and an existing empty required
 prefix stays complete.
 
-Next block: move the minimum-goal read into `DailyReviewStats`. Keep the
-repository's lock and transaction, and continue to reuse the already-read
-factual count during session inspection.
+- [x] Move the minimum-goal read into `DailyReviewStats`.
+
+The repository keeps the shared lock and Room transaction for the standalone
+read. Session inspection uses the factual total it already read. Both paths
+exclude optional answers using the active journal.
+
+Next block: move the statistics digest's 30-day answer selection into
+`LearningStatsService`. Preserve the active-history cutoff, first-contact
+filter, lifetime totals, and the timing of the activity map's day boundary.
 
 The two files:
 

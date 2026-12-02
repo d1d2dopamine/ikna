@@ -742,7 +742,7 @@ class LearningRepository(
 
     /** Read-only presentation count, excluding optional work from minimum completion. */
     suspend fun goalAnswersToday(now: Long = System.currentTimeMillis()): Int = writeLock.withLock {
-        db.inTransaction { dailyReviewStats.admissionReviewsDone(statsDao.day(dayKey(now))?.reviewsDone ?: 0, now) }
+        db.inTransaction { dailyReviewStats.goalAnswersToday(now) }
     }
 
     suspend fun answeredToday(now: Long = System.currentTimeMillis()): Int =
