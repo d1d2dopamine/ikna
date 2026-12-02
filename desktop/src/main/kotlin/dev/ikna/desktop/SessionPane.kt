@@ -520,7 +520,6 @@ private fun SessionPaneContent(
                         },
                         threshold = swipeLine,
                         nextContent = upcoming?.let { next ->
-                            val nextMode = settings.phoneticsFor(next.chunk.packId)
                             {
                                 ChunkCard(
                                     label = S.t(if (next.isFirstContact && cards.take(index + 1).none { it.card.key == next.card.key }) "card.new" else "card.review"),
@@ -534,7 +533,7 @@ private fun SessionPaneContent(
                                     promptTranscription = Phonetics.line(
                                         ipa = next.promptIpa,
                                         lang = next.chunk.lang,
-                                        mode = nextMode
+                                        mode = settings.phoneticsFor(next.chunk.packId)
                                     ),
                                     answerTranscription = null,
                                     hint = null,
