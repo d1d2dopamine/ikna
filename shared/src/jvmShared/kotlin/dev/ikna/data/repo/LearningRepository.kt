@@ -15,7 +15,6 @@ import dev.ikna.data.db.ReviewDao
 import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.domain.fsrs.ComponentPrior
-import dev.ikna.domain.fsrs.DAY_MS
 import dev.ikna.domain.fsrs.Rating
 import dev.ikna.domain.fsrs.Scheduler
 import dev.ikna.domain.governor.ChunkSelector
@@ -752,9 +751,8 @@ class LearningRepository(
         statsService.medianAnswerMs(DURATION_SAMPLE, DURATION_MIN_SAMPLES, MIN_SANE_ANSWER_MS, MAX_SANE_ANSWER_MS)
 
     suspend fun statsDigest(now: Long = System.currentTimeMillis()): StatsDigest {
-        val cutoff = activeHistoryCutoff()
-        val answers = reviewDao.sinceAfter(now - STATS_WINDOW_DAYS * DAY_MS, cutoff)
-        val reviews = answers.filter { it.prevIsNew == false }
+        val reviews = LearningStatsService.readDigestReviews(reviewDao, now, activeHistoryCutoff())
+        // Capture the statistics day boundary only after the history read, as before.
         return statsService.statsDigest(reviews)
     }
 
@@ -770,8 +768,6 @@ class LearningRepository(
         const val DURATION_MIN_SAMPLES = 4
         const val MIN_SANE_ANSWER_MS = 400L
         const val MAX_SANE_ANSWER_MS = 120_000L
-
-        const val STATS_WINDOW_DAYS = 30L
     }
 }
 

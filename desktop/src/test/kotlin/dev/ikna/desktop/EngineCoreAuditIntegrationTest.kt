@@ -8,10 +8,12 @@ import dev.ikna.data.db.ChunkEntity
 import dev.ikna.data.db.ChunkTokenEntity
 import dev.ikna.data.db.DailyPlanEntity
 import dev.ikna.data.db.DailyStatEntity
+import dev.ikna.data.db.HistoryBoundaryEntity
 import dev.ikna.data.db.PackChunkEntity
 import dev.ikna.data.db.PackEntity
 import dev.ikna.data.db.PlanDao
 import dev.ikna.data.db.PlannedScheduleSignals
+import dev.ikna.data.db.ReviewDao
 import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.StatsDao
 import dev.ikna.data.db.openIknaDatabase
@@ -67,9 +69,10 @@ class EngineCoreAuditIntegrationTest {
             planDao: PlanDao = db.planDao(),
             cardDao: CardDao = db.cardDao(),
             chunkDao: ChunkDao = db.chunkDao(),
-            config: GovernorConfig = this.config
+            config: GovernorConfig = this.config,
+            reviewDao: ReviewDao = db.reviewDao()
         ) = LearningRepository(
-            db, cardDao, chunkDao, db.reviewDao(), statsDao,
+            db, cardDao, chunkDao, reviewDao, statsDao,
             db.governorDao(), planDao, db.browseDao(),
             components, Scheduler(dayStartHour = config.dayStartHour), ChunkSelector(), config
         ).also { it.suppressedChunks = { hidden } }
@@ -370,6 +373,56 @@ class EngineCoreAuditIntegrationTest {
                 assertEquals(expected, windows)
                 assertEquals(standalone.forecastAvg3d, f.db.governorDao().recent(1).single().forecastAvg3d, 0.0)
             }
+        }
+    }
+
+    @Test
+    fun `statistics digest keeps its active repeat window and captures the day boundary after reading it`() = runBlocking {
+        val originalZone = TimeZone.getDefault()
+        val utc = TimeZone.getTimeZone("UTC")
+        val twoHoursAhead = TimeZone.getTimeZone("GMT+02:00")
+        try {
+            TimeZone.setDefault(utc)
+            fixture { f ->
+                val now = Instant.parse("2026-10-12T03:30:00Z").toEpochMilli()
+                val windowStart = now - 30 * DAY_MS
+                val reviews = f.db.reviewDao()
+                fun row(id: String, ts: Long, prevIsNew: Boolean?) =
+                    ReviewRecord(chunkId = id, ts = ts, rating = Rating.GOOD.value,
+                        prevIsNew = prevIsNew, eventId = id).toEntity()
+
+                val archived = reviews.insert(row("archived", now - 1, false))
+                f.db.historyBoundaryDao().put(HistoryBoundaryEntity(afterLocalId = archived, token = "digest-reset"))
+                reviews.insertAll(listOf(
+                    row("outside-window", windowStart - 1, false),
+                    row("window-start", windowStart, false),
+                    row("repeat", now - 2, false),
+                    row("first-contact", now - 3, true),
+                    row("unknown-first-contact", now - 4, null)
+                ))
+                val retracted = reviews.insert(row("retracted", now - 5, false))
+                reviews.insert(row("undo", now - 4, false).copy(rating = 0, undoOf = retracted))
+                f.db.statsDao().upsert(DailyStatEntity("2026-10-12", 1, 0, 0L, 1.0, false))
+
+                val repo = f.repo(reviewDao = object : ReviewDao by reviews {
+                    override suspend fun sinceAfter(from: Long, afterLocalId: Long): List<ReviewEntity> {
+                        assertEquals(windowStart, from)
+                        assertEquals(archived, afterLocalId)
+                        return reviews.sinceAfter(from, afterLocalId).also { TimeZone.setDefault(twoHoursAhead) }
+                    }
+                })
+                val digest = repo.statsDigest(now)
+                assertEquals(2, digest.answers30)
+                assertEquals(2, digest.retentionSample)
+                assertEquals(6, digest.totalAnswers)
+                assertEquals(6, digest.targetsWithHistory)
+
+                TimeZone.setDefault(utc)
+                assertEquals("2026-10-11", repo.dayKey(now))
+                assertEquals(listOf(true), repo.activityMap(days = 1, now = now))
+            }
+        } finally {
+            TimeZone.setDefault(originalZone)
         }
     }
 

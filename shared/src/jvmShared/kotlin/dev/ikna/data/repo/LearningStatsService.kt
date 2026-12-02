@@ -105,7 +105,13 @@ internal class LearningStatsService(
             .distinctBy { it.text }
     }
 
-    private companion object {
+    companion object {
+        private const val STATS_WINDOW_DAYS = 30L
+
+        suspend fun readDigestReviews(reviewDao: ReviewDao, now: Long, cutoff: Long): List<ReviewEntity> =
+            reviewDao.sinceAfter(now - STATS_WINDOW_DAYS * DAY_MS, cutoff)
+                .filter { it.prevIsNew == false }
+
         /**
          * Sizes for the statistics screen.
          *
@@ -116,10 +122,10 @@ internal class LearningStatsService(
          * stops being hard and starts
          * being broken.
          */
-        const val RETENTION_MIN_SAMPLE = 20
-        const val HOUR_MIN_SAMPLE = 12
-        const val HOUR_MIN_BUCKETS = 3
-        const val LEECH_MIN_LAPSES = 4
-        const val LEECH_LIMIT = 8
+        private const val RETENTION_MIN_SAMPLE = 20
+        private const val HOUR_MIN_SAMPLE = 12
+        private const val HOUR_MIN_BUCKETS = 3
+        private const val LEECH_MIN_LAPSES = 4
+        private const val LEECH_LIMIT = 8
     }
 }

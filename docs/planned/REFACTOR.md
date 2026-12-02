@@ -151,9 +151,15 @@ The repository keeps the shared lock and Room transaction for the standalone
 read. Session inspection uses the factual total it already read. Both paths
 exclude optional answers using the active journal.
 
-Next block: move the statistics digest's 30-day answer selection into
-`LearningStatsService`. Preserve the active-history cutoff, first-contact
-filter, lifetime totals, and the timing of the activity map's day boundary.
+- [x] Move the statistics digest's 30-day answer selection into `LearningStatsService`.
+
+The digest uses the active review cutoff for recent repeat answers and keeps
+its lifetime totals. The repository still initializes the statistics service
+after the digest's journal read, so the activity map captures its day boundary
+at the same point.
+
+Next block: compare the work done by remaining reply-time and statistics
+reads. Keep exported history, exact sample windows, and ordering intact.
 
 The two files:
 
