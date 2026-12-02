@@ -397,7 +397,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	// НОЛЬ
 	"set.120" to "ZERO",
 	// НЕЙТРАЛЬНАЯ
-	"set.121" to "NEUTRAL",
+	"set.121" to "COFFEE",
 	// РОЗА
 	"set.125" to "ROSE",
 	// ИНЕЙ
@@ -964,7 +964,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	"src.006" to "Card hidden · report copied",
 	"src.007" to "SOURCE",
 	"search.001" to "Search decks",
-	"search.002" to "Searches only decks already installed on this phone. No network is used.",
+	"search.002" to "Searches only decks already installed on this device. No network is used.",
 	"search.003" to "Phrase, sentence or translation",
 	"search.004" to "SEARCH",
 	"search.005" to "SEARCHING…",

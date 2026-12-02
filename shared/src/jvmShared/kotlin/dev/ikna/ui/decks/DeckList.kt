@@ -380,7 +380,7 @@ fun IknaDeckMark(deck: DeckSummary, owes: Boolean, look: DeckLook, compact: Bool
             .then(if (compact) Modifier.size(32.dp) else Modifier.size(DECK_MARK_SIZE))
             .testTag("ikna-deck-mark")
             .iknaInspect("IknaDeckMark[${deck.title}]")
-            .clip(iknaTileShape())
+            .clip(dev.ikna.ui.theme.iknaCompactShape())
             .background(fill),
         contentAlignment = Alignment.Center
     ) {

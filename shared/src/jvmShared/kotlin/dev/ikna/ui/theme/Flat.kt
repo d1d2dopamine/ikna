@@ -671,8 +671,9 @@ fun IknaWideButton(
     val fillColor by key(colors) { animateColorAsState(
         targetValue = when (resolvedTone) {
             IknaButtonTone.PRIMARY -> when {
-                enabled && pressed -> colors.primaryPressed
-                enabled && hovered -> colors.primaryHover
+                !enabled -> secondaryBase
+                pressed -> colors.primaryPressed
+                hovered -> colors.primaryHover
                 else -> colors.primaryFill
             }
             IknaButtonTone.SECONDARY -> when {
@@ -710,7 +711,7 @@ fun IknaWideButton(
         else -> 0f
     }
     val labelColor = when (resolvedTone) {
-        IknaButtonTone.PRIMARY -> colors.primaryLabel
+        IknaButtonTone.PRIMARY -> if (enabled) colors.primaryLabel else colors.quietLabel
         IknaButtonTone.SECONDARY -> colors.label
         IknaButtonTone.GHOST -> colors.quietLabel
         IknaButtonTone.DESTRUCTIVE -> scheme.error
@@ -841,9 +842,8 @@ fun <T> IknaSegmentedControl(
     val controlColors = LocalIknaControlColors.current
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
-    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
     val outerShape = iknaControlShape()
-    val innerShape = RoundedCornerShape(if (rounded) 7.dp else 0.dp)
+    val innerShape = iknaCompactShape()
     val trackFill = androidx.compose.ui.graphics.lerp(scheme.background, scheme.surfaceVariant, 0.45f)
 
     Row(
@@ -1014,7 +1014,7 @@ fun IknaToggle(
             .iknaSignalFrame(
                 interaction,
                 enabled = enabled,
-                cornerRadius = iknaFrameRadius(rounded = 16.dp, angular = 7.dp),
+                cornerRadius = iknaFrameRadius(rounded = 8.dp, angular = 7.dp),
                 placement = SignalFramePlacement.Outer,
                 pressFeedback = false
             )

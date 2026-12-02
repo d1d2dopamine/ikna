@@ -172,217 +172,192 @@ data class IknaPaletteSpec(
  * Every entry here is asserted readable, in both lightings, by PaletteTest.
  */
 val IknaPalettes: List<IknaPaletteSpec> = listOf(
-    // Чернила. The clean-install default: ink-blue paper with a warm accent on it.
+    // Чернила. Soft slate-navy paper with a muted terracotta-coral accent.
     IknaPaletteSpec(
         id = "ink",
         nameKey = "set.118",
         dark = IknaPalette(
-            background = Color(0xFF0B1120),
-            ink = Color(0xFFE5EAF4),
-            muted = Color(0xFF78859C),
-            accent = Color(0xFFFF7A5C)
+            background = Color(0xFF141926),
+            ink = Color(0xFFDDE3EE),
+            muted = Color(0xFF8895AC),
+            accent = Color(0xFFE38D76)
         ),
         grey = IknaPalette(
-            background = Color(0xFF282934),
-            ink = Color(0xFFE2E8F5),
-            muted = Color(0xFF95A2BA),
-            accent = Color(0xFFFF8A70)
+            background = Color(0xFF272933),
+            ink = Color(0xFFDFE5F0),
+            muted = Color(0xFF9BA7BC),
+            accent = Color(0xFFEC9A84)
         )
     ),
-    // Библиотека. Bottle green and brass: a reading room, nothing hurrying.
+    // Библиотека. Soft bottle-green reading room with warm antique brass.
     IknaPaletteSpec(
         id = "library",
         nameKey = "set.117",
         dark = IknaPalette(
-            background = Color(0xFF0F1712),
-            ink = Color(0xFFE8EEE4),
-            muted = Color(0xFF7D9083),
-            accent = Color(0xFFE3B45E)
+            background = Color(0xFF141C17),
+            ink = Color(0xFFDFE6DC),
+            muted = Color(0xFF889B8E),
+            accent = Color(0xFFD7B26E)
         ),
         grey = IknaPalette(
-            background = Color(0xFF202C27),
-            ink = Color(0xFFE2ECE5),
-            muted = Color(0xFF92A699),
-            accent = Color(0xFFEDC16C)
+            background = Color(0xFF222C26),
+            ink = Color(0xFFE0E8E2),
+            muted = Color(0xFF98AB9E),
+            accent = Color(0xFFE2BE7A)
         )
     ),
-    // Уголь. Kept for existing installs: burnt earth and an ember, finally
-    // also inside the app.
+    // Уголь. Warm burnt earth and a restrained ember glow.
     IknaPaletteSpec(
         id = "ember",
         nameKey = "set.116",
         dark = IknaPalette(
-            background = Color(0xFF17100C),
-            ink = Color(0xFFF2E6D9),
-            muted = Color(0xFF9C8574),
-            accent = Color(0xFFF2683C)
+            background = Color(0xFF1E1612),
+            ink = Color(0xFFE9DFD4),
+            muted = Color(0xFF9E8A7C),
+            accent = Color(0xFFDE7E57)
         ),
         grey = IknaPalette(
-            background = Color(0xFF2E2622),
-            ink = Color(0xFFEFE6DC),
-            muted = Color(0xFFA8978A),
-            accent = Color(0xFFFF885E)
+            background = Color(0xFF2D2521),
+            ink = Color(0xFFEAE1D8),
+            muted = Color(0xFFAA998D),
+            accent = Color(0xFFE88E68)
         )
     ),
-    // Слива. The loudest one: aubergine and mint.
+    // Слива. Velvet aubergine paired with soft sage-mint.
     IknaPaletteSpec(
         id = "plum",
         nameKey = "set.119",
         dark = IknaPalette(
-            background = Color(0xFF150F1C),
-            ink = Color(0xFFEDE6F1),
-            muted = Color(0xFF897D94),
-            accent = Color(0xFF45D6A6)
+            background = Color(0xFF1B1522),
+            ink = Color(0xFFE5DFEB),
+            muted = Color(0xFF94889F),
+            accent = Color(0xFF72C5A8)
         ),
         grey = IknaPalette(
             background = Color(0xFF2B2531),
-            ink = Color(0xFFECE4F4),
-            muted = Color(0xFFA092B0),
-            accent = Color(0xFF5CE0B4)
+            ink = Color(0xFFE7E0EE),
+            muted = Color(0xFFA396B0),
+            accent = Color(0xFF82D1B5)
         )
     ),
-    // Роза. Pink without the sugar: a wine-dark field and a rose that reads as a
-    // highlighter, not a ribbon.
-    //
-    // The accent sits at hue 333 deliberately. Twenty-five degrees further round
-    // the wheel is the danger guard, and an accent that trips it hands the warning
-    // colour back to the ink — a palette with one colour less. Pink is the hue that
-    // gets closest to that line without crossing it, which is the only reason these
-    // particular pinks and not the obvious ones.
+    // Роза. Muted wine-dark surface with dusty rose accent.
     IknaPaletteSpec(
         id = "rose",
         nameKey = "set.125",
         dark = IknaPalette(
-            background = Color(0xFF1A0E15),
-            ink = Color(0xFFF6E7EE),
-            muted = Color(0xFFA2808F),
-            accent = Color(0xFFFF7FB8)
+            background = Color(0xFF1F151B),
+            ink = Color(0xFFECE0E6),
+            muted = Color(0xFFA48895),
+            accent = Color(0xFFDF8AB0)
         ),
         grey = IknaPalette(
-            background = Color(0xFF30242B),
-            ink = Color(0xFFF2E4EB),
-            muted = Color(0xFFAE94A0),
-            accent = Color(0xFFFF8EC0)
+            background = Color(0xFF2F242A),
+            ink = Color(0xFFECE1E7),
+            muted = Color(0xFFB096A2),
+            accent = Color(0xFFEA98BC)
         )
     ),
-    // Иней. The one palette with nothing warm in it anywhere.
-    //
-    // Every other scheme here answers a cool background with a warm accent, because
-    // that is the safe move. This one refuses: cold field, cold ink, cold accent.
-    // Чернила is navy paper with a coral on it and is not this; the difference is
-    // ninety degrees of hue on the one colour that carries the day's number.
+    // Иней. Calm slate-blue field with muted teal accent.
     IknaPaletteSpec(
         id = "frost",
         nameKey = "set.126",
         dark = IknaPalette(
-            background = Color(0xFF1B2232),
-            ink = Color(0xFFBDCAE1),
-            muted = Color(0xFF8C9CB8),
-            accent = Color(0xFF61A9AF)
+            background = Color(0xFF181F2D),
+            ink = Color(0xFFD5DFEE),
+            muted = Color(0xFF8E9EB8),
+            accent = Color(0xFF74B2B8)
         ),
         grey = IknaPalette(
-            background = Color(0xFF2B2C37),
-            ink = Color(0xFFD8E2F2),
-            muted = Color(0xFF95A4BC),
-            accent = Color(0xFF72C2C9)
+            background = Color(0xFF2A2C35),
+            ink = Color(0xFFDAE3F0),
+            muted = Color(0xFF9AA8BF),
+            accent = Color(0xFF84C2C8)
         )
     ),
-    // Фосфор. The odd one out, and the reason it is here.
-    //
-    // In the other coloured palettes, the ink is a neutral and the accent is the only coloured
-    // thing on the screen. Here the ink itself is the colour, so the whole surface
-    // is one hue and the accent is merely a brighter pass of it — a phosphor tube,
-    // where the glass could only ever glow in one direction.
-    //
-    // It is not Библиотека with the lights off. That one is a green room with a
-    // brass lamp in it; this one has no second colour to fall back on, and the
-    // grey version keeps the conceit by tinting its greys with the same green
-    // rather than going neutral.
+    // Фосфор. Softened monochrome sage-phosphor for long dark sessions without glare.
     IknaPaletteSpec(
         id = "phosphor",
         nameKey = "set.127",
         dark = IknaPalette(
-            background = Color(0xFF040A06),
-            ink = Color(0xFFB8F5CB),
-            muted = Color(0xFF6DA981),
-            accent = Color(0xFF4AF08C)
+            background = Color(0xFF111A14),
+            ink = Color(0xFFCBE8D4),
+            muted = Color(0xFF7EA88C),
+            accent = Color(0xFF6EC98E)
         ),
         grey = IknaPalette(
-            background = Color(0xFF1E2924),
-            ink = Color(0xFFD4F5DE),
-            muted = Color(0xFF8BB399),
-            accent = Color(0xFF62EB9D)
+            background = Color(0xFF202A24),
+            ink = Color(0xFFD2ECDA),
+            muted = Color(0xFF8EB39A),
+            accent = Color(0xFF7ED49C)
         )
     ),
-    // Ноль. No hue at all, in either direction.
+    // Ноль. Pure neutral monochrome softened off absolute black/white so eyes never strain.
     IknaPaletteSpec(
         id = "zero",
         nameKey = "set.120",
         dark = IknaPalette(
-            background = Color(0xFF000000),
-            ink = Color(0xFFFFFFFF),
-            muted = Color(0xFF8F8F8F),
-            accent = Color(0xFFFFFFFF)
+            background = Color(0xFF121212),
+            ink = Color(0xFFE2E2E2),
+            muted = Color(0xFF969696),
+            accent = Color(0xFFC8C8C8)
         ),
         grey = IknaPalette(
             background = Color(0xFF262626),
-            ink = Color(0xFFE8E8E8),
-            muted = Color(0xFFA0A0A0),
-            accent = Color(0xFFC8C8C8)
+            ink = Color(0xFFE5E5E5),
+            muted = Color(0xFFA2A2A2),
+            accent = Color(0xFFD2D2D2)
         )
     ),
-    // The original neutral identity, now with the same grey light treatment.
-    // Existing palette ids and user choices do not change.
+    // Кофе (default, stored under the neutral id). Warm charcoal-espresso paper with
+    // soft parchment ink and clay-terracotta accent — comfortable for hours of reading.
     IknaPaletteSpec(
         id = "neutral",
         nameKey = "set.121",
         dark = IknaPalette(
-            background = Color(0xFF121110),
-            ink = Color(0xFFEDE9E1),
-            muted = Color(0xFF8F887A),
-            accent = Color(0xFF97A4D8)
+            background = Color(0xFF1E1D1A),
+            ink = Color(0xFFE6E1D6),
+            muted = Color(0xFF9D968A),
+            accent = Color(0xFFD97757)
         ),
         grey = IknaPalette(
-            background = Color(0xFF2C2A27),
-            ink = Color(0xFFEAE5DD),
-            muted = Color(0xFFA29C92),
-            accent = Color(0xFFA8B6EC)
+            background = Color(0xFF2B2926),
+            ink = Color(0xFFEBE6DC),
+            muted = Color(0xFFABA498),
+            accent = Color(0xFFE28566)
         )
     ),
-    // Ультрафиолет. Purple is the accent as well as the atmosphere: unlike
-    // Слива, this one does not answer an aubergine field with mint.
+    // Ультрафиолет. Soft dusk-violet surface with calm lavender ink accent.
     IknaPaletteSpec(
         id = "ultraviolet",
         nameKey = "set.141",
         dark = IknaPalette(
-            background = Color(0xFF110C24),
-            ink = Color(0xFFF0E9FF),
-            muted = Color(0xFF9787B5),
-            accent = Color(0xFFC29BFF)
+            background = Color(0xFF181426),
+            ink = Color(0xFFE6DFF2),
+            muted = Color(0xFF9A8DB5),
+            accent = Color(0xFFB494E8)
         ),
         grey = IknaPalette(
-            background = Color(0xFF272733),
-            ink = Color(0xFFECE5FA),
-            muted = Color(0xFFA295BA),
-            accent = Color(0xFFCCA8FF)
+            background = Color(0xFF282632),
+            ink = Color(0xFFE8E1F4),
+            muted = Color(0xFFA497BC),
+            accent = Color(0xFFC1A3F0)
         )
     ),
-    // Лагуна. A green-blue field with no brass or coral: calm, cool and distinct
-    // from both the reading-room green and the harder cyan of Иней.
+    // Лагуна. Calm deep teal paper with soft seafoam accent.
     IknaPaletteSpec(
         id = "lagoon",
         nameKey = "set.142",
         dark = IknaPalette(
-            background = Color(0xFF071918),
-            ink = Color(0xFFE2F5F1),
-            muted = Color(0xFF7F9F99),
-            accent = Color(0xFF69E0C0)
+            background = Color(0xFF111E1D),
+            ink = Color(0xFFD9ECE8),
+            muted = Color(0xFF85A39E),
+            accent = Color(0xFF75C8B5)
         ),
         grey = IknaPalette(
-            background = Color(0xFF20292C),
-            ink = Color(0xFFDFF2EE),
-            muted = Color(0xFF8DA8A3),
-            accent = Color(0xFF76E3C6)
+            background = Color(0xFF212A2C),
+            ink = Color(0xFFDCEEEB),
+            muted = Color(0xFF92ABA7),
+            accent = Color(0xFF84D4C1)
         )
     ),
     // Moss keeps the stored cobalt id so an existing selection follows the new colors.
@@ -390,15 +365,15 @@ val IknaPalettes: List<IknaPaletteSpec> = listOf(
         id = "cobalt",
         nameKey = "set.143",
         dark = IknaPalette(
-            background = Color(0xFF131610),
-            ink = Color(0xFFEAECE6),
-            muted = Color(0xFF8C9484),
+            background = Color(0xFF161B15),
+            ink = Color(0xFFE1E8DC),
+            muted = Color(0xFF8F9D89),
             accent = Color(0xFFA7C97E)
         ),
         grey = IknaPalette(
-            background = Color(0xFF262A22),
-            ink = Color(0xFFE8ECE4),
-            muted = Color(0xFF9EA896),
+            background = Color(0xFF222621),
+            ink = Color(0xFFE4EBDF),
+            muted = Color(0xFF9CA997),
             accent = Color(0xFFB3D38A)
         )
     )
@@ -613,36 +588,43 @@ private val IknaShapes = Shapes(
 private fun shapesFor(variant: IknaAppearanceVariant): Shapes = when (variant) {
     IknaAppearanceVariant.ANGULAR -> IknaShapes
     IknaAppearanceVariant.ROUNDED -> Shapes(
-        extraSmall = RoundedCornerShape(6.dp),
-        small = RoundedCornerShape(8.dp),
-        medium = RoundedCornerShape(10.dp),
-        large = RoundedCornerShape(14.dp),
-        extraLarge = RoundedCornerShape(16.dp)
+        extraSmall = RoundedCornerShape(4.dp),
+        small = RoundedCornerShape(6.dp),
+        medium = RoundedCornerShape(8.dp),
+        large = RoundedCornerShape(12.dp),
+        extraLarge = RoundedCornerShape(12.dp)
     )
 }
 
 val LocalIknaAppearanceVariant = staticCompositionLocalOf { IknaAppearanceVariant.ROUNDED }
 val LocalIknaDeckBackgroundAnimated = staticCompositionLocalOf { true }
 
-/** Chips, buttons, fields, notices: the workhorse corner of the variant. */
+/** Compact nested items: deck seals, segmented inner thumbs, badges, tags, swatches. */
+@Composable
+fun iknaCompactShape(): Shape = when (LocalIknaAppearanceVariant.current) {
+    IknaAppearanceVariant.ANGULAR -> Square
+    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(6.dp)
+}
+
+/** Chips, buttons, fields, notices, tiles: the unified control corner of the variant. */
 @Composable
 fun iknaControlShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(10.dp)
+    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
 }
 
-/** Content blocks, Browse blocks, panels: the reading surfaces. */
+/** Content blocks, cards, groups, panels, avatars: the unified surface corner. */
 @Composable
 fun iknaCardShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(14.dp)
+    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(12.dp)
 }
 
-/** Palette tiles and other mid-size squares. */
+/** Palette tiles and other mid-size squares, aligned with controls. */
 @Composable
 fun iknaTileShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(12.dp)
+    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
 }
 
 /** Window chrome hover fills. */
@@ -652,18 +634,18 @@ fun iknaWindowShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
 }
 
-/** The toggle track: a pill in the rounded variant. */
+/** The toggle track: matches control geometry instead of mixing capsules with rectangles. */
 @Composable
 fun iknaToggleTrackShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(16.dp)
+    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
 }
 
-/** The toggle knob inside the pill. */
+/** The toggle knob inside the track (concentric with the 8dp outer track). */
 @Composable
 fun iknaKnobShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
+    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(5.dp)
 }
 
 /**
@@ -730,7 +712,7 @@ fun IknaTheme(
     content: @Composable () -> Unit
 ) {
     val transition = remember(motionEnabled) {
-        if (motionEnabled) tween<Color>(durationMillis = 320, easing = FastOutSlowInEasing) else snap()
+        if (motionEnabled) tween<Color>(durationMillis = 160, easing = FastOutSlowInEasing) else snap()
     }
     // Reset an in-flight transition when motion or background polarity changes
     // so dark<->light custom switches never dip through low-contrast mid-grey frames.

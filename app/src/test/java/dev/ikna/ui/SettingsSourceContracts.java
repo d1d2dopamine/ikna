@@ -170,9 +170,9 @@ public final class SettingsSourceContracts {
         String flat = source(SHARED + "ui/theme/Flat.kt");
         String chrome = source(SHARED + "ui/settings/SettingsChrome.kt");
         has(metrics, "LocalIknaMotionEnabled", "Keep the shared motion policy");
-        intValue(metrics, "controlChangeDurationMillis", 160);
-        intValue(metrics, "contentChangeDurationMillis", 200);
-        intValue(metrics, "progressChangeDurationMillis", 260);
+        intValue(metrics, "controlChangeDurationMillis", 90);
+        intValue(metrics, "contentChangeDurationMillis", 130);
+        intValue(metrics, "progressChangeDurationMillis", 180);
         has(theme, "LocalIknaMotionEnabled provides motionEnabled", "Provide the selected motion policy to shared controls");
         has(main, "motionEnabled = settings.animations", "Connect the existing Android setting to the theme");
         has(flat, "animateDpAsState(", "Keep local size transitions");

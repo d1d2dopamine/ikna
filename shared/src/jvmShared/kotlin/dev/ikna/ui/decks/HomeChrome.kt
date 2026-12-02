@@ -115,8 +115,7 @@ fun IknaHomeDock(
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
-    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val rim = RoundedCornerShape(if (rounded) 22.dp else 0.dp)
+    val rim = dev.ikna.ui.theme.iknaCardShape()
     val order = if (leftHanded) HomeDestination.entries.asReversed() else HomeDestination.entries
     val fill = lerp(colors.surface, colors.outlineVariant, if (fullWidth) 0.08f else 0.12f)
     if (fullWidth) {

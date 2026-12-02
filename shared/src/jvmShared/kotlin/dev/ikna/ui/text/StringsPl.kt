@@ -397,7 +397,7 @@ val STRINGS_PL: Map<String, String> = mapOf(
 	// НОЛЬ
 	"set.120" to "ZERO",
 	// НЕЙТРАЛЬНАЯ
-	"set.121" to "NEUTRALNA",
+	"set.121" to "KAWA",
 	// РОЗА
 	"set.125" to "RÓŻA",
 	// ИНЕЙ
@@ -964,7 +964,7 @@ val STRINGS_PL: Map<String, String> = mapOf(
 	"src.006" to "Karta ukryta · zgłoszenie skopiowane",
 	"src.007" to "ŹRÓDŁO",
 	"search.001" to "Szukaj w taliach",
-	"search.002" to "Przeszukuje tylko talie już zainstalowane na tym telefonie. Sieć nie jest używana.",
+	"search.002" to "Przeszukuje tylko talie już zainstalowane na tym urządzeniu. Sieć nie jest używana.",
 	"search.003" to "Zwrot, zdanie lub tłumaczenie",
 	"search.004" to "SZUKAJ",
 	"search.005" to "SZUKAM…",

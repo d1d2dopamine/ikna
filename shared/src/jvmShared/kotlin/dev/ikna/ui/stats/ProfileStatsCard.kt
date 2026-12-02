@@ -267,12 +267,13 @@ fun IknaProfileAvatar(
         displayName.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString().orEmpty()
     }
 
+    val avatarShape = dev.ikna.ui.theme.iknaCardShape()
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(colors.surface, CircleShape)
-            .border(1.dp, colors.outline.copy(alpha = 0.50f), CircleShape),
+            .clip(avatarShape)
+            .background(colors.surface, avatarShape)
+            .border(1.dp, colors.outline.copy(alpha = 0.50f), avatarShape),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
@@ -433,10 +434,11 @@ fun IknaLocalProfileCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
+                        val avatarFrameShape = dev.ikna.ui.theme.iknaCardShape()
                         Box(
                             modifier = Modifier
                                 .size(avatarOuter)
-                                .background(colors.background, CircleShape)
+                                .background(colors.background, avatarFrameShape)
                                 .padding(3.dp)
                         ) {
                             IknaProfileAvatar(
@@ -1427,7 +1429,7 @@ private fun ProfileBadgeMedallion(
 ) {
     val colors = MaterialTheme.colorScheme
     val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val shape = if (rounded) CircleShape else RoundedCornerShape(4.dp)
+    val shape = dev.ikna.ui.theme.iknaCompactShape()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val active = hovered || pinned
@@ -1471,21 +1473,14 @@ private fun ProfileBadgeMedallion(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val inset = 2.5.dp.toPx()
             val innerRim = colors.primary.copy(alpha = if (active) 0.28f else 0.15f)
-            if (rounded) {
-                drawCircle(
-                    color = innerRim,
-                    radius = (size.minDimension / 2f) - inset,
-                    style = Stroke(width = 0.8.dp.toPx())
-                )
-            } else {
-                drawRoundRect(
-                    color = innerRim,
-                    topLeft = Offset(inset, inset),
-                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
-                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-                    style = Stroke(width = 0.8.dp.toPx())
-                )
-            }
+            val corner = if (rounded) 4.dp.toPx() else 0f
+            drawRoundRect(
+                color = innerRim,
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                cornerRadius = CornerRadius(corner, corner),
+                style = Stroke(width = 0.8.dp.toPx())
+            )
         }
         ProfileBadgeEmblem(
             kind = badge.kind,
@@ -1494,7 +1489,7 @@ private fun ProfileBadgeMedallion(
         )
 
         if (active) {
-            val pillShape = if (rounded) RoundedCornerShape(999.dp) else RoundedCornerShape(2.dp)
+            val pillShape = dev.ikna.ui.theme.iknaControlShape()
             val pillBg = colors.surfaceVariant.copy(alpha = 0.96f).compositeOver(colors.background)
             Popup(
                 popupPositionProvider = pillPosition,

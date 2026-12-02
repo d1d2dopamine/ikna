@@ -27,7 +27,7 @@ class PaletteTest {
 	@Test
 	fun `the chooser contains twelve authored palettes`() {
 		assertEquals(12, IknaPalettes.size)
-		assertEquals("frost", DEFAULT_PALETTE_ID)
+		assertEquals("neutral", DEFAULT_PALETTE_ID)
 		assertEquals(listOf("ink", "library", "ember"), IknaPalettes.take(3).map { it.id })
 		assertEquals(
 			listOf("ultraviolet", "lagoon", "cobalt"),

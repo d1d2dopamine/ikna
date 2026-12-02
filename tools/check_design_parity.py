@@ -737,7 +737,7 @@ class DesignContracts(unittest.TestCase):
         ]:
             self.assertIn(required, frame)
         feedback = read(SHARED, 'ui/theme/SignalFrameFeedback.kt')
-        self.assertIn('frameVisible = enabled && (hoverOwner || (inner && (focused || selected)))', feedback)
+        self.assertIn('frameVisible = enabled && inner && focused', feedback)
         self.assertIn('pressVisible = enabled && pressed && pressFeedback', feedback)
         self.assertNotIn('hoverOwner || pressed', feedback)
         self.assertNotIn('LaunchedEffect(moving)', frame)

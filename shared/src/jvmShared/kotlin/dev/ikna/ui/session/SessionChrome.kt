@@ -229,9 +229,8 @@ fun IknaSessionUndoBar(
 
     val motionEnabled = LocalIknaMotionEnabled.current
     val colors = MaterialTheme.colorScheme
-    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val capsuleShape = RoundedCornerShape(if (rounded) 14.dp else 0.dp)
-    val actionShape = RoundedCornerShape(if (rounded) 9.dp else 0.dp)
+    val capsuleShape = dev.ikna.ui.theme.iknaControlShape()
+    val actionShape = dev.ikna.ui.theme.iknaCompactShape()
     val surfaceFill = lerp(colors.surface, colors.onSurface, 0.06f)
     val borderColor = colors.outline.copy(alpha = 0.42f)
     val sound = LocalIknaSoundFeedback.current

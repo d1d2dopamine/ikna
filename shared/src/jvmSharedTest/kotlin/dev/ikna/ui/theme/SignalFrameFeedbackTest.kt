@@ -33,23 +33,27 @@ class SignalFrameFeedbackTest {
     }
 
     @Test
-    fun mouseHoverSurvivesPressAndResumesMotionOnRelease() {
+    fun mouseHoverStaysCalmWithoutMarchingPerimeter() {
         for (placement in SignalFramePlacement.entries) {
             assertEquals(
-                SignalFrameFeedback(true, true, false),
+                SignalFrameFeedback(false, false, false),
                 feedback(placement, hoverOwner = true)
             )
             assertEquals(
-                SignalFrameFeedback(true, false, true),
+                SignalFrameFeedback(false, false, true),
                 feedback(placement, hoverOwner = true, pressed = true)
             )
-            assertTrue(feedback(placement, hoverOwner = true).frameMoving)
+            assertFalse(feedback(placement, hoverOwner = true).frameMoving)
         }
     }
 
     @Test
-    fun keyboardFocusIsVisibleAndStillInsideBorderlessControls() {
-        assertEquals(SignalFrameFeedback(true, false, false), feedback(focused = true))
+    fun keyboardFocusIsVisibleAndRespectsReducedMotionInsideBorderlessControls() {
+        assertEquals(SignalFrameFeedback(true, true, false), feedback(focused = true))
+        assertEquals(
+            SignalFrameFeedback(true, false, false),
+            feedback(focused = true, motionEnabled = false)
+        )
         assertEquals(
             SignalFrameFeedback(true, false, true),
             feedback(focused = true, pressed = true)
@@ -59,12 +63,8 @@ class SignalFrameFeedbackTest {
     }
 
     @Test
-    fun selectedNavigationPersistsWithoutHoverAndRespectsReducedMotion() {
-        assertEquals(SignalFrameFeedback(true, true, false), feedback(selected = true))
-        assertEquals(
-            SignalFrameFeedback(true, false, false),
-            feedback(selected = true, motionEnabled = false)
-        )
+    fun selectedNavigationDoesNotRunMarchingPerimeterWithoutFocus() {
+        assertEquals(SignalFrameFeedback(false, false, false), feedback(selected = true))
         assertFalse(feedback(SignalFramePlacement.Outer, selected = true).frameVisible)
     }
 
@@ -87,19 +87,19 @@ class SignalFrameFeedbackTest {
         )
         assertEquals(
             SignalFrameFeedback(true, false, false),
-            feedback(hoverOwner = true, pressed = true, pressFeedback = false)
+            feedback(focused = true, pressed = true, pressFeedback = false)
         )
     }
 
     @Test
-    fun reducedMotionKeepsTouchFeedbackAndStaticMouseAffordance() {
+    fun reducedMotionKeepsTouchFeedbackAndStaticFocusAffordance() {
         assertEquals(
             SignalFrameFeedback(false, false, true),
             feedback(pressed = true, motionEnabled = false)
         )
         assertEquals(
             SignalFrameFeedback(true, false, false),
-            feedback(hoverOwner = true, motionEnabled = false)
+            feedback(focused = true, motionEnabled = false)
         )
     }
 }
