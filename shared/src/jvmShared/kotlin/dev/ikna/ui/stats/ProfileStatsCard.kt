@@ -875,7 +875,7 @@ fun IknaLocalProfileCard(
                 val stabNote = if (ins.avgStabilityDays >= 1.0) "~${ins.avgStabilityDays.roundToInt()} $uDay" else ""
                 val recallNote = if (month.repeatAnswers >= 5) "${month.recalledRepeatAnswers}/${month.repeatAnswers}" else ""
                 val answersNote = if (month.answers > 0) {
-                    totalAnswersFmt.replace("{count}", month.answers.toString())
+                    S.t("prof.total_answers_short").replace("{count}", month.answers.toString())
                 } else {
                     ""
                 }
