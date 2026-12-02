@@ -110,6 +110,29 @@ class CompletionBoundaryIntegrationTest {
         }
     }
 
+    @Test fun `completion checks the classic required prefix against active answers only`() = runBlocking {
+        fixture { f ->
+            val repo = f.repo()
+            val mixedPlan = f.db.planDao().plan(DAY)!!.copy(
+                plannedIds = "required:0,hard:1,other:0", plannedTotal = 3, extraRequested = 1
+            )
+            f.db.planDao().upsert(mixedPlan)
+            val archived = ReviewRecord(chunkId = "required", ts = NOW, rating = Rating.GOOD.value,
+                eventId = "before-reset")
+            val archivedId = f.db.reviewDao().insert(archived.toEntity())
+            assertTrue(repo.requiredPlanComplete(NOW))
+
+            f.db.historyBoundaryDao().put(HistoryBoundaryEntity(afterLocalId = archivedId, token = "reset"))
+            assertFalse(repo.requiredPlanComplete(NOW))
+
+            f.db.reviewDao().insert(archived.copy(ts = NOW + 1, eventId = "after-reset").toEntity())
+            val before = state(f)
+            assertTrue(repo.requiredPlanComplete(NOW + 1))
+            assertEquals(mixedPlan, f.db.planDao().plan(DAY))
+            assertEquals(before, state(f))
+        }
+    }
+
     @Test fun `repeated answers cannot replace another required key or trust cached completion`() = runBlocking {
         fixture(twoDecks = true) { f ->
             val repo = f.repo()

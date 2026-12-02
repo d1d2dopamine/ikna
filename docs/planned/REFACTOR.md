@@ -1,6 +1,6 @@
 # Two files that are too big, and the split that does not break them
 
-Status: extractions on `refactoring` cover the statistics digest, daily-plan
+Status: the LearningRepository extractions cover the statistics digest, daily-plan
 persistence and assembly, daily review statistics, post-answer progression,
 answer recording, undo, manual plan extensions, and wrong-card plan
 reconciliation, session inspection, regular queue assembly, and remaining
@@ -138,9 +138,16 @@ settings at the original point in the read sequence. The reader reuses the
 standalone governor signal path, reports the stored plan separately, and
 performs no writes.
 
-Next block: move the read-only required-plan completion check into
-`SessionReader`. Keep the repository's lock, transaction and cancellation
-checks, and preserve the classic required prefix and active review cutoff.
+- [x] Move the read-only required-plan completion check into `SessionReader`.
+
+The repository keeps the shared lock, Room transaction, and cancellation
+checks. The reader checks the classic required prefix against active ordinary
+answers. A missing plan stays incomplete, and an existing empty required
+prefix stays complete.
+
+Next block: move the minimum-goal read into `DailyReviewStats`. Keep the
+repository's lock and transaction, and continue to reuse the already-read
+factual count during session inspection.
 
 The two files:
 

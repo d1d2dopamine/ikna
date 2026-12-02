@@ -37,6 +37,15 @@ internal class SessionReader(
     private val dailyMinimum: () -> Int,
     private val goalAnswersToday: suspend (Long) -> Int
 ) {
+    /** Check the stored classic required prefix inside the caller's transaction. */
+    suspend fun requiredPlanComplete(now: Long): Boolean {
+        val plan = planDao.plan(boundary().key(now))?.classicOnly() ?: return false
+        val cutoff = activeHistoryCutoff()
+        val required = BrowsePolicy.requiredIds(plan.ids, plan.extraRequested)
+        val answered = reviewDao.answeredKeysSinceAfter(boundary().startOfDay(now), cutoff).toSet()
+        return BrowsePolicy.requiredComplete(required, answered)
+    }
+
     /** Read one committed snapshot inside the caller's transaction. */
     suspend fun inspect(deckId: String?, now: Long): CommittedSessionSnapshot {
         val day = boundary().key(now)

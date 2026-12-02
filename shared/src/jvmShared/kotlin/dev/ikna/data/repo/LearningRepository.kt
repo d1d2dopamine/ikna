@@ -24,10 +24,8 @@ import dev.ikna.domain.governor.GovernorReason
 import dev.ikna.domain.governor.GovernorSignalCollector
 import dev.ikna.domain.governor.GovernorSignals
 import dev.ikna.domain.session.Level
-import dev.ikna.domain.session.classicOnly
 import dev.ikna.data.dev.DeveloperDiagnostics
 import dev.ikna.domain.session.BrowsePlan
-import dev.ikna.domain.session.BrowsePolicy
 import dev.ikna.domain.session.BrowseAvailability
 import dev.ikna.domain.session.SessionBuilder
 import dev.ikna.domain.session.ReviewSignals
@@ -475,10 +473,7 @@ class LearningRepository(
         val caller = currentCoroutineContext()
         caller.ensureActive()
         db.inTransaction {
-            val plan = planDao.plan(dayKey(now))?.classicOnly() ?: return@inTransaction false
-            val cutoff = activeHistoryCutoff()
-            BrowsePolicy.requiredComplete(requiredIds(plan),
-                reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet())
+            sessionReader.requiredPlanComplete(now)
         }.also { caller.ensureActive() }
     }
 
@@ -573,10 +568,6 @@ class LearningRepository(
         val plan = ensureDailyPlanLocked(now)
         browseReader.room(plan, now) > 0 && insertBrowseExposure(card, deckId, now)
     }
-
-    /** Required questions are the fixed prefix; explicit extras are appended. */
-    private fun requiredIds(plan: DailyPlanEntity): List<String> =
-        BrowsePolicy.requiredIds(plan.ids, plan.extraRequested)
 
     private suspend fun insertBrowseExposure(
         card: SessionCard,
