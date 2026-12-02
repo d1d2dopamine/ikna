@@ -49,7 +49,7 @@ class SignalFrameFeedbackTest {
 
     @Test
     fun keyboardFocusIsVisibleAndRespectsReducedMotionInsideBorderlessControls() {
-        assertEquals(SignalFrameFeedback(true, true, false), feedback(focused = true))
+        assertEquals(SignalFrameFeedback(true, false, false), feedback(focused = true))
         assertEquals(
             SignalFrameFeedback(true, false, false),
             feedback(focused = true, motionEnabled = false)

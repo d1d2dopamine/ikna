@@ -54,8 +54,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import dev.ikna.data.prefs.IknaAppearanceVariant
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -576,11 +578,33 @@ fun IknaIconButton(
     /** The name a screen reader reads out. Every call site should pass one. */
     label: String? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
     val pressScale = iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.92f)
+    val hoverBase = if (selected) scheme.primary else scheme.onBackground
+    val hoverFill by animateColorAsState(
+        targetValue = hoverBase.copy(
+            alpha = when {
+                enabled && pressed -> 0.16f
+                enabled && hovered -> if (selected) 0.12f else 0.09f
+                else -> 0f
+            }
+        ),
+        animationSpec = if (motionEnabled) tween(
+            durationMillis = Motion.controlChangeDurationMillis,
+            easing = LinearOutSlowInEasing
+        ) else snap(),
+        label = "icon-button-hover"
+    )
+    val iconColor = when {
+        !enabled -> color.copy(alpha = 0.35f)
+        hovered && !selected -> scheme.onBackground
+        else -> color
+    }
     Box(
         modifier = modifier
             .iknaInspect("IknaIconButton[${label ?: glyph.name}]")
@@ -589,6 +613,8 @@ fun IknaIconButton(
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .clip(iknaControlShape())
+            .background(hoverFill, iknaControlShape())
             .semantics {
                 role = Role.Button
                 if (selected) this.selected = true
@@ -596,7 +622,7 @@ fun IknaIconButton(
             }
             .hoverable(interaction, enabled = enabled)
             .then(if (enabled) Modifier.iknaPointerHand() else Modifier)
-            .iknaSignalFrame(interaction, enabled = enabled, selected = selected)
+            .iknaSignalFrame(interaction, enabled = enabled, selected = selected, pressFeedback = false)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -611,7 +637,7 @@ fun IknaIconButton(
     ) {
         IknaGlyphIcon(
             glyph = glyph,
-            color = color.copy(alpha = if (enabled) 1f else 0.35f),
+            color = iconColor,
             size = glyphSize
         )
     }
@@ -772,18 +798,27 @@ fun IknaTextButton(
     color: Color = MaterialTheme.colorScheme.onBackground,
     horizontalPadding: Dp = 8.dp
 ) {
-    val controlColors = LocalIknaControlColors.current
+    val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
     val pressScale = iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.96f)
-    val hoverWash = when {
-        enabled && pressed -> controlColors.pressed.copy(alpha = 0.55f)
-        enabled && hovered -> controlColors.idle.copy(alpha = 0.85f)
-        else -> Color.Transparent
-    }
+    val hoverWash by animateColorAsState(
+        targetValue = scheme.onBackground.copy(
+            alpha = when {
+                enabled && pressed -> 0.14f
+                enabled && hovered -> 0.085f
+                else -> 0f
+            }
+        ),
+        animationSpec = if (motionEnabled) tween(
+            durationMillis = Motion.controlChangeDurationMillis,
+            easing = LinearOutSlowInEasing
+        ) else snap(),
+        label = "text-button-hover"
+    )
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.35f,
         animationSpec = if (motionEnabled) tween(
@@ -864,9 +899,9 @@ fun <T> IknaSegmentedControl(
             val segFill by animateColorAsState(
                 targetValue = when {
                     isSelected -> controlColors.fill
-                    pressed -> controlColors.pressed.copy(alpha = 0.55f)
-                    hovered -> controlColors.idle.copy(alpha = 0.85f)
-                    else -> Color.Transparent
+                    pressed -> controlColors.pressed.copy(alpha = 0.65f)
+                    hovered -> controlColors.hover.copy(alpha = 0.55f)
+                    else -> controlColors.hover.copy(alpha = 0f)
                 },
                 animationSpec = if (motionEnabled) tween(Motion.controlChangeDurationMillis) else snap(),
                 label = "seg-fill"
@@ -1339,10 +1374,10 @@ fun IknaRule(
 }
 
 /**
- * A quiet book-chapter break built from Ikna's own Memory Lattice grammar (C1):
- * three centred micro-cells floating in open space with no horizontal rule.
+ * A quiet book-chapter break built from Ikna's own Memory Lattice grammar:
+ * three centred micro-cells framed by subtle fading dashed hairlines on left and right.
  * Outer cells rest in muted ink; the centre cell carries a calm accent note.
- * Adapts cleanly to ANGULAR (crisp squares) and ROUNDED (soft cells).
+ * Adapts cleanly to ANGULAR (crisp squares/butt dashes) and ROUNDED (soft cells/round dashes).
  */
 @Composable
 fun IknaChapterBreak(
@@ -1351,15 +1386,16 @@ fun IknaChapterBreak(
 ) {
     val colors = MaterialTheme.colorScheme
     val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val outerColor = colors.onSurfaceVariant.copy(alpha = 0.40f)
-    val centreColor = colors.primary.copy(alpha = 0.72f)
+    val outerColor = colors.onSurfaceVariant.copy(alpha = 0.42f)
+    val centreColor = colors.primary.copy(alpha = 0.74f)
+    val dashColor = colors.onSurfaceVariant.copy(alpha = 0.24f)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = verticalPadding),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(width = 40.dp, height = 6.dp)) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(8.dp)) {
             val sideCell = 3.5.dp.toPx()
             val centreCell = 5.dp.toPx()
             val pitch = 14.dp.toPx()
@@ -1367,6 +1403,44 @@ fun IknaChapterBreak(
             val cx = size.width / 2f
             val sideRadius = if (rounded) CornerRadius(sideCell / 2f) else CornerRadius.Zero
             val centreRadius = if (rounded) CornerRadius(centreCell / 2f) else CornerRadius.Zero
+            val innerGap = pitch + sideCell / 2f + 16.dp.toPx()
+            val outerMargin = (size.width * 0.04f).coerceIn(4.dp.toPx(), 36.dp.toPx())
+            val lineCap = if (rounded) StrokeCap.Round else StrokeCap.Butt
+            val dashEffect = PathEffect.dashPathEffect(
+                floatArrayOf(4.dp.toPx(), 5.dp.toPx()),
+                0f
+            )
+            val strokePx = 1.dp.toPx()
+
+            if (cx - innerGap > outerMargin + 14.dp.toPx()) {
+                val leftEnd = cx - innerGap
+                drawLine(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(dashColor.copy(alpha = 0f), dashColor),
+                        startX = outerMargin,
+                        endX = leftEnd
+                    ),
+                    start = Offset(outerMargin, cy),
+                    end = Offset(leftEnd, cy),
+                    strokeWidth = strokePx,
+                    cap = lineCap,
+                    pathEffect = dashEffect
+                )
+                val rightStart = cx + innerGap
+                val rightEnd = size.width - outerMargin
+                drawLine(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(dashColor, dashColor.copy(alpha = 0f)),
+                        startX = rightStart,
+                        endX = rightEnd
+                    ),
+                    start = Offset(rightStart, cy),
+                    end = Offset(rightEnd, cy),
+                    strokeWidth = strokePx,
+                    cap = lineCap,
+                    pathEffect = dashEffect
+                )
+            }
 
             drawRoundRect(
                 color = outerColor,

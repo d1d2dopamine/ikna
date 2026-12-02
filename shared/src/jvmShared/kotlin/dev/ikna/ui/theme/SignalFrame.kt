@@ -32,9 +32,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -48,6 +48,7 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -287,31 +288,14 @@ internal fun BoxScope.SignalFrameOverlay(coordinator: SignalFrameCoordinator) {
             val width = bounds.width + edge * 2f
             val height = bounds.height + edge * 2f
             val radius = minOf(entry.cornerRadius.toPx(), width / 2f, height / 2f)
-            val intervalsDp = signalFrameIntervalsDp(
-                widthDp = if (density == 0f) 0f else width / density,
-                heightDp = if (density == 0f) 0f else height / density
-            )
-            val dash = FloatArray(intervalsDp.size) { index -> intervalsDp[index] * density }
-            val cycle = dash.sum().coerceAtLeast(1f)
-            val phase = when {
-                !motionEnabled -> 0f
-                entry.moving -> coordinator.phase.value
-                entry.pressed -> entry.pausedPhaseState?.value ?: 0f
-                else -> 0f
-            }
-
             drawRoundRect(
-                color = colors.mark.copy(alpha = alpha),
+                color = colors.mark.copy(alpha = alpha * 0.72f),
                 topLeft = Offset(left, top),
                 size = Size(width, height),
                 cornerRadius = CornerRadius(radius, radius),
                 style = Stroke(
-                    width = stroke,
-                    cap = StrokeCap.Round,
-                    pathEffect = PathEffect.dashPathEffect(
-                        intervals = dash,
-                        phase = phase * cycle
-                    )
+                    width = stroke * 1.5f,
+                    cap = StrokeCap.Round
                 )
             )
         }
@@ -354,16 +338,17 @@ fun Modifier.iknaSignalFrame(
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
+    val keyboardFocused = focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val motionEnabled = LocalIknaMotionEnabled.current
     val colors = LocalIknaControlColors.current
     val coordinator = LocalSignalFrameCoordinator.current
     val frameId = remember { Any() }
     val outerEntry = remember(frameId) { SignalFrameOverlayEntry() }
-    // Frames that do not name a radius follow the appearance variant: 8dp in
-    // the angular system, 10dp once corners round everywhere else.
+    // Frames that do not name a radius follow the appearance variant: 0dp in
+    // the angular system, 8dp once corners round everywhere else.
     val effectiveRadius = cornerRadius ?: when (LocalIknaAppearanceVariant.current) {
-        IknaAppearanceVariant.ANGULAR -> 8.dp
-        IknaAppearanceVariant.ROUNDED -> 10.dp
+        IknaAppearanceVariant.ANGULAR -> 0.dp
+        IknaAppearanceVariant.ROUNDED -> 8.dp
     }
 
     val hoverOwner by remember(coordinator, frameId) {
@@ -371,14 +356,12 @@ fun Modifier.iknaSignalFrame(
     }
     val suppressedByNestedHover = enabled && hovered && !hoverOwner && !selected
     // Bordered (Outer) controls show keyboard focus through their own boundary;
-    // the root overlay carries only pointer presence. Overlay frames
-    // intentionally escape viewport clipping, so a focus ring that lived there
-    // would keep painting over unrelated text after the control scrolls away.
+    // borderless (Inner) controls draw a calm solid ring only on keyboard navigation.
     val feedback = signalFrameFeedback(
         enabled = enabled,
         placement = placement,
         hoverOwner = hoverOwner,
-        focused = focused,
+        focused = keyboardFocused,
         pressed = pressed,
         selected = selected,
         motionEnabled = motionEnabled,
@@ -479,41 +462,25 @@ fun Modifier.iknaSignalFrame(
             if (placement == SignalFramePlacement.Outer) {
                 onDrawWithContent { drawContent() }
             } else {
-                val stroke = 1.dp.toPx()
+                val stroke = 1.5.dp.toPx()
                 val edgeOffset = stroke / 2f + 1.dp.toPx()
                 val width = size.width - edgeOffset * 2f
                 val height = size.height - edgeOffset * 2f
                 val radius = minOf(effectiveRadius.toPx(), width / 2f, height / 2f)
-                val intervalsDp = signalFrameIntervalsDp(
-                    widthDp = if (density == 0f) 0f else width / density,
-                    heightDp = if (density == 0f) 0f else height / density
-                )
-                val dash = FloatArray(intervalsDp.size) { index -> intervalsDp[index] * density }
-                val cycle = dash.sum().coerceAtLeast(1f)
 
                 onDrawWithContent {
                     drawContent()
                     val alpha = alphaState.value
                     if (alpha <= 0f || width <= 0f || height <= 0f) return@onDrawWithContent
 
-                    val phase = when {
-                        !motionEnabled -> 0f
-                        moving -> coordinator.phase.value
-                        pressed -> pausedPhaseState.floatValue
-                        else -> 0f
-                    }
                     drawRoundRect(
-                        color = colors.mark.copy(alpha = alpha),
+                        color = colors.mark.copy(alpha = alpha * 0.72f),
                         topLeft = Offset(edgeOffset, edgeOffset),
                         size = Size(width, height),
                         cornerRadius = CornerRadius(radius, radius),
                         style = Stroke(
                             width = stroke,
-                            cap = StrokeCap.Round,
-                            pathEffect = PathEffect.dashPathEffect(
-                                intervals = dash,
-                                phase = phase * cycle
-                            )
+                            cap = StrokeCap.Round
                         )
                     )
                 }

@@ -31,10 +31,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +50,7 @@ import dev.ikna.ui.theme.Edge
 import dev.ikna.ui.theme.IknaPalette
 import dev.ikna.ui.theme.IknaWordmark
 import dev.ikna.ui.theme.LocalIknaControlColors
+import dev.ikna.ui.theme.dangerFor
 import dev.ikna.ui.theme.iknaWindowShape
 import java.awt.Toolkit
 
@@ -130,18 +133,29 @@ private fun WindowButton(mark: WindowMark, label: String, ink: Color, palette: I
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
     val pressed by interaction.collectIsPressedAsState()
+    val keyboardFocused = focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val colors = LocalIknaControlColors.current
-    val fill = if (pressed) colors.pressed
-        else if (hovered) colors.hover else Color.Transparent
+    val closeDanger = dangerFor(palette)
+    val fill = when {
+        pressed && mark == WindowMark.CLOSE -> closeDanger.copy(alpha = 0.34f)
+        hovered && mark == WindowMark.CLOSE -> closeDanger.copy(alpha = 0.22f)
+        pressed -> colors.pressed
+        hovered -> colors.hover
+        else -> Color.Transparent
+    }
     Box(Modifier.size(width = 42.dp, height = 38.dp).clip(iknaWindowShape()).background(fill)
-        .border(1.dp, if (focused) colors.mark else Color.Transparent, iknaWindowShape())
+        .border(1.dp, if (keyboardFocused) colors.mark else Color.Transparent, iknaWindowShape())
         .semantics { contentDescription = label }
         .hoverable(interaction)
         .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(14.dp)) {
             val line = 1.dp.toPx()
-            val color = if (focused) colors.mark else ink
+            val color = when {
+                keyboardFocused -> colors.mark
+                hovered && mark == WindowMark.CLOSE -> palette.ink
+                else -> ink
+            }
             val w = size.width
             val h = size.height
             when (mark) {

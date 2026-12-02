@@ -725,7 +725,6 @@ class DesignContracts(unittest.TestCase):
             'val moving = feedback.frameMoving',
             'if (feedback.pressVisible)',
             'drawWithCache',
-            'PathEffect.dashPathEffect(',
             'StrokeCap.Round',
             'cornerRadius = CornerRadius(',
             'LocalIknaMotionEnabled.current',

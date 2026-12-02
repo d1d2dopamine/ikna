@@ -967,7 +967,7 @@ val STRINGS_RU: Map<String, String> = mapOf(
     "sync.profile.use_other_named" to "Взять данные с «{device}»",
     "prof.settings_hint" to "Хранится только на этом устройстве ({device}). Используется на PNG-карточке статистики и как имя устройства при синхронизации.",
     "prof.title" to "ЛОКАЛЬНЫЙ ПРОФИЛЬ",
-    "prof.default_name" to "Локальный профиль",
+    "prof.default_name" to "Мой профиль",
     "prof.local_note" to "Хранится только на устройстве. Без аккаунта и стриков.",
     "prof.edit_name" to "Изменить профиль",
     "prof.cancel" to "Отмена",

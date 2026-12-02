@@ -1266,7 +1266,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
     "sync.profile.use_other_named" to "Take data from {device}",
     "prof.settings_hint" to "Stored locally on this device ({device}). Used on PNG stats cards and to identify this device during LAN sync.",
     "prof.title" to "LOCAL PROFILE",
-    "prof.default_name" to "Local learner",
+    "prof.default_name" to "My profile",
     "prof.local_note" to "Stored only on this device. No account, no streaks.",
     "prof.edit_name" to "Edit profile",
     "prof.cancel" to "Cancel",

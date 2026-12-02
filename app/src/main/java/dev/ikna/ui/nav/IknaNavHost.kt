@@ -42,7 +42,6 @@ import dev.ikna.ui.settings.SettingsScreen
 import dev.ikna.ui.settings.VoiceScreen
 import dev.ikna.ui.stats.StatsScreen
 import dev.ikna.ui.theme.Motion
-import dev.ikna.ui.theme.IknaDeveloperBadge
 import androidx.compose.material3.MaterialTheme
 import dev.ikna.ui.update.UpdateGate
 import dev.ikna.ui.update.installedVersion
@@ -353,12 +352,5 @@ fun IknaNavHost(
         // launch and cannot be re-asked by walking between screens. It draws
         // nothing at all until there is something to say.
         UpdateGate(container = container, settings = settings)
-        if (container.isDeveloperMode) {
-            IknaDeveloperBadge(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 4.dp)
-            )
-        }
     }
 }

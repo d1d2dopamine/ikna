@@ -75,7 +75,6 @@ import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.Edge
 import dev.ikna.ui.theme.IknaBottomBar
 import dev.ikna.ui.theme.IknaBrandPatternBackdrop
-import dev.ikna.ui.theme.IknaDeveloperBadge
 import dev.ikna.ui.theme.IknaElementInspector
 import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaGlyphIcon
@@ -311,13 +310,6 @@ fun IknaDesktopApp(
 
                         if (ui.showShortcuts) {
                             ShortcutsOverlay(palette, settings) { ui.showShortcuts = false }
-                        }
-                        if (container.isDeveloperMode) {
-                            IknaDeveloperBadge(
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(top = 4.dp)
-                            )
                         }
                     }
                     // Keep the draggable strip and compact top-right controls overlaid cleanly

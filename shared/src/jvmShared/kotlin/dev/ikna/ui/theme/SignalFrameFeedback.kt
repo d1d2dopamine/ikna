@@ -6,7 +6,7 @@ internal data class SignalFrameFeedback(
     val pressVisible: Boolean
 )
 
-/** Keyboard focus keeps a clear perimeter; pointer hover stays calm without marching dashes. */
+/** Keyboard focus keeps a calm static ring; pointer hover never draws marching dashes. */
 internal fun signalFrameFeedback(
     enabled: Boolean,
     placement: SignalFramePlacement,
@@ -20,7 +20,7 @@ internal fun signalFrameFeedback(
     val inner = placement == SignalFramePlacement.Inner
     return SignalFrameFeedback(
         frameVisible = enabled && inner && focused,
-        frameMoving = enabled && motionEnabled && !pressed && inner && focused,
+        frameMoving = false,
         pressVisible = enabled && pressed && pressFeedback
     )
 }

@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +50,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.delay
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -527,13 +530,16 @@ fun IknaLocalProfileCard(
                         }
                     }
 
-                    Text(
-                        text = profileBio.trim().ifEmpty { S.t("prof.local_note") },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    val customBio = profileBio.trim()
+                    if (customBio.isNotEmpty()) {
+                        Text(
+                            text = customBio,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
                     if (identityMeta.isNotBlank()) {
                         Spacer(Modifier.height(2.dp))
@@ -1173,6 +1179,27 @@ private fun ProfileHeaderActions(
 ) {
     val colors = MaterialTheme.colorScheme
     val actionShape = iknaTileShape()
+    val editInteraction = remember { MutableInteractionSource() }
+    val editHovered by editInteraction.collectIsHoveredAsState()
+    val editBg by animateColorAsState(
+        targetValue = when {
+            editing && editHovered -> colors.primary.copy(alpha = 0.22f).compositeOver(colors.surface)
+            editing -> colors.primary.copy(alpha = 0.14f).compositeOver(colors.surface)
+            editHovered -> lerp(colors.surface, colors.onBackground, 0.08f)
+            else -> colors.surface.copy(alpha = 0.88f)
+        },
+        animationSpec = tween(durationMillis = 90),
+        label = "profile-edit-bg"
+    )
+    val editBorder by animateColorAsState(
+        targetValue = when {
+            editing -> colors.primary.copy(alpha = 0.65f)
+            editHovered -> colors.outline.copy(alpha = 0.72f)
+            else -> colors.outline.copy(alpha = 0.45f)
+        },
+        animationSpec = tween(durationMillis = 90),
+        label = "profile-edit-border"
+    )
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1180,10 +1207,15 @@ private fun ProfileHeaderActions(
         Box(
             modifier = Modifier
                 .clip(actionShape)
-                .background(if (editing) colors.primary.copy(alpha = 0.14f) else colors.surface.copy(alpha = 0.88f), actionShape)
-                .border(1.dp, if (editing) colors.primary.copy(alpha = 0.65f) else colors.outline.copy(alpha = 0.45f), actionShape)
+                .background(editBg, actionShape)
+                .border(1.dp, editBorder, actionShape)
+                .hoverable(editInteraction)
                 .iknaPointerHand()
-            .clickable(onClick = onToggleEdit)
+                .clickable(
+                    interactionSource = editInteraction,
+                    indication = null,
+                    onClick = onToggleEdit
+                )
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -1284,85 +1316,93 @@ internal fun buildFactualProfileBadges(
 private fun ProfileBadgeEmblem(
     kind: ProfileBadgeKind,
     earned: Boolean,
-    size: Dp = 16.dp
+    size: Dp = 15.dp
 ) {
     val colors = MaterialTheme.colorScheme
-    val tint = if (earned) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.38f)
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    val tint = if (earned) colors.primary.copy(alpha = 0.92f) else colors.onSurfaceVariant.copy(alpha = 0.38f)
     Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
         val cx = w / 2f
         val cy = h / 2f
-        val strokeWidth = (w * 0.09f).coerceAtLeast(1.15.dp.toPx())
-        val fineWidth = (strokeWidth * 0.78f).coerceAtLeast(1.dp.toPx())
+        val strokeWidth = (w * 0.095f).coerceAtLeast(1.15.dp.toPx())
         val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (kind) {
             ProfileBadgeKind.FIRST_SESSION -> {
-                // Seed compass: crisp ring + cardinal ticks + warm core
-                drawCircle(color = tint, radius = w * 0.36f, style = stroke)
-                drawCircle(color = tint, radius = w * 0.14f)
-                val inner = w * 0.36f
-                val outer = w * 0.47f
-                drawLine(tint.copy(alpha = 0.75f), Offset(cx, cy - inner), Offset(cx, cy - outer), strokeWidth = fineWidth, cap = StrokeCap.Round)
-                drawLine(tint.copy(alpha = 0.75f), Offset(cx, cy + inner), Offset(cx, cy + outer), strokeWidth = fineWidth, cap = StrokeCap.Round)
-                drawLine(tint.copy(alpha = 0.75f), Offset(cx - inner, cy), Offset(cx - outer, cy), strokeWidth = fineWidth, cap = StrokeCap.Round)
-                drawLine(tint.copy(alpha = 0.75f), Offset(cx + inner, cy), Offset(cx + outer, cy), strokeWidth = fineWidth, cap = StrokeCap.Round)
-            }
-            ProfileBadgeKind.HUNDRED_ANSWERS -> {
-                // Faceted cadence diamond with solid inner gem
-                val diamond = Path().apply {
-                    moveTo(cx, h * 0.08f)
-                    lineTo(w * 0.92f, cy)
-                    lineTo(cx, h * 0.92f)
-                    lineTo(w * 0.08f, cy)
+                // Signature 4-point Ikna spark: crisp solid silhouette
+                val spark = Path().apply {
+                    moveTo(cx, h * 0.06f)
+                    quadraticTo(w * 0.56f, h * 0.44f, w * 0.94f, cy)
+                    quadraticTo(w * 0.56f, h * 0.56f, cx, h * 0.94f)
+                    quadraticTo(w * 0.44f, h * 0.56f, w * 0.06f, cy)
+                    quadraticTo(w * 0.44f, h * 0.44f, cx, h * 0.06f)
                     close()
                 }
-                drawPath(diamond, color = tint, style = stroke)
-                if (earned) {
-                    val innerGem = Path().apply {
-                        moveTo(cx, h * 0.32f)
-                        lineTo(w * 0.68f, cy)
-                        lineTo(cx, h * 0.68f)
-                        lineTo(w * 0.32f, cy)
-                        close()
-                    }
-                    drawPath(innerGem, color = tint.copy(alpha = 0.85f))
+                drawPath(spark, color = tint)
+            }
+            ProfileBadgeKind.HUNDRED_ANSWERS -> {
+                // Momentum: three clean ascending solid bars
+                val barW = w * 0.21f
+                val gap = w * 0.11f
+                val startX = (w - (barW * 3f + gap * 2f)) / 2f
+                val corner = if (rounded) CornerRadius(barW * 0.35f) else CornerRadius.Zero
+                val heights = listOf(0.36f, 0.62f, 0.86f)
+                heights.forEachIndexed { idx, frac ->
+                    val bh = h * frac
+                    val alpha = if (idx == 2) 1f else if (idx == 1) 0.78f else 0.56f
+                    drawRoundRect(
+                        color = tint.copy(alpha = tint.alpha * alpha),
+                        topLeft = Offset(startX + idx * (barW + gap), h * 0.93f - bh),
+                        size = Size(barW, bh),
+                        cornerRadius = corner
+                    )
                 }
             }
             ProfileBadgeKind.FIRST_MATURE -> {
-                // Deep memory hexagonal prism with central axis & crown facet
-                val hex = Path().apply {
-                    moveTo(cx, h * 0.07f)
-                    lineTo(w * 0.87f, h * 0.28f)
-                    lineTo(w * 0.87f, h * 0.72f)
-                    lineTo(cx, h * 0.93f)
-                    lineTo(w * 0.13f, h * 0.72f)
-                    lineTo(w * 0.13f, h * 0.28f)
+                // Matured memory: crisp solid bookmark ribbon
+                val ribbon = Path().apply {
+                    moveTo(w * 0.22f, h * 0.10f)
+                    lineTo(w * 0.78f, h * 0.10f)
+                    lineTo(w * 0.78f, h * 0.90f)
+                    lineTo(cx, h * 0.68f)
+                    lineTo(w * 0.22f, h * 0.90f)
                     close()
                 }
-                drawPath(hex, color = tint, style = stroke)
-                drawLine(tint, Offset(cx, h * 0.28f), Offset(cx, h * 0.72f), strokeWidth = fineWidth, cap = StrokeCap.Round)
-                drawCircle(color = tint, radius = w * 0.09f, center = Offset(cx, cy))
+                drawPath(ribbon, color = tint)
             }
             ProfileBadgeKind.MULTILINGUAL -> {
-                // Twin interlocked orbits with shared nexus dot
-                drawCircle(color = tint, radius = w * 0.28f, center = Offset(w * 0.36f, cy), style = stroke)
-                drawCircle(color = tint, radius = w * 0.28f, center = Offset(w * 0.64f, cy), style = stroke)
-                drawCircle(color = tint, radius = w * 0.085f, center = Offset(cx, cy))
+                // Languages: clean minimal globe (outer ring, equator, vertical meridian)
+                val r = w * 0.40f
+                drawCircle(color = tint, radius = r, center = Offset(cx, cy), style = stroke)
+                drawLine(tint.copy(alpha = tint.alpha * 0.85f), Offset(cx - r, cy), Offset(cx + r, cy), strokeWidth = strokeWidth * 0.85f)
+                drawOval(
+                    color = tint.copy(alpha = tint.alpha * 0.85f),
+                    topLeft = Offset(cx - r * 0.46f, cy - r),
+                    size = Size(r * 0.92f, r * 2f),
+                    style = Stroke(width = strokeWidth * 0.85f)
+                )
             }
             ProfileBadgeKind.FIVE_HUNDRED_ANSWERS -> {
-                // Archive lattice (signature ikna 3x3 frame with lit center node)
-                val pad = w * 0.14f
+                // Milestone: clean minimal 3-peak geometric crown
+                val crown = Path().apply {
+                    moveTo(w * 0.12f, h * 0.76f)
+                    lineTo(w * 0.16f, h * 0.30f)
+                    lineTo(w * 0.36f, h * 0.50f)
+                    lineTo(cx, h * 0.20f)
+                    lineTo(w * 0.64f, h * 0.50f)
+                    lineTo(w * 0.84f, h * 0.30f)
+                    lineTo(w * 0.88f, h * 0.76f)
+                    close()
+                }
+                drawPath(crown, color = tint)
+                val baseCorner = if (rounded) CornerRadius(h * 0.06f) else CornerRadius.Zero
                 drawRoundRect(
-                    color = tint,
-                    topLeft = Offset(pad, pad),
-                    size = Size(w - pad * 2f, h - pad * 2f),
-                    cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx()),
-                    style = stroke
+                    color = tint.copy(alpha = tint.alpha * 0.78f),
+                    topLeft = Offset(w * 0.14f, h * 0.82f),
+                    size = Size(w * 0.72f, h * 0.10f),
+                    cornerRadius = baseCorner
                 )
-                drawLine(tint.copy(alpha = 0.72f), Offset(cx, pad), Offset(cx, h - pad), strokeWidth = fineWidth)
-                drawLine(tint.copy(alpha = 0.72f), Offset(pad, cy), Offset(w - pad, cy), strokeWidth = fineWidth)
-                drawCircle(color = tint, radius = w * 0.11f, center = Offset(cx, cy))
             }
         }
     }
@@ -1428,20 +1468,30 @@ private fun ProfileBadgeMedallion(
     onDismissPin: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
     val shape = dev.ikna.ui.theme.iknaCompactShape()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    var hoverPopupVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(hovered) {
+        if (hovered) {
+            delay(140L)
+            hoverPopupVisible = true
+        } else {
+            hoverPopupVisible = false
+        }
+    }
     val active = hovered || pinned
+    val showPopup = hoverPopupVisible || pinned
 
+    val restingBg = lerp(colors.surface, colors.surfaceVariant, 0.45f)
     val bg by animateColorAsState(
-        targetValue = colors.primary.copy(alpha = if (active) 0.24f else 0.13f).compositeOver(colors.surface),
-        animationSpec = tween(durationMillis = 120),
+        targetValue = if (active) colors.primary.copy(alpha = 0.16f).compositeOver(colors.surfaceVariant) else restingBg,
+        animationSpec = tween(durationMillis = 100),
         label = "badge_medallion_bg"
     )
     val rim by animateColorAsState(
-        targetValue = colors.primary.copy(alpha = if (active) 0.86f else 0.42f),
-        animationSpec = tween(durationMillis = 120),
+        targetValue = if (active) colors.primary.copy(alpha = 0.62f) else colors.outlineVariant.copy(alpha = 0.50f),
+        animationSpec = tween(durationMillis = 100),
         label = "badge_medallion_rim"
     )
     val density = LocalDensity.current
@@ -1454,7 +1504,7 @@ private fun ProfileBadgeMedallion(
 
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(26.dp)
             .clip(shape)
             .background(bg, shape)
             .border(1.dp, rim, shape)
@@ -1470,25 +1520,13 @@ private fun ProfileBadgeMedallion(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val inset = 2.5.dp.toPx()
-            val innerRim = colors.primary.copy(alpha = if (active) 0.28f else 0.15f)
-            val corner = if (rounded) 4.dp.toPx() else 0f
-            drawRoundRect(
-                color = innerRim,
-                topLeft = Offset(inset, inset),
-                size = Size(size.width - inset * 2f, size.height - inset * 2f),
-                cornerRadius = CornerRadius(corner, corner),
-                style = Stroke(width = 0.8.dp.toPx())
-            )
-        }
         ProfileBadgeEmblem(
             kind = badge.kind,
             earned = true,
-            size = 15.dp
+            size = 14.dp
         )
 
-        if (active) {
+        if (showPopup) {
             val pillShape = dev.ikna.ui.theme.iknaControlShape()
             val pillBg = colors.surfaceVariant.copy(alpha = 0.96f).compositeOver(colors.background)
             Popup(
@@ -1499,7 +1537,7 @@ private fun ProfileBadgeMedallion(
                 Surface(
                     shape = pillShape,
                     color = pillBg,
-                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.48f)),
+                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.42f)),
                     shadowElevation = 6.dp
                 ) {
                     Row(
@@ -1586,10 +1624,17 @@ private fun ProfileTabBar(
                 ProfileTab.ANALYTICS to S.t("prof.tab_analytics")
             ).forEach { (tab, title) ->
                 val isSelected = selected == tab
+                val tabInteraction = remember(tab) { MutableInteractionSource() }
+                val tabHovered by tabInteraction.collectIsHoveredAsState()
                 Column(
                     modifier = Modifier
+                        .hoverable(tabInteraction)
                         .iknaPointerHand()
-                        .clickable { onSelect(tab) }
+                        .clickable(
+                            interactionSource = tabInteraction,
+                            indication = null,
+                            onClick = { onSelect(tab) }
+                        )
                         .padding(top = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -1597,7 +1642,11 @@ private fun ProfileTabBar(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isSelected) colors.onBackground else colors.onSurfaceVariant,
+                        color = when {
+                            isSelected -> colors.onBackground
+                            tabHovered -> colors.onBackground.copy(alpha = 0.86f)
+                            else -> colors.onSurfaceVariant
+                        },
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Box(

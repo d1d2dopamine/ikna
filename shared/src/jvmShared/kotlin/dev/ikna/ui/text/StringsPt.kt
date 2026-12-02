@@ -958,7 +958,7 @@ val STRINGS_PT: Map<String, String> = linkedMapOf(
     "sync.profile.use_other_named" to "Usar dados de {device}",
     "prof.settings_hint" to "Salvo localmente neste dispositivo ({device}). Usado no cartão PNG de estatísticas e na sincronização LAN.",
     "prof.title" to "PERFIL LOCAL",
-    "prof.default_name" to "Perfil local",
+    "prof.default_name" to "Meu perfil",
     "prof.local_note" to "Salvo apenas neste dispositivo. Sem conta e sem sequências.",
     "prof.edit_name" to "Editar perfil",
     "prof.cancel" to "Cancelar",
