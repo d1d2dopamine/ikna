@@ -134,6 +134,8 @@ fun SwipeableCard(
      * proportion to the card whatever size the window is.
      */
     threshold: Float = SWIPE_THRESHOLD,
+    /** Preview of the next card sitting directly underneath the active card in the deck stack. */
+    nextContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val offsetX = remember(key) { Animatable(0f) }
@@ -151,8 +153,8 @@ fun SwipeableCard(
     val flying = remember(key) { mutableStateOf(false) }
     val usesAnimatedOffset = remember(key) { mutableStateOf(false) }
     val shift: () -> Float = { if (usesAnimatedOffset.value) offsetX.value else drag.value }
-    // 0.45 while the card is settling into place, 1 once landed — avoids any dark flash between cards.
-    val arrival = remember(key) { Animatable(if (animations) 0.45f else 1f) }
+    // Start near full opacity so the handoff from the visible next card in the stack is seamless.
+    val arrival = remember(key) { Animatable(if (animations) 0.86f else 1f) }
     // Quick micro-shift + cross-fade for button/keyboard grades (0 -> 1 in 90ms).
     val quickSwap = remember(key) { Animatable(0f) }
     val isQuickSwap = remember(key) { mutableStateOf(false) }
@@ -426,8 +428,8 @@ fun SwipeableCard(
 
             SwipeGlow(progress, ready, animations)
 
-            // Visible 2-sheet physical deck stack under the active card so it reads as a
-            // real study deck rather than a lone empty rectangle floating on the screen.
+            // Visible 2-sheet physical deck stack under the active card:
+            // bottom depth sheet + the real upcoming card rising smoothly as the top card leaves.
             if (hasNextCard) {
                 val deckShape = iknaCardShape()
                 val deckScheme = MaterialTheme.colorScheme
@@ -459,8 +461,30 @@ fun SwipeableCard(
                     }
                         .clip(deckShape)
                         .background(lerp(deckScheme.background, deckScheme.surfaceVariant, 0.24f))
-                        .border(1.dp, deckScheme.outlineVariant.copy(alpha = 0.42f), deckShape)
-                )
+                        .then(
+                            if (nextContent == null) {
+                                Modifier.border(1.dp, deckScheme.outlineVariant.copy(alpha = 0.42f), deckShape)
+                            } else Modifier
+                        )
+                        .clearAndSetSemantics {}
+                ) {
+                    if (nextContent != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    val leaving = when {
+                                        saving -> 1f
+                                        isQuickSwap.value -> quickSwap.value
+                                        else -> (abs(shift()) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                    }
+                                    alpha = 0.68f + 0.32f * leaving
+                                }
+                        ) {
+                            nextContent()
+                        }
+                    }
+                }
             }
 
             // The travelling card layer — quick micro-shift + fade on buttons/keys,

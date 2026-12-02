@@ -7,7 +7,7 @@ import org.junit.Test
 
 /** Release contracts that keep the first Anki bridge safe and honest. */
 class AnkiBridgeContractTest {
-    private val root = File(System.getProperty("user.dir")).let { here ->
+    private val root = File(System.getProperty("user.dir") ?: ".").let { here ->
         if (File(here, "src/main").isDirectory) here else File(here, "app")
     }
 

@@ -252,7 +252,7 @@ fun buildProfileStatsCardData(
 }
 
 /**
- * Circular user avatar photo, or a calm typographic monogram (or '+' in edit mode).
+ * User avatar photo, or a generative emblem matching the active cover banner style (or '+' in edit mode).
  */
 @Composable
 fun IknaProfileAvatar(
@@ -260,14 +260,12 @@ fun IknaProfileAvatar(
     size: Dp = 74.dp,
     modifier: Modifier = Modifier,
     displayName: String = "",
-    showAddHint: Boolean = false
+    showAddHint: Boolean = false,
+    bannerPresetId: String = DEFAULT_BANNER_PRESET
 ) {
     val colors = MaterialTheme.colorScheme
     val bitmap = remember(avatarPath) {
         if (avatarPath.isBlank()) null else loadProfileAvatarBitmap(avatarPath)
-    }
-    val initial = remember(displayName) {
-        displayName.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString().orEmpty()
     }
 
     val avatarShape = dev.ikna.ui.theme.iknaCardShape()
@@ -286,12 +284,10 @@ fun IknaProfileAvatar(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (initial.isNotEmpty() && !showAddHint) {
-            Text(
-                text = initial,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.primary
+        } else if (!showAddHint) {
+            ProfileAvatarPresetCanvas(
+                presetId = bannerPresetId,
+                modifier = Modifier.fillMaxSize()
             )
         } else {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -313,6 +309,136 @@ fun IknaProfileAvatar(
                     strokeWidth = stroke,
                     cap = StrokeCap.Round
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileAvatarPresetCanvas(
+    presetId: String,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalIknaPalette.current
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+        val bg = palette.background
+        val ink = palette.ink
+        val accent = palette.accent
+        fun tint(fg: Color, alpha: Float): Color = fg.copy(alpha = alpha).compositeOver(bg)
+        val deepSurface = tint(ink, 0.045f)
+        val hairline = 1.dp.toPx()
+
+        when (presetId) {
+            "horizon" -> {
+                val bands = floatArrayOf(0f, 0.28f, 0.54f, 0.74f, 1f)
+                val tones = arrayOf(
+                    tint(ink, 0.035f),
+                    tint(ink, 0.07f),
+                    tint(accent, 0.13f),
+                    tint(ink, 0.045f)
+                )
+                for (i in tones.indices) {
+                    drawRect(tones[i], Offset(0f, h * bands[i]), Size(w, h * (bands[i + 1] - bands[i]) + 0.5f))
+                }
+                drawLine(
+                    color = accent.copy(alpha = 0.72f),
+                    start = Offset(0f, h * bands[2]),
+                    end = Offset(w, h * bands[2]),
+                    strokeWidth = hairline * 1.4f
+                )
+            }
+            "topo" -> {
+                drawRect(tint(ink, 0.06f))
+                val lineCount = 5
+                val samples = 28
+                for (i in 0 until lineCount) {
+                    val t = i.toFloat() / (lineCount - 1)
+                    val baseY = h * (0.22f + t * 0.58f)
+                    val amp = h * (0.08f + (1f - t) * 0.04f)
+                    val phase = i * 0.55f
+                    val path = Path()
+                    for (s in 0..samples) {
+                        val u = s.toFloat() / samples
+                        val x = u * w
+                        val dy = sin(u * 2.2f * PI.toFloat() + phase) * amp
+                        if (s == 0) path.moveTo(x, baseY + dy) else path.lineTo(x, baseY + dy)
+                    }
+                    val focal = i == 2
+                    drawPath(
+                        path = path,
+                        color = if (focal) accent.copy(alpha = 0.72f) else ink.copy(alpha = 0.18f),
+                        style = Stroke(width = if (focal) hairline * 1.45f else hairline, cap = StrokeCap.Round)
+                    )
+                }
+            }
+            "grid" -> {
+                drawRect(deepSurface)
+                val n = 4
+                val step = w / n
+                val arm = step * 0.18f
+                for (r in 1 until n) {
+                    for (c in 1 until n) {
+                        val ix = c * step
+                        val iy = r * step
+                        val focal = c == 2 && r == 2
+                        val col = if (focal) accent.copy(alpha = 0.78f) else ink.copy(alpha = 0.22f)
+                        drawLine(col, Offset(ix - arm, iy), Offset(ix + arm, iy), hairline)
+                        drawLine(col, Offset(ix, iy - arm), Offset(ix, iy + arm), hairline)
+                    }
+                }
+                drawRect(accent.copy(alpha = 0.16f), Offset(step * 2f, step), Size(step, step))
+                drawRect(accent.copy(alpha = 0.60f), Offset(step * 2f, step), Size(step, step), style = Stroke(hairline))
+            }
+            "prism" -> {
+                drawRect(bg)
+                val cuts = floatArrayOf(0f, 0.22f, 0.44f, 0.62f, 0.72f, 1f)
+                val alphas = floatArrayOf(0.03f, 0.07f, 0.045f, -1f, 0.08f)
+                for (i in alphas.indices) {
+                    val x0 = w * cuts[i]
+                    val x1 = w * cuts[i + 1]
+                    val col = if (alphas[i] < 0f) tint(accent, 0.30f) else tint(ink, alphas[i])
+                    drawRect(col, Offset(x0, 0f), Size(x1 - x0 + 0.5f, h))
+                    if (i > 0) {
+                        val edge = alphas[i] < 0f || alphas[i - 1] < 0f
+                        drawLine(
+                            color = if (edge) accent.copy(alpha = 0.62f) else ink.copy(alpha = 0.10f),
+                            start = Offset(x0, 0f),
+                            end = Offset(x0, h),
+                            strokeWidth = hairline
+                        )
+                    }
+                }
+            }
+            else -> {
+                // Default "aurora": miniature 5x5 Swiss halftone matrix matching the cover banner.
+                drawRect(deepSurface)
+                val n = 5
+                val pad = w * 0.14f
+                val step = (w - pad * 2f) / n
+                val maxCell = step * 0.66f
+                val radius = if (rounded) CornerRadius(maxCell * 0.28f) else CornerRadius.Zero
+                for (r in 0 until n) {
+                    for (c in 0 until n) {
+                        val nx = (c + 0.5f) / n
+                        val ny = (r + 0.5f) / n
+                        val wave = 0.5f + 0.5f * sin((nx * 2.1f - ny * 1.4f) * PI.toFloat())
+                        val density = (0.35f + 0.65f * wave) * (0.45f + 0.55f * (nx + (1f - ny)) / 2f)
+                        val cell = maxCell * density.coerceIn(0.32f, 1f)
+                        val cx = pad + (c + 0.5f) * step - cell / 2f
+                        val cy = pad + (r + 0.5f) * step - cell / 2f
+                        val isAccent = (c == 3 && r == 1) || (c == 2 && r == 2) || (c == 4 && r == 0)
+                        val color = if (isAccent) {
+                            accent.copy(alpha = if (c == 3 && r == 1) 0.85f else 0.58f)
+                        } else {
+                            ink.copy(alpha = (0.09f + density * 0.18f).coerceAtMost(0.28f))
+                        }
+                        drawRoundRect(color, Offset(cx, cy), Size(cell, cell), radius)
+                    }
+                }
             }
         }
     }
@@ -374,31 +500,14 @@ fun IknaLocalProfileCard(
     val monthYearFmt = remember { DateTimeFormatter.ofPattern("yyyy-MM", Locale.ROOT) }
 
     val sinceFmt = S.t("prof.since")
-    val totalAnswersFmt = S.t("prof.total_answers_short")
-    val inMemoryFmt = S.t("prof.in_memory_short")
-    val activeDaysFmt = S.t("prof.active_days_short")
-    val identityMeta = remember(snapshot, zone, sinceFmt, totalAnswersFmt, inMemoryFmt, activeDaysFmt) {
-        val ins = snapshot?.insights
-        if (ins == null) {
-            ""
-        } else {
-            val parts = mutableListOf<String>()
-            ins.memberSinceMs?.let { ts ->
-                val label = monthYearFmt.format(Instant.ofEpochMilli(ts).atZone(zone))
-                parts += sinceFmt.replace("{date}", label)
-            }
-            if (ins.totalAnswersAllTime > 0) {
-                parts += totalAnswersFmt.replace("{count}", ins.totalAnswersAllTime.toString())
-            }
-            val inMemory = ins.matureCards + ins.youngCards + ins.learningCards
-            if (inMemory > 0) {
-                parts += inMemoryFmt.replace("{count}", inMemory.toString())
-            }
-            if (ins.activeDays84d > 0) {
-                parts += activeDaysFmt.replace("{count}", ins.activeDays84d.toString())
-            }
-            parts.joinToString(" · ")
-        }
+    val memberSinceLabel = remember(snapshot, zone, sinceFmt) {
+        snapshot?.insights?.memberSinceMs?.let { ts ->
+            val label = monthYearFmt.format(Instant.ofEpochMilli(ts).atZone(zone))
+            sinceFmt.replace("{date}", label)
+        }.orEmpty()
+    }
+    val avatarPresetId = remember(profileBanner) {
+        resolveBannerPresetId(profileBanner) ?: DEFAULT_BANNER_PRESET
     }
 
     val badges = remember(snapshot, zone, S.lang, S.pseudo) {
@@ -449,6 +558,7 @@ fun IknaLocalProfileCard(
                                 size = avatarInner,
                                 displayName = displayName,
                                 showAddHint = editing,
+                                bannerPresetId = avatarPresetId,
                                 modifier = if (onPickAvatar != null) {
                                     Modifier.iknaPointerHand().clickable(onClick = onPickAvatar)
                                 } else {
@@ -536,17 +646,6 @@ fun IknaLocalProfileCard(
                             text = customBio,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    if (identityMeta.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = identityMeta,
-                            style = iknaNumberStyle(MaterialTheme.typography.bodySmall),
-                            color = colors.onSurfaceVariant.copy(alpha = 0.82f),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -704,11 +803,12 @@ fun IknaLocalProfileCard(
             val ins = snapshot.insights
             val uDay = S.t("prof.unit_day")
 
-            // 3. Clean Editorial 2-Tab Switcher: Profile (Overview) | Analytics
+            // 3. Clean Editorial 2-Tab Switcher: Profile (Overview) | Analytics  + compact since date on the right
             ProfileTabBar(
                 selected = activeTab,
                 onSelect = setTab,
-                hairline = hairline
+                hairline = hairline,
+                trailingMeta = memberSinceLabel
             )
 
             if (activeTab == ProfileTab.OVERVIEW) {
@@ -1611,51 +1711,65 @@ private fun cleanLanguageDisplayName(code: String): String = when (code.trim().l
 private fun ProfileTabBar(
     selected: ProfileTab,
     onSelect: (ProfileTab) -> Unit,
-    hairline: Color
+    hairline: Color,
+    trailingMeta: String = ""
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.lg)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf(
-                ProfileTab.OVERVIEW to S.t("prof.tab_overview"),
-                ProfileTab.ANALYTICS to S.t("prof.tab_analytics")
-            ).forEach { (tab, title) ->
-                val isSelected = selected == tab
-                val tabInteraction = remember(tab) { MutableInteractionSource() }
-                val tabHovered by tabInteraction.collectIsHoveredAsState()
-                Column(
-                    modifier = Modifier
-                        .hoverable(tabInteraction)
-                        .iknaPointerHand()
-                        .clickable(
-                            interactionSource = tabInteraction,
-                            indication = null,
-                            onClick = { onSelect(tab) }
-                        )
-                        .padding(top = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = when {
-                            isSelected -> colors.onBackground
-                            tabHovered -> colors.onBackground.copy(alpha = 0.86f)
-                            else -> colors.onSurfaceVariant
-                        },
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    Box(
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                listOf(
+                    ProfileTab.OVERVIEW to S.t("prof.tab_overview"),
+                    ProfileTab.ANALYTICS to S.t("prof.tab_analytics")
+                ).forEach { (tab, title) ->
+                    val isSelected = selected == tab
+                    val tabInteraction = remember(tab) { MutableInteractionSource() }
+                    val tabHovered by tabInteraction.collectIsHoveredAsState()
+                    Column(
                         modifier = Modifier
-                            .width(48.dp)
-                            .height(2.dp)
-                            .background(if (isSelected) colors.primary else Color.Transparent)
-                    )
+                            .hoverable(tabInteraction)
+                            .iknaPointerHand()
+                            .clickable(
+                                interactionSource = tabInteraction,
+                                indication = null,
+                                onClick = { onSelect(tab) }
+                            )
+                            .padding(top = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = when {
+                                isSelected -> colors.onBackground
+                                tabHovered -> colors.onBackground.copy(alpha = 0.86f)
+                                else -> colors.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(48.dp)
+                                .height(2.dp)
+                                .background(if (isSelected) colors.primary else Color.Transparent)
+                        )
+                    }
                 }
+            }
+            if (trailingMeta.isNotBlank()) {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = trailingMeta,
+                    style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
+                    color = colors.onSurfaceVariant.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = Space.md, bottom = 6.dp)
+                )
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))

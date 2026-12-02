@@ -7,6 +7,8 @@ import kotlinx.serialization.json.Json
 import kotlin.test.*
 
 class IncrementalJournalProtocolTest {
+    private val legacyWireJson = Json { encodeDefaults = true }
+
     private suspend fun converge(a: IncrementalJournalProtocol, b: IncrementalJournalProtocol) {
         repeat(150) {
             b.receive(a.snapshot()); a.receive(b.snapshot())
@@ -186,7 +188,7 @@ class IncrementalJournalProtocolTest {
         left.pageSize = data.records.size
         val frame = IncrementalJournalProtocol.Frame(head, data = data)
         val repositoryBytes = ReviewRecord.json.encodeToString(data).toByteArray().size
-        val oldWireBytes = Json { encodeDefaults = true }.encodeToString(frame).toByteArray().size
+        val oldWireBytes = legacyWireJson.encodeToString(frame).toByteArray().size
         val canonicalWireBytes = ReviewRecord.json.encodeToString(frame).toByteArray().size
         println("Synthetic page sizing: entries=${data.records.size}, repositoryBytes=$repositoryBytes, oldExplicitNullFrameBytes=$oldWireBytes, canonicalFrameBytes=$canonicalWireBytes")
         assertTrue(oldWireBytes > IncrementalJournalLimits.MAX_FRAME_BYTES)

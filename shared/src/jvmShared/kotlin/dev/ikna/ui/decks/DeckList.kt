@@ -275,6 +275,7 @@ fun IknaDeckRow(
             )
         }
         if (onManage != null) {
+            Spacer(Modifier.width(Space.sm))
             IknaIconButton(
                 glyph = IknaGlyph.DOTS,
                 onClick = onManage,

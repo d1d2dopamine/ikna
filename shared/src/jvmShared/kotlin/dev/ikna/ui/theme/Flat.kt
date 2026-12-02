@@ -274,34 +274,31 @@ fun IknaGlyphIcon(
                 )
             }
             IknaGlyph.SUPPORT -> {
-                val corner = if (roundMarks) s * 0.12f else 0f
-                val left = s * 0.12f
-                val right = s * 0.88f
-                val top = s * 0.16f
-                val bottom = s * 0.68f
-                val bubble = Path().apply {
-                    moveTo(left + corner, top)
-                    lineTo(right - corner, top)
-                    quadraticTo(right, top, right, top + corner)
-                    lineTo(right, bottom - corner)
-                    quadraticTo(right, bottom, right - corner, bottom)
-                    lineTo(s * 0.44f, bottom)
-                    lineTo(s * 0.24f, s * 0.86f)
-                    lineTo(s * 0.24f, bottom)
-                    lineTo(left + corner, bottom)
-                    quadraticTo(left, bottom, left, bottom - corner)
-                    lineTo(left, top + corner)
-                    quadraticTo(left, top, left + corner, top)
-                    close()
-                }
-                val join = if (roundMarks) StrokeJoin.Round else StrokeJoin.Miter
-                drawPath(bubble, color, style = Stroke(width = s * 0.09f, join = join))
-                for (position in listOf(0.33f, 0.50f, 0.67f)) {
-                    drawRoundRect(
-                        color, Offset(s * (position - 0.045f), s * 0.375f),
-                        Size(s * 0.09f, s * 0.09f), CornerRadius(if (roundMarks) s * 0.045f else 0f)
-                    )
-                }
+                val stroke = s * 0.10f
+                val inset = s * 0.10f
+                val frame = s - inset * 2f
+                val frameCorner = CornerRadius(if (roundMarks) frame * 0.48f else 0f)
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(inset, inset),
+                    size = Size(frame, frame),
+                    cornerRadius = frameCorner,
+                    style = Stroke(width = stroke)
+                )
+                val dot = s * 0.12f
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset((s - dot) / 2f, s * 0.27f),
+                    size = Size(dot, dot),
+                    cornerRadius = CornerRadius(if (roundMarks) dot / 2f else 0f)
+                )
+                drawLine(
+                    color = color,
+                    start = Offset(s * 0.50f, s * 0.48f),
+                    end = Offset(s * 0.50f, s * 0.72f),
+                    strokeWidth = stroke,
+                    cap = lineCap
+                )
             }
             IknaGlyph.DECK_PANEL -> {
                 val inset = s * 0.12f
