@@ -60,8 +60,8 @@ class GridTest {
     fun a_harder_throw_leaves_the_screen_faster() {
         val gentle = (Motion.thrown(0f) as TweenSpec<Float>).durationMillis
         val hard = (Motion.thrown(6000f) as TweenSpec<Float>).durationMillis
-        assertEquals(320, gentle)
-        assertEquals(210, hard)
+        assertEquals(160, gentle)
+        assertEquals(105, hard)
         assertTrue(hard < gentle)
     }
 
@@ -69,7 +69,7 @@ class GridTest {
     fun throw_duration_stays_inside_its_bounds() {
         listOf(-9000f, 0f, 100f, 1200f, 99999f).forEach { speed ->
             val ms = (Motion.thrown(speed) as TweenSpec<Float>).durationMillis
-            assertTrue(speed.toString(), ms in 210..320)
+            assertTrue(speed.toString(), ms in 105..160)
         }
     }
 
