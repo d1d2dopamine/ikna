@@ -150,15 +150,14 @@ internal class BrowseReader(
         if (force) {
             // Each hidden target can remove at most one membership in this deck.
             val scanLimit = BrowsePolicy.CANDIDATE_SCAN_LIMIT.toLong() + hidden.size
-            val keys = chunkDao.firstPackChunkIds(deckId, scanLimit)
+            val chunkIds = chunkDao.firstPackChunkIds(deckId, scanLimit)
                 .asSequence()
                 .filterNot { it in hidden }
-                .map { it + ":0" }
                 .take(BrowsePolicy.CANDIDATE_SCAN_LIMIT)
                 .toList()
-            if (keys.isEmpty()) return emptyList()
-            val cards = cardDao.byKeys(keys).associateBy { it.key }
-            val ordered = keys.mapNotNull(cards::get).take(limit)
+            if (chunkIds.isEmpty()) return emptyList()
+            val cards = cardDao.classicCardsForChunks(chunkIds).associateBy { it.chunkId }
+            val ordered = chunkIds.mapNotNull(cards::get).take(limit)
             return builder().materialize(ordered.map { it.key })
         }
         val candidates = cardDao.browseCandidatesForPack(

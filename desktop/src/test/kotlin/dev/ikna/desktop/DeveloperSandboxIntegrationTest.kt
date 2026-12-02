@@ -110,31 +110,43 @@ class DeveloperSandboxIntegrationTest {
     }
 
     @Test
-    fun `developer browse skips hidden targets before its cap and records only exposure`() = runBlocking {
+    fun `developer browse preserves ranked classic schedules and drops missing text after its limit`() = runBlocking {
         val home = Files.createTempDirectory("ikna-developer-browse-scan").toFile()
         val container = DesktopContainer(home, IknaDataProfile.DEVELOPER)
         val now = LocalDateTime.of(2026, 9, 23, 23, 30)
             .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         try {
             val deck = "browse-scan"
-            val ids = List(BrowsePolicy.CANDIDATE_SCAN_LIMIT + 2) { "target-" + it.toString().padStart(3, '0') }
+            val ids = List(BrowsePolicy.CANDIDATE_SCAN_LIMIT + 2) { "target:" + it.toString().padStart(3, '0') }
+            val missingText = ids[1]
+            val legacyOnly = ids[2]
+            val unscheduled = ids[3]
             val chunks = container.db.chunkDao()
             chunks.upsertPack(PackEntity(deck, 1, "en", ids.size, now))
-            chunks.insertChunksIgnore(ids.mapIndexed { index, id ->
-                ChunkEntity(id, deck, "en", id, "Example $id", id, 0, id.length, index)
+            chunks.insertChunksIgnore(ids.mapIndexedNotNull { index, id ->
+                if (id == missingText) null else
+                    ChunkEntity(id, deck, "en", id, "Example $id", id, 0, id.length, index)
             })
             chunks.upsertPackChunks(ids.mapIndexed { index, id -> PackChunkEntity(deck, id, index / 2) }.reversed())
-            container.db.cardDao().upsertAll(ids.map { id ->
-                CardEntity(id, 0, 3.0, 5.0, now, now - 1, now - 1, reps = 1, isNew = false)
+            container.db.cardDao().upsertAll(ids.filterNot { it == unscheduled }.map { id ->
+                val level = if (id == legacyOnly) 1 else 0
+                CardEntity(id, level, 3.0, 5.0, now, now - 1, now - 1, reps = 1, isNew = false)
             })
             val repository = container.learningRepository
             val day = repository.dayKey(now)
             container.db.planDao().upsert(DailyPlanEntity(day, "", 0, 40, 0, 0, "OK", 0, now))
             repository.suppressedChunks = { setOf(ids.first()) }
             val availability = requireNotNull(repository.browseDeckAvailability(listOf(deck), now)[deck])
-            assertTrue(availability.forcedByDeveloper)
+            assertFalse(availability.available)
+            assertTrue(BrowseUnavailableReason.NO_CANDIDATES in availability.blockers)
             val feed = repository.startBrowse(deck, now)
-            assertEquals(ids.drop(1).take(BrowsePolicy.CANDIDATE_SCAN_LIMIT), feed.cards.map { it.chunk.id })
+            val expected = ids.drop(1).take(BrowsePolicy.CANDIDATE_SCAN_LIMIT).drop(3)
+            assertEquals(expected, feed.cards.map { it.chunk.id })
+            assertTrue(feed.cards.all { it.card.level == 0 })
+
+            repository.suppressedChunks = { setOf(ids.first(), missingText) }
+            val nextAvailability = requireNotNull(repository.browseDeckAvailability(listOf(deck), now)[deck])
+            assertTrue(nextAvailability.forcedByDeveloper)
             assertEquals(0, container.db.browseDao().countAll())
             assertTrue(repository.recordBrowse(feed.cards.first(), deck, now))
             assertFalse(repository.recordBrowse(feed.cards.first(), deck, now))
