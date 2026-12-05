@@ -135,6 +135,34 @@ class LanguageResolverTest {
     }
 
     @Test
+    fun `windows system language follows user format locale when display stays on install language`() {
+        assertEquals(
+            LANG_EN,
+            S.resolveSystemLanguage(
+                display = Locale("ru", "RU"),
+                format = Locale("en", "US"),
+                isWindows = true
+            )
+        )
+        assertEquals(
+            LANG_RU,
+            S.resolveSystemLanguage(
+                display = Locale("ru", "RU"),
+                format = Locale("en", "US"),
+                isWindows = false
+            )
+        )
+        assertEquals(
+            LANG_RU,
+            S.resolveSystemLanguage(
+                display = Locale("ru", "RU"),
+                format = Locale("ja", "JP"),
+                isWindows = true
+            )
+        )
+    }
+
+    @Test
     fun `switching the language changes what the screens read`() {
         S.apply("en")
         assertEquals("Settings", S.t("set.012"))

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -241,5 +242,17 @@ fun OnboardingScreen(container: AppContainer, onDone: (FirstStudyDestination) ->
                 }
             }
         }
+        IknaOnboardingLanguagePicker(
+            onSelect = { code ->
+                if (!busy) {
+                    S.apply(code)
+                    scope.launch { container.settings.setLanguage(code) }
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 16.dp, end = 20.dp)
+        )
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.IknaAppearanceVariant
 import dev.ikna.ui.onboarding.FirstStudyDestination
+import dev.ikna.ui.onboarding.IknaOnboardingLanguagePicker
 import dev.ikna.ui.onboarding.IknaOnboardingTitle
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaBrandPatternBackdrop
@@ -236,5 +237,16 @@ fun DesktopOnboardingPane(
                 }
             }
         }
+        IknaOnboardingLanguagePicker(
+            onSelect = { code ->
+                if (!busy) {
+                    S.apply(code)
+                    scope.launch { container.settings.setLanguage(code) }
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 16.dp, end = 20.dp)
+        )
     }
 }

@@ -35,8 +35,32 @@ object S {
 	}
 
 	fun resolve(code: String): String {
-		val raw = if (code == "system") Locale.getDefault().language else code
+		val raw = if (code == "system") {
+			resolveSystemLanguage(
+				display = Locale.getDefault(Locale.Category.DISPLAY),
+				format = Locale.getDefault(Locale.Category.FORMAT),
+				isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+			)
+		} else {
+			code
+		}
 		return uiLanguage(raw)?.code ?: LANG_EN
+	}
+
+	/**
+	 * On Windows without an installed UI language pack for the user's chosen
+	 * language, JVM's DISPLAY category stays stuck on the OS install language
+	 * while FORMAT reflects the user's selected regional language.
+	 */
+	fun resolveSystemLanguage(
+		display: Locale,
+		format: Locale,
+		isWindows: Boolean
+	): String {
+		if (isWindows && !format.language.equals(display.language, ignoreCase = true)) {
+			uiLanguage(format.language)?.code?.let { return it }
+		}
+		return uiLanguage(display.language)?.code ?: LANG_EN
 	}
 
 	fun t(key: String): String {
