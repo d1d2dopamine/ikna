@@ -1,0 +1,80 @@
+[
+  {
+    "alias": "whoosh_cinematic",
+    "id": "fs:648729",
+    "title": "Cinematic Woosh SFX-010.wav",
+    "author": "AudioPapkin",
+    "license": "CC0 1.0",
+    "page_url": "https://freesound.org/people/AudioPapkin/sounds/648729/",
+    "sha256": "eea81c01bbf483b72d0a146973ae433b42515bb85d337eeef1e626c76124d9f6",
+    "duration_s": 1.752,
+    "peak_db": -1.0,
+    "peak_t_s": 0.616,
+    "rms_peak_t_s": 0.63
+  },
+  {
+    "alias": "whoosh_fast",
+    "id": "fs:877978",
+    "title": "Whoosh Fast Pass-By",
+    "author": "Qvantor",
+    "license": "CC0 1.0",
+    "page_url": "https://freesound.org/people/Qvantor/sounds/877978/",
+    "sha256": "f53922a442064c409e7c944fb068c39168091e9fe1a49ec3302172c50a834236",
+    "duration_s": 1.311,
+    "peak_db": -7.0,
+    "peak_t_s": 0.294,
+    "rms_peak_t_s": 0.3
+  },
+  {
+    "alias": "card_flip",
+    "id": "fs:84322",
+    "title": "flipCard.wav",
+    "author": "Splashdust",
+    "license": "CC0 1.0",
+    "page_url": "https://freesound.org/people/Splashdust/sounds/84322/",
+    "sha256": "dc9c08e4b172d404ce2f1ba8380d552fdd1d302419e2872f067f0d761147df90",
+    "duration_s": 0.94,
+    "peak_db": -8.7,
+    "peak_t_s": 0.501,
+    "rms_peak_t_s": 0.5
+  },
+  {
+    "alias": "low_thud",
+    "id": "fs:879272",
+    "title": "Low Thud",
+    "author": "Qvantor",
+    "license": "CC0 1.0",
+    "page_url": "https://freesound.org/people/Qvantor/sounds/879272/",
+    "sha256": "b05b02ec24cf0b3772f905d8b1e05facccaa4c0a25789513347b2f36dd9455c8",
+    "duration_s": 0.526,
+    "peak_db": -2.1,
+    "peak_t_s": 0.01,
+    "rms_peak_t_s": 0.01
+  },
+  {
+    "alias": "click_a",
+    "id": "fs:842480",
+    "title": "Switch-090",
+    "author": "Moulaythami",
+    "license": "CC0 1.0",
+    "page_url": "https://freesound.org/people/Moulaythami/sounds/842480/",
+    "sha256": "7a48d11aaf0fe57ee12d0d9829552cfef796c17b517e22b49f23eec52876c486",
+    "duration_s": 0.292,
+    "peak_db": -4.6,
+    "peak_t_s": 0.006,
+    "rms_peak_t_s": 0.0
+  },
+  {
+    "alias": "click_b",
+    "id": "fs:690300",
+    "title": "Flashlight Switch Click",
+    "author": "Ralph0o7",
+    "license": "CC0 1.0",
+    "page_url": "https://freesound.org/people/Ralph0o7/sounds/690300/",
+    "sha256": "c56aa632410a9612f3ab6e661cdb041c1f0adff486c97b4a62f63fb2e6868920",
+    "duration_s": 0.188,
+    "peak_db": -8.9,
+    "peak_t_s": 0.002,
+    "rms_peak_t_s": 0.0
+  }
+]

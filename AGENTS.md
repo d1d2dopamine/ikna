@@ -30,6 +30,8 @@ operations require authorization for the actual action.
   personal workflow (Russian default, fast local checks without heavy Gradle,
   `gh` CI workflow, and optional ZIP packaging). Load it only when the owner
   explicitly selects it; do not impose it on other contributors.
+- [ikna-promo](skills/ikna-promo/SKILL.md) defines the reusable Remotion promo
+  video workflow, anti-slop rules, and crop presets for the `promo/` foundation.
 
 Both skills live in source control. Tools without skill support should follow
 this file, CONTRIBUTING and the same owning contracts.

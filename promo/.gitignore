@@ -1,0 +1,10 @@
+node_modules/
+out/
+
+# Per-release screen recordings and licensed BGM tracks are supplied locally
+# at render time and never committed to the open-source repository.
+public/media/
+public/media_v2/
+public/audio/bgm*.mp3
+public/audio/bgm*.m4a
+public/audio/bgm*.wav
