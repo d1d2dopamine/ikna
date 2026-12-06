@@ -120,45 +120,52 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                         }
                     }
 
-                    IknaEditorialBracket(
-                        direction = IknaBracketDirection.DOWN,
-                        verticalPadding = 0.dp
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Space.sm)
+                    ) {
+                        IknaEditorialBracket(
+                            direction = IknaBracketDirection.DOWN,
+                            verticalPadding = 0.dp,
+                            legHeight = 12.dp
+                        )
 
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        if (maxWidth >= 560.dp) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(Space.lg)
-                            ) {
-                                for (pillar in SUPPORT_PILLARS) {
-                                    SupportPillarItem(
-                                        pillar = pillar,
-                                        compact = false,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            if (maxWidth >= 560.dp) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Space.lg)
+                                ) {
+                                    for (pillar in SUPPORT_PILLARS) {
+                                        SupportPillarItem(
+                                            pillar = pillar,
+                                            compact = false,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
-                            }
-                        } else {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(Space.md)
-                            ) {
-                                for (pillar in SUPPORT_PILLARS) {
-                                    SupportPillarItem(
-                                        pillar = pillar,
-                                        compact = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
+                            } else {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                                ) {
+                                    for (pillar in SUPPORT_PILLARS) {
+                                        SupportPillarItem(
+                                            pillar = pillar,
+                                            compact = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    IknaEditorialBracket(
-                        direction = IknaBracketDirection.UP,
-                        verticalPadding = 0.dp
-                    )
+                        IknaEditorialBracket(
+                            direction = IknaBracketDirection.UP,
+                            verticalPadding = 0.dp,
+                            legHeight = 12.dp
+                        )
+                    }
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),

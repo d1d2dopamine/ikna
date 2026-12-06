@@ -333,4 +333,84 @@ class DeveloperSandboxIntegrationTest {
         }
     }
 
+    @Test
+    fun `showcase onboarding opens in English default palette and lands in realistic European profile`() = runBlocking {
+        val home = Files.createTempDirectory("ikna-developer-showcase").toFile()
+        val container = DesktopContainer(home, IknaDataProfile.DEVELOPER)
+        try {
+            container.requestDeveloperScenario(DeveloperScenario.SHOWCASE_ONBOARDING)
+            container.install()
+
+            val settings = container.settings.current()
+            assertFalse(settings.onboardingDone)
+            assertEquals("en", settings.language)
+            assertEquals(dev.ikna.data.prefs.DEFAULT_PALETTE_ID, settings.paletteId)
+            assertEquals(dev.ikna.data.prefs.ThemeMode.DARK, settings.theme)
+            assertEquals(dev.ikna.data.prefs.IknaAppearanceVariant.ROUNDED, settings.appearanceVariant)
+            assertTrue(settings.profileName.isNotBlank())
+            assertTrue(settings.profileBio.isNotBlank())
+
+            val decksBefore = container.deckRepository.decks()
+            assertEquals(setOf("de", "es", "fr", "it"), decksBefore.map { it.lang }.toSet())
+            assertFalse(decksBefore.any { it.id == "catalog-en-ru-beginner" })
+
+            val stats = container.db.statsDao().lastDays(365)
+            assertTrue("Expected multi-month organic history, got ${stats.size} days", stats.size >= 55)
+            assertTrue(
+                "Expected varied daily review counts rather than flat uniform rows",
+                stats.map { it.reviewsDone }.toSet().size >= 6
+            )
+            val cards = container.db.cardDao().all()
+            assertTrue("Expected mature cards in showcase profile", cards.any { it.stability >= 21.0 })
+
+            container.completeOnboarding()
+            assertTrue(container.settings.current().onboardingDone)
+            val decksAfter = container.deckRepository.decks()
+            assertFalse(decksAfter.any { it.id == "catalog-en-ru-beginner" })
+            val session = container.learningRepository.buildSession()
+            assertTrue("Expected immediate study cards after finishing showcase onboarding", session.cards.isNotEmpty())
+        } finally {
+            container.db.close()
+            home.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `developer time shift and showcase look mutate only the isolated sandbox`() = runBlocking {
+        val home = Files.createTempDirectory("ikna-developer-tools-shift").toFile()
+        val container = DesktopContainer(home, IknaDataProfile.DEVELOPER)
+        val now = 1_800_000_000_000L
+        try {
+            requireNotNull(container.developerSandbox).seed(DeveloperScenario.MATURE_HISTORY, now)
+            val tools = requireNotNull(container.developerTools)
+            container.settings.setLanguage("ru")
+            container.settings.setPalette("moss")
+            tools.applyShowcaseLook()
+            val look = container.settings.current()
+            assertEquals("en", look.language)
+            assertEquals(dev.ikna.data.prefs.DEFAULT_PALETTE_ID, look.paletteId)
+
+            val beforeDue = container.db.cardDao().all().minOf { it.dueAt }
+            val beforeLastReview = requireNotNull(container.db.reviewDao().lastReviewTs())
+            val beforeLatestDay = container.db.statsDao().lastDays(1).single().day
+
+            tools.shiftSandboxDays(7)
+
+            val afterDue = container.db.cardDao().all().minOf { it.dueAt }
+            val afterLastReview = requireNotNull(container.db.reviewDao().lastReviewTs())
+            val afterLatestDay = container.db.statsDao().lastDays(1).single().day
+            val sevenDaysMs = 7L * dev.ikna.domain.fsrs.DAY_MS
+            assertEquals(beforeDue - sevenDaysMs, afterDue)
+            assertEquals(beforeLastReview - sevenDaysMs, afterLastReview)
+            assertEquals(
+                java.time.LocalDate.parse(beforeLatestDay).minusDays(7).toString(),
+                afterLatestDay
+            )
+            assertEquals(null, container.db.planDao().latest())
+        } finally {
+            container.db.close()
+            home.deleteRecursively()
+        }
+    }
+
 }

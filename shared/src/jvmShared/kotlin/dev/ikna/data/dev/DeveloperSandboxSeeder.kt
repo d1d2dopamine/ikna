@@ -13,20 +13,26 @@ import dev.ikna.data.db.PackEntity
 import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.inTransaction
 import dev.ikna.data.db.wipeAllData
+import dev.ikna.data.prefs.DEFAULT_PALETTE_ID
+import dev.ikna.data.prefs.DeckBackground
+import dev.ikna.data.prefs.IknaAppearanceVariant
 import dev.ikna.data.prefs.SettingsStore
-import dev.ikna.data.repo.ComponentRepository
+import dev.ikna.data.prefs.ThemeMode
 import dev.ikna.data.repo.CURRENT_SCHEDULER_VERSION
+import dev.ikna.data.repo.ComponentRepository
+import dev.ikna.domain.fsrs.ComponentPrior
+import dev.ikna.domain.fsrs.DAY_MS
 import dev.ikna.domain.fsrs.FsrsParams
 import dev.ikna.domain.fsrs.Rating
 import dev.ikna.domain.fsrs.Scheduler
-import dev.ikna.domain.fsrs.DAY_MS
 import dev.ikna.domain.governor.GovernorConfig
 import dev.ikna.domain.governor.GovernorReason
-import dev.ikna.domain.fsrs.ComponentPrior
 import dev.ikna.domain.time.DayBoundary
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.random.Random
 
 /** A compact description shown in Settings after a deterministic seed. */
 data class DeveloperSandboxSummary(
@@ -36,11 +42,29 @@ data class DeveloperSandboxSummary(
     val historyDays: Int
 )
 
+private data class SeededContent(
+    val allIds: List<String>,
+    val idsByPack: Map<String, List<String>>
+)
+
+private data class HistoryProfile(
+    val spanDays: Int,
+    val maxCards: Int,
+    val minDailyReviews: Int,
+    val maxDailyReviews: Int,
+    val activeDayRate: Double,
+    val seed: Long,
+    val includeHardDays: Boolean = false,
+    val ensureDueToday: Int = 10
+)
+
 /**
  * Deterministic synthetic learner state for the isolated developer profile.
  *
- * This writes the real schema and real FSRS-shaped review/card rows. It never
- * runs against the real profile: containers only construct it for DEVELOPER.
+ * This writes the real schema and real FSRS-shaped review/card rows using
+ * curated European language decks (DE/ES/FR/IT → EN) and organic multi-month
+ * study rhythms. It never runs against the real profile: containers only
+ * construct it for DEVELOPER.
  */
 class DeveloperSandboxSeeder(
     private val db: IknaDatabase,
@@ -63,28 +87,126 @@ class DeveloperSandboxSeeder(
         // A seeded DEV scenario is fresh synthetic history, never a paired learner reset.
         db.wipeDao().clearHistoryBoundary()
         settings.clearAll()
-        settings.setOnboardingDone(true)
+        settings.setOnboardingDone(!scenario.startsWithOnboarding)
         settings.setReminder(false, 20, 0)
         settings.setAutoExport(false)
         settings.setDeveloperScenario(scenario.id)
 
-        val ids = if (scenario == DeveloperScenario.EMPTY) emptyList() else installSyntheticContent(now)
+        if (scenario.startsWithOnboarding) {
+            settings.setLanguage("en")
+            settings.setPalette(DEFAULT_PALETTE_ID)
+            settings.setTheme(ThemeMode.DARK)
+            settings.setAppearanceVariant(IknaAppearanceVariant.ROUNDED)
+            settings.setDeckBackground(DeckBackground.TONAL)
+        }
+
+        val content = if (!scenario.installsSyntheticContent) {
+            SeededContent(emptyList(), emptyMap())
+        } else {
+            settings.setProfileName(SHOWCASE_PROFILE_NAME)
+            settings.setProfileBio(SHOWCASE_PROFILE_BIO)
+            settings.setAnswerMs(3_400)
+            installEuropeanDecks(now)
+        }
+
         when (scenario) {
-            DeveloperScenario.EMPTY -> Unit
-            DeveloperScenario.EARLY_HISTORY -> generateHistory(ids, days = 4, perDay = 12, now = now)
-            DeveloperScenario.MATURE_HISTORY -> generateHistory(ids, days = 28, perDay = 18, now = now)
-            DeveloperScenario.BROWSE_READY -> {
-                generateHistory(ids, days = 28, perDay = 18, now = now)
-                prepareBrowseReady(ids, now)
-            }
-            DeveloperScenario.RICH_STATISTICS -> generateHistory(
-                ids, days = 60, perDay = 22, now = now, rich = true
+            DeveloperScenario.EMPTY,
+            DeveloperScenario.FRESH_ONBOARDING -> Unit
+
+            DeveloperScenario.SHOWCASE_ONBOARDING -> generateRealisticHistory(
+                content = content,
+                profile = HistoryProfile(
+                    spanDays = 96,
+                    maxCards = 108,
+                    minDailyReviews = 9,
+                    maxDailyReviews = 26,
+                    activeDayRate = 0.76,
+                    seed = 2026_0901L,
+                    includeHardDays = true,
+                    ensureDueToday = 12
+                ),
+                now = now
             )
+
+            DeveloperScenario.EARLY_HISTORY -> generateRealisticHistory(
+                content = content,
+                profile = HistoryProfile(
+                    spanDays = 6,
+                    maxCards = 28,
+                    minDailyReviews = 9,
+                    maxDailyReviews = 15,
+                    activeDayRate = 0.86,
+                    seed = 2026_0106L,
+                    ensureDueToday = 10
+                ),
+                now = now
+            )
+
+            DeveloperScenario.MATURE_HISTORY -> generateRealisticHistory(
+                content = content,
+                profile = HistoryProfile(
+                    spanDays = 45,
+                    maxCards = 84,
+                    minDailyReviews = 11,
+                    maxDailyReviews = 24,
+                    activeDayRate = 0.78,
+                    seed = 2026_0450L,
+                    ensureDueToday = 12
+                ),
+                now = now
+            )
+
+            DeveloperScenario.BROWSE_READY -> {
+                generateRealisticHistory(
+                    content = content,
+                    profile = HistoryProfile(
+                        spanDays = 45,
+                        maxCards = 84,
+                        minDailyReviews = 11,
+                        maxDailyReviews = 24,
+                        activeDayRate = 0.78,
+                        seed = 2026_0451L,
+                        ensureDueToday = 8
+                    ),
+                    now = now
+                )
+                val frenchIds = content.idsByPack[DEVELOPER_PACK_FRENCH].orEmpty()
+                prepareBrowseReady(frenchIds.ifEmpty { content.allIds }, now)
+            }
+
+            DeveloperScenario.RICH_STATISTICS -> generateRealisticHistory(
+                content = content,
+                profile = HistoryProfile(
+                    spanDays = 112,
+                    maxCards = 120,
+                    minDailyReviews = 11,
+                    maxDailyReviews = 30,
+                    activeDayRate = 0.78,
+                    seed = 2026_1120L,
+                    includeHardDays = true,
+                    ensureDueToday = 12
+                ),
+                now = now
+            )
+
             DeveloperScenario.RETURN_AFTER_BREAK -> {
-                generateHistory(ids, days = 35, perDay = 16, now = now - 21L * DAY_MS, rich = true)
+                generateRealisticHistory(
+                    content = content,
+                    profile = HistoryProfile(
+                        spanDays = 48,
+                        maxCards = 80,
+                        minDailyReviews = 10,
+                        maxDailyReviews = 22,
+                        activeDayRate = 0.76,
+                        seed = 2026_0480L,
+                        includeHardDays = true,
+                        ensureDueToday = 0
+                    ),
+                    now = now - 16L * DAY_MS
+                )
                 val overdue = db.cardDao().all().mapIndexed { index, card ->
                     if (index % 3 == 0) card.copy(inAmnesty = true, dueAt = now - 7L * DAY_MS)
-                    else card.copy(dueAt = now - 3L * DAY_MS)
+                    else card.copy(dueAt = now - (2L + (index % 5)) * DAY_MS)
                 }
                 db.cardDao().upsertAll(overdue)
             }
@@ -104,108 +226,194 @@ class DeveloperSandboxSeeder(
         )
     }
 
-    private suspend fun installSyntheticContent(now: Long): List<String> = db.inTransaction {
-        val packSpecs = listOf(
-            "developer-language" to "Developer · language",
-            "developer-subject" to "Developer · subject",
-            "developer-reading" to "Developer · reading"
-        )
-        val allIds = ArrayList<String>(72)
-        for ((packIndex, spec) in packSpecs.withIndex()) {
-            val (packId, title) = spec
-            val packIds = ArrayList<String>(24)
-            val chunkRows = ArrayList<ChunkEntity>(24)
-            val tokenRows = ArrayList<ChunkTokenEntity>(24)
-            val membershipRows = ArrayList<PackChunkEntity>(24)
-            repeat(24) { localIndex ->
-                val number = packIndex * 24 + localIndex + 1
-                val target = "devterm%03d".format(number)
-                val sentence = "Synthetic context for $target in the developer sandbox."
-                val start = sentence.indexOf(target)
-                val id = "dev-target-%03d".format(number)
+    private suspend fun installEuropeanDecks(now: Long): SeededContent = db.inTransaction {
+        val allIds = ArrayList<String>(132)
+        val idsByPack = LinkedHashMap<String, List<String>>()
+        val installedAgeDays = listOf(96L, 74L, 52L, 26L)
+
+        for ((packIndex, pack) in DEVELOPER_EUROPEAN_PACKS.withIndex()) {
+            val packIds = ArrayList<String>(pack.cards.size)
+            val chunkRows = ArrayList<ChunkEntity>(pack.cards.size)
+            val tokenRows = ArrayList<ChunkTokenEntity>(pack.cards.size)
+            val membershipRows = ArrayList<PackChunkEntity>(pack.cards.size)
+
+            pack.cards.forEachIndexed { localIndex, spec ->
+                val rank = localIndex + 1
+                val id = "dev-${pack.lang}-%03d".format(rank)
+                val start = spec.sentence.indexOf(spec.target, ignoreCase = true)
+                require(start >= 0) { "Target '${spec.target}' not found in '${spec.sentence}'" }
+                val end = start + spec.target.length
+                val surface = spec.sentence.substring(start, end)
+                val lemma = spec.target.lowercase()
+
                 allIds += id
                 packIds += id
                 chunkRows += ChunkEntity(
                     id = id,
-                    packId = packId,
-                    lang = "en",
-                    text = target,
-                    contextSentence = sentence,
-                    translation = "Synthetic meaning %03d".format(number),
+                    packId = pack.id,
+                    lang = pack.lang,
+                    text = spec.target,
+                    contextSentence = spec.sentence,
+                    translation = spec.translation,
                     targetStart = start,
-                    targetEnd = start + target.length,
-                    freqRank = number
+                    targetEnd = end,
+                    freqRank = rank
                 )
                 tokenRows += ChunkTokenEntity(
                     chunkId = id,
                     position = 0,
-                    surface = target,
-                    lemma = target,
-                    pos = "NOUN",
+                    surface = surface,
+                    lemma = lemma,
+                    pos = spec.pos,
                     isTarget = true,
                     isContent = true,
                     weight = 1.0
                 )
                 membershipRows += PackChunkEntity(
-                    packId = packId,
+                    packId = pack.id,
                     chunkId = id,
-                    freqRank = number
+                    freqRank = rank
                 )
             }
+
+            val ageDays = installedAgeDays.getOrElse(packIndex) { 14L }
             chunks.upsertPack(
                 PackEntity(
-                    id = packId,
+                    id = pack.id,
                     version = 1,
-                    lang = "en",
+                    lang = pack.lang,
                     chunkCount = packIds.size,
-                    installedAt = now + packIndex,
-                    title = title,
+                    installedAt = (now - ageDays * DAY_MS).coerceAtLeast(1L) + packIndex,
+                    title = pack.title,
                     isActive = true
                 )
             )
             chunks.upsertChunks(chunkRows)
             chunks.upsertTokens(tokenRows)
             chunks.upsertPackChunks(membershipRows)
+            idsByPack[pack.id] = packIds
         }
-        allIds
+        SeededContent(allIds = allIds, idsByPack = idsByPack)
     }
 
-    private suspend fun generateHistory(
-        ids: List<String>,
-        days: Int,
-        perDay: Int,
-        now: Long,
-        rich: Boolean = false
+    /**
+     * Simulates an organic, deterministic multi-month learner history:
+     * - Realistic calendar cadence with occasional 1–2 day breaks and lighter weekends
+     * - Gradual introduction across German, Spanish, French, and Italian decks
+     * - True due-first FSRS-6 scheduling producing Mature, Young, and Learning cards
+     * - Realistic response times, accuracy dips, and morning/lunch/evening study slots
+     */
+    private suspend fun generateRealisticHistory(
+        content: SeededContent,
+        profile: HistoryProfile,
+        now: Long
     ) {
-        val reviews = ArrayList<ReviewEntity>(days * perDay)
+        val rng = Random(profile.seed)
+        val introductionPool = buildIntroductionOrder(content.idsByPack, profile.maxCards)
+        if (introductionPool.isEmpty()) return
+
+        val reviews = ArrayList<ReviewEntity>(profile.spanDays * profile.maxDailyReviews)
         val cards = linkedMapOf<String, CardEntity>()
         val stats = linkedMapOf<String, DailyStatEntity>()
-        val baseDay = LocalDate.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
+        val zone = ZoneId.systemDefault()
+        val baseDay = LocalDate.ofInstant(Instant.ofEpochMilli(now), zone)
+        var nextNewIndex = 0
+        var consecutiveSkips = 0
 
-        for (offset in days downTo 1) {
+        for (offset in profile.spanDays downTo 1) {
             val date = baseDay.minusDays(offset.toLong())
+            val isWeekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
+            val mustStudy = offset == 1 || offset == profile.spanDays || consecutiveSkips >= 2
+            val effectiveChance = if (isWeekend) profile.activeDayRate - 0.10 else profile.activeDayRate + 0.04
+            val activeToday = mustStudy || rng.nextDouble() < effectiveChance.coerceIn(0.45, 0.95)
+            if (!activeToday) {
+                consecutiveSkips++
+                continue
+            }
+            consecutiveSkips = 0
+
+            val dayEndMs = date.plusDays(1).atTime(config.dayStartHour, 0)
+                .atZone(zone).toInstant().toEpochMilli()
+            val startHour = when (rng.nextInt(10)) {
+                0, 1, 2 -> 8 + rng.nextInt(2)   // morning
+                3, 4 -> 12 + rng.nextInt(2)     // lunch
+                else -> 19 + rng.nextInt(3)     // evening
+            }
+            val startMinute = rng.nextInt(45)
+            var currentTs = date.atTime(startHour, startMinute)
+                .atZone(zone).toInstant().toEpochMilli()
+                .coerceAtMost(now - 60_000L)
+
+            val span = (profile.maxDailyReviews - profile.minDailyReviews).coerceAtLeast(1)
+            val weekendPenalty = if (isWeekend) 3 else 0
+            val dailyBudget = (profile.minDailyReviews + rng.nextInt(span + 1) - weekendPenalty)
+                .coerceAtLeast(6)
+            val isTiredDay = profile.includeHardDays && rng.nextDouble() < 0.13
+
+            val dueToday = cards.values
+                .filter { it.dueAt <= dayEndMs }
+                .sortedBy { it.dueAt }
+                .map { it.chunkId }
+
+            val plannedForDay = ArrayList<String>(dailyBudget)
+            val seenToday = HashSet<String>(dailyBudget * 2)
+
+            for (chunkId in dueToday) {
+                if (plannedForDay.size >= dailyBudget) break
+                if (seenToday.add(chunkId)) plannedForDay += chunkId
+            }
+
+            // Introduce new cards gradually while staying inside the day's budget.
+            val targetNew = when {
+                cards.size < 12 -> 5
+                isWeekend -> 1 + rng.nextInt(2)
+                else -> 2 + rng.nextInt(3)
+            }
+            var newToday = 0
+            while (
+                newToday < targetNew &&
+                plannedForDay.size < dailyBudget &&
+                nextNewIndex < introductionPool.size
+            ) {
+                val candidate = introductionPool[nextNewIndex++]
+                if (seenToday.add(candidate)) {
+                    plannedForDay += candidate
+                    newToday++
+                }
+            }
+
+            // If few cards were due and the pool is full, review a couple of soonest cards.
+            if (plannedForDay.size < profile.minDailyReviews && cards.isNotEmpty()) {
+                val soonest = cards.values.sortedBy { it.dueAt }.map { it.chunkId }
+                for (chunkId in soonest) {
+                    if (plannedForDay.size >= profile.minDailyReviews) break
+                    if (seenToday.add(chunkId)) plannedForDay += chunkId
+                }
+            }
+
+            if (plannedForDay.isEmpty()) continue
+
             var correct = 0
-            var active = 0L
-            repeat(perDay) { index ->
-                val chunkId = ids[((days - offset) * 11 + index * 5) % ids.size]
-                val ts = date.atTime(12, (index * 7) % 55)
-                    .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                val before = cards[chunkId] ?: scheduler.introduce(
+            var activeMs = 0L
+            for ((index, chunkId) in plannedForDay.withIndex()) {
+                val existing = cards[chunkId]
+                val before = existing ?: scheduler.introduce(
                     chunkId = chunkId,
                     level = 0,
                     componentPrior = ComponentPrior(0.0, 1, emptyList()),
-                    now = ts
+                    now = currentTs
                 )
-                val rating = ratingFor(offset, index, rich)
-                val duration = 1200L + ((offset * 149 + index * 311) % 6200)
-                val result = scheduler.apply(before, rating, ts)
+                val rating = realisticRating(before, isTiredDay, rng)
+                val duration = realisticDurationMs(rating, before.stability, rng)
+                val result = scheduler.apply(before, rating, currentTs)
                 cards[chunkId] = result.card
                 if (rating.value >= Rating.GOOD.value) correct++
-                active += duration
+                activeMs += duration
+
                 reviews += ReviewEntity(
                     chunkId = chunkId,
                     level = 0,
-                    ts = ts,
+                    ts = currentTs,
                     rating = rating.value,
                     elapsedDays = result.elapsedDays,
                     stabilityBefore = result.before.stability,
@@ -223,26 +431,45 @@ class DeveloperSandboxSeeder(
                     prevIsNew = before.isNew,
                     prevInAmnesty = before.inAmnesty,
                     inputRating = rating.value,
-                    presentationLength = 12 + index % 24,
-                    inputMethod = if (index % 3 == 0) "keyboard" else "tap",
+                    presentationLength = 16 + ((index * 7) % 28),
+                    inputMethod = if (rng.nextInt(3) == 0) "keyboard" else "tap",
                     peekSemantics = "required",
-                    latencyMs = duration.coerceAtMost(60_000L),
+                    latencyMs = (duration * 0.65).toLong().coerceIn(800L, 60_000L),
                     peeked = true
                 )
+                currentTs += duration + 1_200L + rng.nextLong(2_800L)
             }
+
             val key = boundary.key(
-                date.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
             )
+            val completed = plannedForDay.size >= 10 || rng.nextDouble() < 0.78
             stats[key] = DailyStatEntity(
                 day = key,
-                reviewsDone = perDay,
-                newIntroduced = minOf(perDay, 8),
-                activeMs = active,
-                accuracy = correct.toDouble() / perDay.coerceAtLeast(1),
-                planCompleted = true,
+                reviewsDone = plannedForDay.size,
+                newIntroduced = newToday,
+                activeMs = activeMs,
+                accuracy = correct.toDouble() / plannedForDay.size.coerceAtLeast(1),
+                planCompleted = completed,
                 correctCount = correct
             )
         }
+
+        // Make sure active scenarios always have a comfortable handful of due cards today.
+        if (profile.ensureDueToday > 0 && cards.isNotEmpty()) {
+            val currentlyDue = cards.values.count { it.dueAt <= now }
+            val needed = (profile.ensureDueToday - currentlyDue).coerceAtLeast(0)
+            if (needed > 0) {
+                cards.values
+                    .filter { it.dueAt > now }
+                    .sortedBy { it.dueAt }
+                    .take(needed)
+                    .forEachIndexed { idx, card ->
+                        cards[card.chunkId] = card.copy(dueAt = now - (idx + 1) * 3_600_000L)
+                    }
+            }
+        }
+
         db.inTransaction {
             reviews.chunked(250).forEach { db.reviewDao().insertAll(it) }
             db.cardDao().upsertAll(cards.values.toList())
@@ -250,32 +477,130 @@ class DeveloperSandboxSeeder(
         }
     }
 
-    private fun ratingFor(dayOffset: Int, index: Int, rich: Boolean): Rating {
-        val key = dayOffset * 31 + index * 17
-        if (rich && index < 3 && key % 3 != 0) return Rating.AGAIN
+    /**
+     * Staggers card introductions across the four European decks so German and Spanish
+     * lead early, French joins shortly after, and Italian enters later — giving every
+     * deck a distinct, believable progress percentage.
+     */
+    private fun buildIntroductionOrder(
+        idsByPack: Map<String, List<String>>,
+        limit: Int
+    ): List<String> {
+        val de = idsByPack[DEVELOPER_PACK_GERMAN].orEmpty()
+        val es = idsByPack[DEVELOPER_PACK_SPANISH].orEmpty()
+        val fr = idsByPack[DEVELOPER_PACK_FRENCH].orEmpty()
+        val it = idsByPack[DEVELOPER_PACK_ITALIAN].orEmpty()
+
+        val result = ArrayList<String>(limit)
+        var iDe = 0
+        var iEs = 0
+        var iFr = 0
+        var iIt = 0
+
+        while (result.size < limit && (iDe < de.size || iEs < es.size || iFr < fr.size || iIt < it.size)) {
+            if (iDe < de.size && result.size < limit) result += de[iDe++]
+            if (iEs < es.size && result.size < limit) result += es[iEs++]
+            if (iFr < fr.size && result.size < limit && result.size >= 8) result += fr[iFr++]
+            if (iDe < de.size && result.size < limit && iDe < de.size - 4) result += de[iDe++]
+            if (iIt < it.size && result.size < limit && result.size >= 26) result += it[iIt++]
+            if (iEs < es.size && result.size < limit && iEs < es.size - 5) result += es[iEs++]
+            if (iFr < fr.size && result.size < limit && iFr < fr.size - 6) result += fr[iFr++]
+        }
+        return result
+    }
+
+    private fun realisticRating(before: CardEntity, tiredDay: Boolean, rng: Random): Rating {
+        val roll = rng.nextDouble()
+        val lapseBoost = if (tiredDay) 0.08 else 0.0
+        val hardBoost = if (tiredDay) 0.06 else 0.0
         return when {
-            key % 19 == 0 -> Rating.AGAIN
-            key % 11 == 0 -> Rating.HARD
-            key % 13 == 0 -> Rating.EASY
-            else -> Rating.GOOD
+            before.reps == 0 -> when {
+                roll < 0.08 + lapseBoost -> Rating.AGAIN
+                roll < 0.22 + lapseBoost + hardBoost -> Rating.HARD
+                roll < 0.95 -> Rating.GOOD
+                else -> Rating.EASY
+            }
+            before.stability < 14.0 -> when {
+                roll < 0.09 + lapseBoost -> Rating.AGAIN
+                roll < 0.21 + lapseBoost + hardBoost -> Rating.HARD
+                roll < 0.92 -> Rating.GOOD
+                else -> Rating.EASY
+            }
+            else -> when {
+                roll < 0.05 + lapseBoost -> Rating.AGAIN
+                roll < 0.13 + lapseBoost + hardBoost -> Rating.HARD
+                roll < 0.87 -> Rating.GOOD
+                else -> Rating.EASY
+            }
         }
     }
 
-    private suspend fun prepareBrowseReady(ids: List<String>, now: Long) {
-        val reviewIds = ids.takeLast(6)
-        val browseCandidateIds = ids.takeLast(12).take(6)
+    private fun realisticDurationMs(rating: Rating, stability: Double, rng: Random): Long = when (rating) {
+        Rating.EASY -> 1_650L + rng.nextLong(1_450L)
+        Rating.GOOD -> if (stability >= 21.0) 2_100L + rng.nextLong(1_800L) else 2_600L + rng.nextLong(2_300L)
+        Rating.HARD -> 4_100L + rng.nextLong(3_200L)
+        Rating.AGAIN -> 3_400L + rng.nextLong(3_100L)
+    }
+
+    private suspend fun prepareBrowseReady(deckIds: List<String>, now: Long) {
+        val reviewIds = deckIds.take(6)
+        val browseCandidateIds = deckIds.drop(6).take(8)
         val day = boundary.key(now)
         val currentCards = db.cardDao().all().associateBy { it.chunkId }.toMutableMap()
-        browseCandidateIds.forEach { chunkId ->
-            currentCards[chunkId]?.let { card ->
-                currentCards[chunkId] = card.copy(
+        val familiarDays = listOf(now - 12L * DAY_MS, now - 5L * DAY_MS)
+        val rows = ArrayList<ReviewEntity>()
+
+        browseCandidateIds.forEachIndexed { index, chunkId ->
+            var state = currentCards[chunkId]
+            val existingTimes = db.reviewDao().successfulReviewTimesForChunks(listOf(chunkId))
+            val existingDays = existingTimes.map { boundary.key(it.ts) }.toSet()
+            val neededDays = familiarDays.filter { boundary.key(it) !in existingDays }
+            val missingCount = (2 - existingDays.size).coerceAtLeast(0)
+            for (dayTs in neededDays.take(missingCount)) {
+                val ts = dayTs + index * 10_000L
+                val before = state ?: scheduler.introduce(
+                    chunkId, 0, ComponentPrior(0.0, 1, emptyList()), ts
+                )
+                val applied = scheduler.apply(before, Rating.GOOD, ts)
+                state = applied.card
+                rows += ReviewEntity(
+                    chunkId = chunkId,
+                    level = 0,
+                    ts = ts,
+                    rating = Rating.GOOD.value,
+                    elapsedDays = applied.elapsedDays,
+                    stabilityBefore = applied.before.stability,
+                    stabilityAfter = applied.after.stability,
+                    difficultyBefore = applied.before.difficulty,
+                    difficultyAfter = applied.after.difficulty,
+                    durationMs = 2_600L + index * 120L,
+                    wasAmnesty = false,
+                    prevStability = before.stability,
+                    prevDifficulty = before.difficulty,
+                    prevDueAt = before.dueAt,
+                    prevLastReviewAt = before.lastReviewAt,
+                    prevReps = before.reps,
+                    prevLapses = before.lapses,
+                    prevIsNew = before.isNew,
+                    prevInAmnesty = before.inAmnesty,
+                    inputRating = Rating.GOOD.value,
+                    presentationLength = 18,
+                    inputMethod = "tap",
+                    peekSemantics = "required",
+                    latencyMs = 2_100L,
+                    peeked = true
+                )
+            }
+            if (state != null) {
+                currentCards[chunkId] = state.copy(
                     isNew = false,
                     inAmnesty = false,
                     dueAt = now + 30L * DAY_MS
                 )
             }
         }
-        val rows = ArrayList<ReviewEntity>()
+
+        val todayRows = ArrayList<ReviewEntity>()
         for ((index, chunkId) in reviewIds.withIndex()) {
             val ts = now - (60_000L * (reviewIds.size - index))
             val before = currentCards[chunkId] ?: scheduler.introduce(
@@ -283,7 +608,7 @@ class DeveloperSandboxSeeder(
             )
             val result = scheduler.apply(before, Rating.GOOD, ts)
             currentCards[chunkId] = result.card
-            rows += ReviewEntity(
+            val row = ReviewEntity(
                 chunkId = chunkId,
                 level = 0,
                 ts = ts,
@@ -293,7 +618,7 @@ class DeveloperSandboxSeeder(
                 stabilityAfter = result.after.stability,
                 difficultyBefore = result.before.difficulty,
                 difficultyAfter = result.after.difficulty,
-                durationMs = 2200L + index * 100L,
+                durationMs = 2_400L + index * 140L,
                 wasAmnesty = false,
                 prevStability = before.stability,
                 prevDifficulty = before.difficulty,
@@ -307,9 +632,11 @@ class DeveloperSandboxSeeder(
                 presentationLength = 18,
                 inputMethod = "tap",
                 peekSemantics = "required",
-                latencyMs = 2200L,
+                latencyMs = 1_900L,
                 peeked = true
             )
+            rows += row
+            todayRows += row
         }
         db.inTransaction {
             db.reviewDao().insertAll(rows)
@@ -348,7 +675,7 @@ class DeveloperSandboxSeeder(
                     day = day,
                     reviewsDone = reviewIds.size,
                     newIntroduced = 0,
-                    activeMs = rows.sumOf { it.durationMs },
+                    activeMs = todayRows.sumOf { it.durationMs },
                     accuracy = 1.0,
                     planCompleted = true,
                     correctCount = reviewIds.size
@@ -356,5 +683,10 @@ class DeveloperSandboxSeeder(
             )
         }
         settings.clearBrowseCredits()
+    }
+
+    companion object {
+        const val SHOWCASE_PROFILE_NAME = "Clara Lindholm"
+        const val SHOWCASE_PROFILE_BIO = "German, Spanish & French · 15 minutes a day"
     }
 }

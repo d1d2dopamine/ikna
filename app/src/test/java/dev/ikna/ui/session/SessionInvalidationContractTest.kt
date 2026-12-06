@@ -29,7 +29,8 @@ class SessionInvalidationContractTest {
         assertTrue(refresh.contains("if (failureVersion == presentationVersion)"))
         assertTrue(vm.contains("Channel<Unit>(Channel.CONFLATED)"))
         assertTrue(vm.contains("if (!rememberOwnAction(version)) return false"))
-        assertTrue(vm.contains("SessionObservationPolicy.compatible(baseline, fresh.observation, actionChange)"))
+        assertTrue(vm.contains("repo.observeSessionPosition()"))
+        assertTrue(vm.contains("SessionObservationPolicy.compatible(baseline, observation, actionChange)"))
         assertTrue(vm.contains("if (!publishActionState(version,"))
     }
 

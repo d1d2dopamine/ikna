@@ -216,7 +216,13 @@ class DesktopContainer(
     }
 
     val developerTools: dev.ikna.data.dev.DeveloperTools? by lazy {
-        if (isDeveloperMode) dev.ikna.data.dev.DeveloperTools(dataProfile, learningRepository, settings) else null
+        if (isDeveloperMode) dev.ikna.data.dev.DeveloperTools(
+            profile = dataProfile,
+            learning = learningRepository,
+            settings = settings,
+            db = db,
+            onSandboxMutated = { sessionChanges.notifyCommitted() }
+        ) else null
     }
 
     val developerSandbox: DeveloperSandboxSeeder? = if (isDeveloperMode) {
@@ -281,7 +287,7 @@ class DesktopContainer(
     suspend fun completeOnboarding() {
         prepareFirstSession(
             installPacks = {
-                if (!isDeveloperMode || settings.current().developerScenario != DeveloperScenario.EMPTY.id) {
+                if (!isDeveloperMode || !DeveloperScenario.fromId(settings.current().developerScenario).skipsBundledStarterPack) {
                     packLoader.installBundledPacks()
                 }
             },
@@ -331,12 +337,16 @@ class DesktopContainer(
             if (requested != null) {
                 requireNotNull(developerSandbox).seed(requested)
                 scenarioRequests.clear()
-            } else if (!settings.current().onboardingDone) {
-                developerSandbox?.seed(DeveloperScenario.MATURE_HISTORY)
+            } else {
+                val current = settings.current()
+                val currentScenario = DeveloperScenario.fromId(current.developerScenario)
+                if (!current.onboardingDone && !currentScenario.startsWithOnboarding) {
+                    developerSandbox?.seed(DeveloperScenario.MATURE_HISTORY)
+                }
             }
         }
         optimizer.initialize()
-        if (!isDeveloperMode || settings.current().developerScenario != DeveloperScenario.EMPTY.id) {
+        if (!isDeveloperMode || !DeveloperScenario.fromId(settings.current().developerScenario).skipsBundledStarterPack) {
             packLoader.installBundledPacks()
         }
         installed = true

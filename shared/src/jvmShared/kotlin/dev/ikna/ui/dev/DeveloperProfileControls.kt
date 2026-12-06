@@ -68,30 +68,65 @@ fun DeveloperScenarioControls(
     var asking by remember { mutableStateOf<DeveloperScenario?>(null) }
     var restarting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Direct shortcut for promo/screenshot & first-run showcase testing.
+        IknaWideButton(
+            label = S.t("dev.029"),
+            filled = true,
+            enabled = enabled && !restarting,
+            height = 48.dp,
+            onClick = {
+                selected = DeveloperScenario.SHOWCASE_ONBOARDING
+                asking = DeveloperScenario.SHOWCASE_ONBOARDING
+                error = null
+            }
+        )
+        Text(
+            text = S.t("dev.030"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(2.dp))
         Text(S.t("dev.010"), style = MaterialTheme.typography.labelMedium)
-        DeveloperScenario.entries.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { scenario ->
-                    IknaWideButton(label = S.t(scenarioLabelKey(scenario)),
-                        filled = selected == scenario, enabled = enabled && !restarting,
-                        modifier = Modifier.weight(1f), height = 48.dp,
-                        onClick = { selected = scenario })
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DeveloperScenario.entries.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { scenario ->
+                        IknaWideButton(
+                            label = S.t(scenarioLabelKey(scenario)),
+                            filled = selected == scenario,
+                            enabled = enabled && !restarting,
+                            modifier = Modifier.weight(1f),
+                            height = 48.dp,
+                            onClick = { selected = scenario }
+                        )
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            Spacer(Modifier.height(6.dp))
         }
+        Text(
+            text = S.t(scenarioDescriptionKey(selected)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Text(S.t("dev.018"), style = MaterialTheme.typography.bodySmall)
-        IknaWideButton(label = S.t("dev.017"), enabled = enabled && !restarting,
-            onClick = { asking = selected; error = null })
+        IknaWideButton(
+            label = S.t("dev.017"),
+            enabled = enabled && !restarting,
+            onClick = { asking = selected; error = null }
+        )
         if (restarting) Text(S.t("dev.025"), style = MaterialTheme.typography.bodySmall)
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
     asking?.let { scenario ->
-        IknaDialog(title = S.t("dev.017"),
-            body = S.t("dev.018") + "\n\n" + S.t(scenarioLabelKey(scenario)),
-            confirmLabel = S.t("dev.017"), dismissLabel = S.t("dev.022"),
-            onDismiss = { asking = null }, onConfirm = {
+        IknaDialog(
+            title = S.t("dev.017"),
+            body = S.t("dev.018") + "\n\n" + S.t(scenarioLabelKey(scenario)) + "\n" + S.t(scenarioDescriptionKey(scenario)),
+            confirmLabel = S.t("dev.017"),
+            dismissLabel = S.t("dev.022"),
+            onDismiss = { asking = null },
+            onConfirm = {
                 if (enabled && !restarting) {
                     asking = null
                     restarting = true
@@ -101,15 +136,29 @@ fun DeveloperScenarioControls(
                         error = S.t("dev.tools.009") + " · " + failure.toString().take(240)
                     }
                 }
-            })
+            }
+        )
     }
 }
 
 private fun scenarioLabelKey(scenario: DeveloperScenario): String = when (scenario) {
     DeveloperScenario.EMPTY -> "dev.011"
+    DeveloperScenario.FRESH_ONBOARDING -> "dev.027"
+    DeveloperScenario.SHOWCASE_ONBOARDING -> "dev.028"
     DeveloperScenario.EARLY_HISTORY -> "dev.012"
     DeveloperScenario.MATURE_HISTORY -> "dev.013"
     DeveloperScenario.BROWSE_READY -> "dev.014"
     DeveloperScenario.RICH_STATISTICS -> "dev.015"
     DeveloperScenario.RETURN_AFTER_BREAK -> "dev.016"
+}
+
+private fun scenarioDescriptionKey(scenario: DeveloperScenario): String = when (scenario) {
+    DeveloperScenario.EMPTY -> "dev.031"
+    DeveloperScenario.FRESH_ONBOARDING -> "dev.032"
+    DeveloperScenario.SHOWCASE_ONBOARDING -> "dev.033"
+    DeveloperScenario.EARLY_HISTORY -> "dev.034"
+    DeveloperScenario.MATURE_HISTORY -> "dev.035"
+    DeveloperScenario.BROWSE_READY -> "dev.036"
+    DeveloperScenario.RICH_STATISTICS -> "dev.037"
+    DeveloperScenario.RETURN_AFTER_BREAK -> "dev.038"
 }

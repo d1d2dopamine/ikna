@@ -92,7 +92,13 @@ fun OnboardingScreen(container: AppContainer, onDone: (FirstStudyDestination) ->
             try {
                 withContext(Dispatchers.IO) {
                     prepareFirstSession(
-                        installPacks = { container.packLoader.installBundledPacks() },
+                        installPacks = {
+                            if (!container.isDeveloperMode ||
+                                !dev.ikna.data.dev.DeveloperScenario.fromId(container.settings.current().developerScenario).skipsBundledStarterPack
+                            ) {
+                                container.packLoader.installBundledPacks()
+                            }
+                        },
                         preparePlan = { container.learningRepository.ensureDailyPlan() },
                         markComplete = { container.settings.setOnboardingDone(true) }
                     )

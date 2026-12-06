@@ -228,7 +228,13 @@ class AppContainer(
     }
 
     val developerTools: dev.ikna.data.dev.DeveloperTools? by lazy {
-        if (isDeveloperMode) dev.ikna.data.dev.DeveloperTools(dataProfile, learningRepository, settings) else null
+        if (isDeveloperMode) dev.ikna.data.dev.DeveloperTools(
+            profile = dataProfile,
+            learning = learningRepository,
+            settings = settings,
+            db = db,
+            onSandboxMutated = { sessionChanges.notifyCommitted() }
+        ) else null
     }
 
     val developerSandbox: DeveloperSandboxSeeder? = if (isDeveloperMode) {
@@ -406,8 +412,12 @@ class AppContainer(
                     if (requested != null) {
                         requireNotNull(developerSandbox).seed(requested)
                         scenarioRequests.clear()
-                    } else if (!settings.flow.first().onboardingDone) {
-                        developerSandbox?.seed(DeveloperScenario.MATURE_HISTORY)
+                    } else {
+                        val current = settings.flow.first()
+                        val currentScenario = DeveloperScenario.fromId(current.developerScenario)
+                        if (!current.onboardingDone && !currentScenario.startsWithOnboarding) {
+                            developerSandbox?.seed(DeveloperScenario.MATURE_HISTORY)
+                        }
                     }
                 }
                 if (!isDeveloperMode) deviceSync.initializeProfileSlot()

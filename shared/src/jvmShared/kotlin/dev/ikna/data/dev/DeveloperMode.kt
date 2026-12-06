@@ -32,11 +32,25 @@ data class DeveloperAccess(
 
 enum class DeveloperScenario(val id: String) {
     EMPTY("empty"),
+    FRESH_ONBOARDING("fresh-onboarding"),
+    SHOWCASE_ONBOARDING("showcase-onboarding"),
     EARLY_HISTORY("early-history"),
     MATURE_HISTORY("mature-history"),
     BROWSE_READY("browse-ready"),
     RICH_STATISTICS("rich-statistics"),
     RETURN_AFTER_BREAK("return-after-break");
+
+    /** True when the scenario intentionally launches into the first-run onboarding flow. */
+    val startsWithOnboarding: Boolean
+        get() = this == FRESH_ONBOARDING || this == SHOWCASE_ONBOARDING
+
+    /** True when the scenario installs the built-in developer European decks instead of staying empty. */
+    val installsSyntheticContent: Boolean
+        get() = this != EMPTY && this != FRESH_ONBOARDING
+
+    /** True when startup and onboarding must not append the bundled starter deck. */
+    val skipsBundledStarterPack: Boolean
+        get() = this == EMPTY || this == SHOWCASE_ONBOARDING
 
     companion object {
         fun fromId(value: String?): DeveloperScenario =

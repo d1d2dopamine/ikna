@@ -1,6 +1,8 @@
 package dev.ikna.ui.dev
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +65,7 @@ fun DeveloperToolsPanel(
         finally { busy = false }
     }
 
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(S.t("dev.tools.001"), style = MaterialTheme.typography.titleMedium)
         Text(S.t("dev.tools.002"), style = MaterialTheme.typography.bodySmall)
         IknaSettingsToggleRow(
@@ -75,15 +77,50 @@ fun DeveloperToolsPanel(
                 refresh()
             } }
         )
+        IknaWideButton(
+            label = S.t("dev.tools.030"),
+            enabled = enabled && !busy,
+            onClick = {
+                runOperation {
+                    withContext(Dispatchers.IO) { tools.applyShowcaseLook() }
+                    note = S.t("dev.tools.031")
+                }
+            }
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(S.t("dev.tools.024"), style = MaterialTheme.typography.labelMedium)
+        Text(
+            text = S.t("dev.tools.025"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1 to "dev.tools.026", 7 to "dev.tools.027", 14 to "dev.tools.028").forEach { (days, key) ->
+                IknaWideButton(
+                    label = S.t(key),
+                    enabled = enabled && !busy,
+                    modifier = Modifier.weight(1f),
+                    height = 44.dp,
+                    onClick = {
+                        runOperation {
+                            withContext(Dispatchers.IO) { tools.shiftSandboxDays(days) }
+                            refresh()
+                            note = S.t("dev.tools.029") + " · " + S.t(key)
+                        }
+                    }
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
         IknaWideButton(label = S.t("dev.tools.005"), enabled = enabled && !busy, onClick = { runOperation { refresh() } })
         snapshot?.let { state ->
             Text(diagnosticsText(state), style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             IknaWideButton(label = S.t("dev.tools.006"), enabled = enabled && !busy, onClick = {
                 clipboard.setText(AnnotatedString(diagnosticsText(state)))
                 note = S.t("dev.tools.007")
             })
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Text(S.t("dev.tools.010"), style = MaterialTheme.typography.labelMedium)
             state.decks.forEach { deck ->
                 IknaWideButton(
