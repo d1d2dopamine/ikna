@@ -34,6 +34,7 @@ import dev.ikna.domain.session.ReviewSignals
 import dev.ikna.domain.session.SessionCard
 import dev.ikna.domain.session.SessionPlan
 import dev.ikna.domain.session.CommittedSessionSnapshot
+import dev.ikna.domain.session.SessionObservation
 import dev.ikna.domain.session.ReviewPurpose
 import dev.ikna.domain.time.DayBoundary
 import kotlinx.coroutines.currentCoroutineContext

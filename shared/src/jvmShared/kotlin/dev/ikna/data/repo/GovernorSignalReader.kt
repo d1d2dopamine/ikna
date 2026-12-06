@@ -98,7 +98,7 @@ internal class GovernorSignalReader(
     suspend fun activityRatio(
         now: Long,
         targetOverride: Int?,
-        prefetchedDays: List<dev.ikna.data.db.DailyStatsEntity>? = null
+        prefetchedDays: List<dev.ikna.data.db.DailyStatEntity>? = null
     ): Double {
         val window = config.activityWindowDays
         val all = prefetchedDays?.take(window * 3) ?: statsDao.lastDays(window * 3)
@@ -115,7 +115,7 @@ internal class GovernorSignalReader(
     private fun countCleanDays(
         now: Long,
         boundary: DayBoundary,
-        recentDays: List<dev.ikna.data.db.DailyStatsEntity>
+        recentDays: List<dev.ikna.data.db.DailyStatEntity>
     ): Int {
         val finished = recentDays.take(CLEAN_DAY_SCAN)
             .associate { it.day to it.planCompleted }
@@ -126,7 +126,7 @@ internal class GovernorSignalReader(
     private fun overheating(
         now: Long,
         boundary: DayBoundary,
-        recentDays: List<dev.ikna.data.db.DailyStatsEntity>
+        recentDays: List<dev.ikna.data.db.DailyStatEntity>
     ): Boolean =
         GovernorSignalCollector.isOverheated(
             recentActiveDays = recentDays.take(config.activityWindowDays * 2),
@@ -138,7 +138,7 @@ internal class GovernorSignalReader(
     private fun daysSinceReturn(
         now: Long,
         boundary: DayBoundary,
-        recentDays: List<dev.ikna.data.db.DailyStatsEntity>
+        recentDays: List<dev.ikna.data.db.DailyStatEntity>
     ): Int? =
         GovernorSignalCollector.daysSinceReturn(
             recentDaysNewestFirst = recentDays.take(RETURN_SCAN_DAYS),

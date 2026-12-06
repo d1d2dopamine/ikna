@@ -270,11 +270,11 @@ fun IknaProfileAvatar(
     bannerPresetId: String = DEFAULT_BANNER_PRESET
 ) {
     val colors = MaterialTheme.colorScheme
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, avatarPath) {
+    val bitmap = produceState<ImageBitmap?>(initialValue = null, avatarPath) {
         value = if (avatarPath.isBlank()) null else withContext(Dispatchers.IO) {
             loadProfileAvatarBitmap(avatarPath)
         }
-    }
+    }.value
 
     val avatarShape = dev.ikna.ui.theme.iknaCardShape()
     Box(
@@ -1062,11 +1062,11 @@ private fun ProfileCoverBanner(
     val colors = MaterialTheme.colorScheme
     val shape = iknaTileShape()
     val presetId = remember(bannerPath) { resolveBannerPresetId(bannerPath) }
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, bannerPath, presetId) {
+    val bitmap = produceState<ImageBitmap?>(initialValue = null, bannerPath, presetId) {
         value = if (presetId != null || bannerPath.isBlank()) null else withContext(Dispatchers.IO) {
             loadProfileAvatarBitmap(bannerPath)
         }
-    }
+    }.value
 
     Box(
         modifier = modifier
