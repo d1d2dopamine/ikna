@@ -470,9 +470,9 @@ class DeveloperSandboxSeeder(
                 DEVELOPER_PACK_ITALIAN
             )
             val perDeckTarget = (profile.ensureDueToday / packTargets.size).coerceAtLeast(2)
-            var dueOffset = 1
+            val totalDueSlots = perDeckTarget * packTargets.size
             var futureOffset = 2
-            for (packId in packTargets) {
+            for ((packIndex, packId) in packTargets.withIndex()) {
                 val packChunkIds = content.idsByPack[packId].orEmpty().toSet()
                 val packCards = cards.values.filter { it.chunkId in packChunkIds }
                 val recentDue = packCards.filter { it.dueAt <= now }.sortedByDescending { it.dueAt }
@@ -480,11 +480,14 @@ class DeveloperSandboxSeeder(
                 val chosenForToday = (recentDue + upcoming).take(perDeckTarget)
                 val chosenIds = chosenForToday.map { it.chunkId }.toSet()
 
-                chosenForToday.forEach { card ->
+                // Interleave due timestamps round-robin across all 4 decks so ORDER BY dueAt ASC
+                // always grants every European deck cards in today's plan regardless of capacity.
+                chosenForToday.forEachIndexed { slot, card ->
+                    val rank = slot * packTargets.size + packIndex
                     cards[card.chunkId] = card.copy(
                         isNew = false,
                         inAmnesty = false,
-                        dueAt = now - (dueOffset++) * 1_800_000L
+                        dueAt = now - (totalDueSlots - rank).toLong() * 1_800_000L
                     )
                 }
                 recentDue
