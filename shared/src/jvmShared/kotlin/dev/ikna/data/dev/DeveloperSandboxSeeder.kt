@@ -99,6 +99,11 @@ class DeveloperSandboxSeeder(
             settings.setAppearanceVariant(IknaAppearanceVariant.ROUNDED)
             settings.setDeckBackground(DeckBackground.TONAL)
         }
+        if (scenario == DeveloperScenario.SHOWCASE_ONBOARDING) {
+            // Keep normal daily completion ("That is all for today") reachable during recording,
+            // while ensuring every European deck has due review cards ready (never blocked by late night).
+            settings.setDeveloperApplyProductLimits(true)
+        }
 
         val content = if (!scenario.installsSyntheticContent) {
             SeededContent(emptyList(), emptyMap())
@@ -455,18 +460,35 @@ class DeveloperSandboxSeeder(
             )
         }
 
-        // Make sure active scenarios always have a comfortable handful of due cards today.
+        // Guarantee every European deck has active due review cards today so no deck
+        // appears locked or empty (even when recording late at night after 21:00).
         if (profile.ensureDueToday > 0 && cards.isNotEmpty()) {
-            val currentlyDue = cards.values.count { it.dueAt <= now }
-            val needed = (profile.ensureDueToday - currentlyDue).coerceAtLeast(0)
-            if (needed > 0) {
-                cards.values
-                    .filter { it.dueAt > now }
-                    .sortedBy { it.dueAt }
-                    .take(needed)
-                    .forEachIndexed { idx, card ->
-                        cards[card.chunkId] = card.copy(dueAt = now - (idx + 1) * 3_600_000L)
-                    }
+            val packTargets = listOf(
+                DEVELOPER_PACK_GERMAN,
+                DEVELOPER_PACK_SPANISH,
+                DEVELOPER_PACK_FRENCH,
+                DEVELOPER_PACK_ITALIAN
+            )
+            val perDeckMin = (profile.ensureDueToday / packTargets.size).coerceAtLeast(2)
+            var offsetHour = 1
+            for (packId in packTargets) {
+                val packChunkIds = content.idsByPack[packId].orEmpty().toSet()
+                val packCards = cards.values.filter { it.chunkId in packChunkIds }
+                val alreadyDue = packCards.count { it.dueAt <= now }
+                val needed = (perDeckMin - alreadyDue).coerceAtLeast(0)
+                if (needed > 0) {
+                    packCards
+                        .filter { it.dueAt > now }
+                        .sortedBy { it.dueAt }
+                        .take(needed)
+                        .forEach { card ->
+                            cards[card.chunkId] = card.copy(
+                                isNew = false,
+                                inAmnesty = false,
+                                dueAt = now - (offsetHour++) * 1_800_000L
+                            )
+                        }
+                }
             }
         }
 

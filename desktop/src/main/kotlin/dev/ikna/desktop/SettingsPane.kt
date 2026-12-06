@@ -685,7 +685,18 @@ fun SettingsPane(
                             if (container.isDeveloperMode) {
                                 IknaSettingsGroup {
                                     dev.ikna.ui.dev.DeveloperProfileControls(
-                                        profile = container.dataProfile, enabled = !developerRestarting,
+                                        profile = container.dataProfile,
+                                        enabled = !developerRestarting,
+                                        scenarioId = settings.developerScenario,
+                                        onQuickShowcase = {
+                                            check(!developerRestarting)
+                                            container.requestDeveloperScenario(dev.ikna.data.dev.DeveloperScenario.SHOWCASE_ONBOARDING)
+                                            try { switchDeveloperProfile(IknaDataProfile.DEVELOPER) }
+                                            catch (failure: Exception) {
+                                                container.cancelDeveloperScenarioRequest()
+                                                throw failure
+                                            }
+                                        },
                                         onSwitch = ::switchDeveloperProfile
                                     )
                                 }
@@ -704,13 +715,6 @@ fun SettingsPane(
                                             onSwitch = ::switchDeveloperProfile
                                         )
                                     } else {
-                                        container.developerTools?.let { tools ->
-                                            dev.ikna.ui.dev.DeveloperToolsPanel(
-                                                tools = tools, enabled = !developerRestarting,
-                                                applyProductLimits = settings.developerApplyProductLimits,
-                                                onOpen = onOpenDeveloper
-                                            )
-                                        }
                                         dev.ikna.ui.dev.DeveloperScenarioControls(
                                             scenarioId = settings.developerScenario, enabled = !developerRestarting,
                                             onReseed = { scenario ->
@@ -723,6 +727,13 @@ fun SettingsPane(
                                                 }
                                             }
                                         )
+                                        container.developerTools?.let { tools ->
+                                            dev.ikna.ui.dev.DeveloperToolsPanel(
+                                                tools = tools, enabled = !developerRestarting,
+                                                applyProductLimits = settings.developerApplyProductLimits,
+                                                onOpen = onOpenDeveloper
+                                            )
+                                        }
                                     }
                                     Spacer(Modifier.height(6.dp))
                                     Text(

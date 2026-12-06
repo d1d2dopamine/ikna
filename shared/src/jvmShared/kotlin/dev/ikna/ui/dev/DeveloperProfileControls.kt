@@ -9,7 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.dev.IknaDataProfile
 import dev.ikna.data.dev.DeveloperScenario
+import dev.ikna.ui.settings.IknaSettingsToggleRow
 import dev.ikna.ui.text.S
+import dev.ikna.ui.theme.IknaDashedRule
 import dev.ikna.ui.theme.IknaDeveloperBadge
 import dev.ikna.ui.theme.IknaDialog
 import dev.ikna.ui.theme.IknaWideButton
@@ -17,14 +19,19 @@ import dev.ikna.ui.theme.IknaWideButton
 /** Confirm changes before writing bootstrap state; cancellation changes nothing. */
 @Composable
 fun DeveloperProfileControls(
-    profile: IknaDataProfile, enabled: Boolean = true,
+    profile: IknaDataProfile,
+    enabled: Boolean = true,
+    scenarioId: String = "",
+    onQuickShowcase: (() -> Unit)? = null,
     onSwitch: (IknaDataProfile) -> Unit
 ) {
     var asking by remember(profile) { mutableStateOf(false) }
     var switching by remember(profile) { mutableStateOf(false) }
     var error by remember(profile) { mutableStateOf<String?>(null) }
     val active = profile == IknaDataProfile.DEVELOPER
-    Column {
+    val showcaseActive = active && scenarioId == DeveloperScenario.SHOWCASE_ONBOARDING.id
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -32,10 +39,56 @@ fun DeveloperProfileControls(
             Text(S.t("dev.002"), style = MaterialTheme.typography.titleMedium)
             if (active) IknaDeveloperBadge()
         }
-        Text(S.t(if (active) "dev.026" else "dev.003"), style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.height(8.dp))
-        IknaWideButton(label = S.t(if (active) "dev.006" else "dev.005"),
-            enabled = enabled && !switching, onClick = { asking = true; error = null })
+        Text(
+            text = S.t(if (active) "dev.026" else "dev.003"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (active && onQuickShowcase != null) {
+            IknaDashedRule(verticalPadding = 2.dp)
+            IknaSettingsToggleRow(
+                title = S.t("dev.029"),
+                subtitle = S.t("dev.030"),
+                checked = showcaseActive,
+                enabled = enabled && !switching,
+                onCheckedChange = {
+                    if (enabled && !switching) {
+                        switching = true
+                        error = null
+                        try { onQuickShowcase() }
+                        catch (failure: Exception) {
+                            switching = false
+                            error = S.t("dev.tools.009") + " · " + failure.toString().take(240)
+                        }
+                    }
+                }
+            )
+            if (showcaseActive) {
+                IknaWideButton(
+                    label = S.t("dev.039"),
+                    filled = true,
+                    enabled = enabled && !switching,
+                    height = 46.dp,
+                    onClick = {
+                        if (enabled && !switching) {
+                            switching = true
+                            error = null
+                            try { onQuickShowcase() }
+                            catch (failure: Exception) {
+                                switching = false
+                                error = S.t("dev.tools.009") + " · " + failure.toString().take(240)
+                            }
+                        }
+                    }
+                )
+            }
+            IknaDashedRule(verticalPadding = 2.dp)
+        }
+        IknaWideButton(
+            label = S.t(if (active) "dev.006" else "dev.005"),
+            enabled = enabled && !switching,
+            onClick = { asking = true; error = null }
+        )
         if (switching) Text(S.t("dev.025"), style = MaterialTheme.typography.bodySmall)
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
@@ -69,25 +122,7 @@ fun DeveloperScenarioControls(
     var restarting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Direct shortcut for promo/screenshot & first-run showcase testing.
-        IknaWideButton(
-            label = S.t("dev.029"),
-            filled = true,
-            enabled = enabled && !restarting,
-            height = 48.dp,
-            onClick = {
-                selected = DeveloperScenario.SHOWCASE_ONBOARDING
-                asking = DeveloperScenario.SHOWCASE_ONBOARDING
-                error = null
-            }
-        )
-        Text(
-            text = S.t("dev.030"),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(S.t("dev.010"), style = MaterialTheme.typography.labelMedium)
+        Text(S.t("dev.010"), style = MaterialTheme.typography.titleSmall)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DeveloperScenario.entries.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,7 +132,7 @@ fun DeveloperScenarioControls(
                             filled = selected == scenario,
                             enabled = enabled && !restarting,
                             modifier = Modifier.weight(1f),
-                            height = 48.dp,
+                            height = 46.dp,
                             onClick = { selected = scenario }
                         )
                     }
@@ -110,11 +145,17 @@ fun DeveloperScenarioControls(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text(S.t("dev.018"), style = MaterialTheme.typography.bodySmall)
         IknaWideButton(
             label = S.t("dev.017"),
+            filled = true,
             enabled = enabled && !restarting,
+            height = 48.dp,
             onClick = { asking = selected; error = null }
+        )
+        Text(
+            text = S.t("dev.018"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (restarting) Text(S.t("dev.025"), style = MaterialTheme.typography.bodySmall)
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

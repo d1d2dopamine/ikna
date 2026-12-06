@@ -16,6 +16,8 @@ import dev.ikna.data.dev.*
 import dev.ikna.ui.session.browseUnavailableText
 import dev.ikna.ui.settings.IknaSettingsToggleRow
 import dev.ikna.ui.text.S
+import dev.ikna.ui.theme.IknaDashedRule
+import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.IknaWideButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,6 +35,7 @@ fun DeveloperToolsPanel(
     val clipboard = LocalClipboardManager.current
     var snapshot by remember(tools) { mutableStateOf<DeveloperDiagnostics?>(null) }
     var selectedDeck by remember(tools) { mutableStateOf<String?>(null) }
+    var inspectorOpen by remember(tools) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
 
@@ -65,11 +68,11 @@ fun DeveloperToolsPanel(
         finally { busy = false }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(S.t("dev.tools.001"), style = MaterialTheme.typography.titleMedium)
-        Text(S.t("dev.tools.002"), style = MaterialTheme.typography.bodySmall)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(S.t("dev.tools.001"), style = MaterialTheme.typography.titleSmall)
         IknaSettingsToggleRow(
-            title = S.t("dev.tools.003"), subtitle = S.t("dev.tools.004"),
+            title = S.t("dev.tools.003"),
+            subtitle = S.t("dev.tools.004"),
             checked = applyProductLimits,
             enabled = enabled && !busy,
             onCheckedChange = { on -> runOperation {
@@ -80,6 +83,7 @@ fun DeveloperToolsPanel(
         IknaWideButton(
             label = S.t("dev.tools.030"),
             enabled = enabled && !busy,
+            height = 46.dp,
             onClick = {
                 runOperation {
                     withContext(Dispatchers.IO) { tools.applyShowcaseLook() }
@@ -87,7 +91,7 @@ fun DeveloperToolsPanel(
                 }
             }
         )
-        Spacer(Modifier.height(4.dp))
+        IknaDashedRule(verticalPadding = 2.dp)
         Text(S.t("dev.tools.024"), style = MaterialTheme.typography.labelMedium)
         Text(
             text = S.t("dev.tools.025"),
@@ -111,40 +115,66 @@ fun DeveloperToolsPanel(
                 )
             }
         }
-        Spacer(Modifier.height(4.dp))
-        IknaWideButton(label = S.t("dev.tools.005"), enabled = enabled && !busy, onClick = { runOperation { refresh() } })
-        snapshot?.let { state ->
-            Text(diagnosticsText(state), style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(4.dp))
-            IknaWideButton(label = S.t("dev.tools.006"), enabled = enabled && !busy, onClick = {
-                clipboard.setText(AnnotatedString(diagnosticsText(state)))
-                note = S.t("dev.tools.007")
-            })
-            Spacer(Modifier.height(4.dp))
-            Text(S.t("dev.tools.010"), style = MaterialTheme.typography.labelMedium)
-            state.decks.forEach { deck ->
-                IknaWideButton(
-                    label = deck.title,
-                    filled = selectedDeck == deck.id, enabled = enabled && !busy,
-                    onClick = { selectedDeck = deck.id }
-                )
-            }
-            if (state.decks.isEmpty()) Text(S.t("dev.tools.008"), style = MaterialTheme.typography.bodySmall)
-            IknaWideButton(label = S.t("dev.tools.011"), enabled = enabled && !busy && selectedDeck != null, onClick = {
-                onOpen(DeveloperDestination.SESSION, selectedDeck)
-            })
-            IknaWideButton(label = S.t("dev.tools.012"), enabled = enabled && !busy && selectedDeck != null, onClick = {
-                val deck = selectedDeck ?: return@IknaWideButton
-                runOperation {
-                    val availability = withContext(Dispatchers.IO) { tools.checkBrowse(deck) }
-                    if (availability.available) onOpen(DeveloperDestination.BROWSE, deck)
-                    else note = browseUnavailableText(availability)
+        IknaDashedRule(verticalPadding = 2.dp)
+        IknaTextButton(
+            label = S.t(if (inspectorOpen) "dev.tools.033" else "dev.tools.032"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = { if (enabled && !busy) inspectorOpen = !inspectorOpen }
+        )
+        if (inspectorOpen) {
+            Text(S.t("dev.tools.002"), style = MaterialTheme.typography.bodySmall)
+            IknaWideButton(label = S.t("dev.tools.005"), enabled = enabled && !busy, height = 44.dp, onClick = { runOperation { refresh() } })
+            snapshot?.let { state ->
+                Text(diagnosticsText(state), style = MaterialTheme.typography.bodySmall)
+                IknaWideButton(label = S.t("dev.tools.006"), enabled = enabled && !busy, height = 44.dp, onClick = {
+                    clipboard.setText(AnnotatedString(diagnosticsText(state)))
+                    note = S.t("dev.tools.007")
+                })
+                Spacer(Modifier.height(2.dp))
+                Text(S.t("dev.tools.010"), style = MaterialTheme.typography.labelMedium)
+                state.decks.forEach { deck ->
+                    IknaWideButton(
+                        label = deck.title,
+                        filled = selectedDeck == deck.id, enabled = enabled && !busy,
+                        height = 44.dp,
+                        onClick = { selectedDeck = deck.id }
+                    )
                 }
-            })
-            Text(S.t("dev.tools.020"), style = MaterialTheme.typography.bodySmall)
-            IknaWideButton(label = S.t("dev.tools.013"), enabled = enabled && !busy, onClick = { onOpen(DeveloperDestination.STATS, null) })
-            IknaWideButton(label = S.t("dev.tools.014"), enabled = enabled && !busy, onClick = { onOpen(DeveloperDestination.CATALOG, null) })
-            IknaWideButton(label = S.t("dev.tools.015"), enabled = enabled && !busy, onClick = { onOpen(DeveloperDestination.SEARCH, null) })
+                if (state.decks.isEmpty()) Text(S.t("dev.tools.008"), style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IknaWideButton(
+                        label = S.t("dev.tools.011"),
+                        enabled = enabled && !busy && selectedDeck != null,
+                        modifier = Modifier.weight(1f),
+                        height = 44.dp,
+                        onClick = { onOpen(DeveloperDestination.SESSION, selectedDeck) }
+                    )
+                    IknaWideButton(
+                        label = S.t("dev.tools.012"),
+                        enabled = enabled && !busy && selectedDeck != null,
+                        modifier = Modifier.weight(1f),
+                        height = 44.dp,
+                        onClick = {
+                            val deck = selectedDeck ?: return@IknaWideButton
+                            runOperation {
+                                val availability = withContext(Dispatchers.IO) { tools.checkBrowse(deck) }
+                                if (availability.available) onOpen(DeveloperDestination.BROWSE, deck)
+                                else note = browseUnavailableText(availability)
+                            }
+                        }
+                    )
+                }
+                Text(
+                    text = S.t("dev.tools.020"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IknaWideButton(label = S.t("dev.tools.013"), enabled = enabled && !busy, modifier = Modifier.weight(1f), height = 44.dp, onClick = { onOpen(DeveloperDestination.STATS, null) })
+                    IknaWideButton(label = S.t("dev.tools.014"), enabled = enabled && !busy, modifier = Modifier.weight(1f), height = 44.dp, onClick = { onOpen(DeveloperDestination.CATALOG, null) })
+                    IknaWideButton(label = S.t("dev.tools.015"), enabled = enabled && !busy, modifier = Modifier.weight(1f), height = 44.dp, onClick = { onOpen(DeveloperDestination.SEARCH, null) })
+                }
+            }
         }
         if (busy) Text(S.t("dev.tools.019"), style = MaterialTheme.typography.bodySmall)
         note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

@@ -365,8 +365,16 @@ class DeveloperSandboxIntegrationTest {
 
             container.completeOnboarding()
             assertTrue(container.settings.current().onboardingDone)
+            assertTrue(container.settings.current().developerApplyProductLimits)
             val decksAfter = container.deckRepository.decks()
             assertFalse(decksAfter.any { it.id == "catalog-en-ru-beginner" })
+            val overview = container.learningRepository.todayOverview()
+            for (deck in decksAfter) {
+                assertTrue(
+                    "Expected due cards ready in showcase deck ${deck.title}",
+                    (overview.first[deck.id] ?: 0) > 0
+                )
+            }
             val session = container.learningRepository.buildSession()
             assertTrue("Expected immediate study cards after finishing showcase onboarding", session.cards.isNotEmpty())
         } finally {
