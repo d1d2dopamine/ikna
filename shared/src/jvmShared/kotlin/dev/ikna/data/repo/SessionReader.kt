@@ -37,6 +37,18 @@ internal class SessionReader(
     private val dailyMinimum: () -> Int,
     private val goalAnswersToday: suspend (Long) -> Int
 ) {
+    /** Lightweight position probe (no card/chunk materialization) for own-action verification. */
+    suspend fun observePosition(now: Long): SessionObservation {
+        val day = boundary().key(now)
+        val start = boundary().startOfDay(now)
+        val stored = planDao.plan(day)
+        val journal = reviewDao.journalPosition()
+        return SessionObservation(
+            day, start, journal.highWater, journal.rowCount,
+            stored, historyBoundary(), configuredHistoryBoundary(), historyBoundaryToken()
+        )
+    }
+
     /** Read one committed snapshot inside the caller's transaction. */
     suspend fun inspect(deckId: String?, now: Long): CommittedSessionSnapshot {
         val day = boundary().key(now)
@@ -123,6 +135,34 @@ internal class SessionReader(
             forcedByDeveloper = forced,
             goalAnswersToday = goalAnswersToday(now)
         )
+    }
+
+    /** Compute both per-deck remaining counts and global summary in a single SQLite pass. */
+    suspend fun todayOverview(plan: DailyPlanEntity, now: Long): Pair<Map<String, Int>, TodayStudySummary> {
+        val cutoff = activeHistoryCutoff()
+        val answered = reviewDao.answeredKeysSinceAfter(boundary().startOfDay(now), cutoff).toSet()
+        val hidden = suppressedNow()
+        val materialized = readQueueCards(plan.ids)
+        val pending = materialized.filterNot { it.chunkId in hidden || it.key in answered }
+        val summary = TodayStudySummary(
+            remaining = pending.map { it.key }.distinct().size,
+            started = materialized.any { it.key in answered },
+            returning = plan.reason == GovernorReason.RETURN_MODE.name,
+            reviewOnly = pending.isNotEmpty() && pending.none { it.isNew && it.reps == 0 },
+            reviewOnlyReason = if (plan.allowedNew == 0) {
+                runCatching { GovernorReason.valueOf(plan.reason) }.getOrNull()
+            } else null
+        )
+        if (pending.isEmpty()) return emptyMap<String, Int>() to summary
+        val memberships = chunkDao.membershipsFor(pending.map { it.chunkId }.distinct())
+            .groupBy { it.chunkId }
+        val counts = linkedMapOf<String, Int>()
+        for (card in pending) {
+            for (membership in memberships[card.chunkId].orEmpty()) {
+                counts[membership.packId] = (counts[membership.packId] ?: 0) + 1
+            }
+        }
+        return counts to summary
     }
 
     /** Home and the widget share the same unique global queue. */

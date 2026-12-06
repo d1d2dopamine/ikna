@@ -482,6 +482,17 @@ class LearningRepository(
         }.also { caller.ensureActive() }
     }
 
+    /** Lightweight committed position check without materializing the card queue. */
+    suspend fun observeSessionPosition(
+        now: Long = System.currentTimeMillis()
+    ): SessionObservation = writeLock.withLock {
+        val caller = currentCoroutineContext()
+        caller.ensureActive()
+        db.inTransaction {
+            sessionReader.observePosition(now).also { caller.ensureActive() }
+        }.also { caller.ensureActive() }
+    }
+
     /**
      * Refresh an already-open presentation from one committed view. Unlike
      * buildSession this never creates/replaces a plan, spends allowance, or
@@ -519,6 +530,10 @@ class LearningRepository(
      */
     suspend fun remainingTodayCount(now: Long = System.currentTimeMillis()): Int =
         todayStudySummary(now).remaining
+
+    /** Per-deck remaining counts and global summary from one daily plan pass. */
+    suspend fun todayOverview(now: Long = System.currentTimeMillis()): Pair<Map<String, Int>, TodayStudySummary> =
+        sessionReader.todayOverview(ensureDailyPlan(now), now)
 
     /** Home and the widget share the same unique global queue. */
     suspend fun todayStudySummary(now: Long = System.currentTimeMillis()): TodayStudySummary =

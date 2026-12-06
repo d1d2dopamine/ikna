@@ -68,9 +68,8 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
         scope.launch {
             val savedPath = withContext(Dispatchers.IO) {
                 runCatching {
-                    val decoded = context.contentResolver.openInputStream(uri)?.use {
-                        android.graphics.BitmapFactory.decodeStream(it)
-                    } ?: return@runCatching null
+                    val decoded = decodeSampledBitmap(context, uri, reqWidth = 512, reqHeight = 512)
+                        ?: return@runCatching null
                     val side = minOf(decoded.width, decoded.height)
                     val sx = (decoded.width - side) / 2
                     val sy = (decoded.height - side) / 2
@@ -98,9 +97,8 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
         scope.launch {
             val savedPath = withContext(Dispatchers.IO) {
                 runCatching {
-                    val decoded = context.contentResolver.openInputStream(uri)?.use {
-                        android.graphics.BitmapFactory.decodeStream(it)
-                    } ?: return@runCatching null
+                    val decoded = decodeSampledBitmap(context, uri, reqWidth = 1600, reqHeight = 1600)
+                        ?: return@runCatching null
                     val targetW = 1200
                     val targetH = 360
                     val targetRatio = targetW.toDouble() / targetH.toDouble()
@@ -310,5 +308,29 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
         IknaBottomBar(modifier = Modifier.align(Alignment.BottomCenter)) {
             IknaIconButton(glyph = IknaGlyph.BACK, onClick = onBack, label = S.t("a11y.001"))
         }
+    }
+}
+
+/** Two-pass sampled bitmap decode to prevent OOM when importing high-megapixel phone photos. */
+private fun decodeSampledBitmap(
+    context: android.content.Context,
+    uri: android.net.Uri,
+    reqWidth: Int,
+    reqHeight: Int
+): android.graphics.Bitmap? {
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use {
+        android.graphics.BitmapFactory.decodeStream(it, null, bounds)
+    } ?: return null
+    val srcW = bounds.outWidth
+    val srcH = bounds.outHeight
+    if (srcW <= 0 || srcH <= 0) return null
+    var sample = 1
+    while (srcW / (sample * 2) >= reqWidth && srcH / (sample * 2) >= reqHeight) {
+        sample *= 2
+    }
+    val decodeOpts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+    return context.contentResolver.openInputStream(uri)?.use {
+        android.graphics.BitmapFactory.decodeStream(it, null, decodeOpts)
     }
 }

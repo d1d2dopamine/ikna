@@ -401,6 +401,11 @@ class Speaker(context: Context) {
         runCatching { engine?.stop() }
     }
 
+    /** Releases heavy neural TTS weights when the OS signals low memory or backgrounding. */
+    fun trimMemory() {
+        runCatching { neural?.shutdown() }
+    }
+
     fun shutdown() {
         stop()
         runCatching { neural?.shutdown() }

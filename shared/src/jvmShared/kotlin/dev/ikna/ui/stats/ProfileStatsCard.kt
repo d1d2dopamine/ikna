@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,7 +54,9 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -267,8 +270,10 @@ fun IknaProfileAvatar(
     bannerPresetId: String = DEFAULT_BANNER_PRESET
 ) {
     val colors = MaterialTheme.colorScheme
-    val bitmap = remember(avatarPath) {
-        if (avatarPath.isBlank()) null else loadProfileAvatarBitmap(avatarPath)
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, avatarPath) {
+        value = if (avatarPath.isBlank()) null else withContext(Dispatchers.IO) {
+            loadProfileAvatarBitmap(avatarPath)
+        }
     }
 
     val avatarShape = dev.ikna.ui.theme.iknaCardShape()
@@ -1057,8 +1062,10 @@ private fun ProfileCoverBanner(
     val colors = MaterialTheme.colorScheme
     val shape = iknaTileShape()
     val presetId = remember(bannerPath) { resolveBannerPresetId(bannerPath) }
-    val bitmap = remember(bannerPath, presetId) {
-        if (presetId != null || bannerPath.isBlank()) null else loadProfileAvatarBitmap(bannerPath)
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, bannerPath, presetId) {
+        value = if (presetId != null || bannerPath.isBlank()) null else withContext(Dispatchers.IO) {
+            loadProfileAvatarBitmap(bannerPath)
+        }
     }
 
     Box(

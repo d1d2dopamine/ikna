@@ -671,8 +671,12 @@ fun ChunkCard(
 
             Spacer(Modifier.height(promptTopLead))
 
+            val primaryColor = MaterialTheme.colorScheme.primary
+            val promptMarked = remember(prompt, promptTarget, primaryColor) {
+                marked(prompt, promptTarget, primaryColor)
+            }
             Text(
-                text = marked(prompt, promptTarget, MaterialTheme.colorScheme.primary),
+                text = promptMarked,
                 style = promptStyle(prompt),
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -704,8 +708,11 @@ fun ChunkCard(
                         .background(palette.primary.copy(alpha = 0.07f), innerShape)
                         .padding(Space.md)
                 ) {
+                    val answerMarked = remember(answer, answerTarget, primaryColor) {
+                        marked(answer, answerTarget, primaryColor)
+                    }
                     Text(
-                        text = marked(answer, answerTarget, MaterialTheme.colorScheme.primary),
+                        text = answerMarked,
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground
                     )

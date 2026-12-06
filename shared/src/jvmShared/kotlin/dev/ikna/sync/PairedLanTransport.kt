@@ -132,6 +132,27 @@ class PairedLanTransport(
     @Volatile private var lastSuccessAtMillis: Long? = null
     @Volatile private var syncNowRequested = false
     @Volatile private var activity: Activity = Activity()
+    private val wakeLock = java.util.concurrent.locks.ReentrantLock()
+    private val wakeSignal = wakeLock.newCondition()
+
+    private fun wakeWorkers() {
+        wakeLock.lock()
+        try {
+            wakeSignal.signalAll()
+        } finally {
+            wakeLock.unlock()
+        }
+    }
+
+    private fun waitForWake(timeoutMs: Long) {
+        if (timeoutMs <= 0L) return
+        wakeLock.lock()
+        try {
+            wakeSignal.await(timeoutMs, TimeUnit.MILLISECONDS)
+        } finally {
+            wakeLock.unlock()
+        }
+    }
     val status: Status get() = synchronized(gate) { Status(running, peers.size, lastError, lastSuccessAtMillis,
         peers.map { peer ->
             val addrText = if (peer.host.isNotBlank() && peer.port > 0) "${peer.host}:${peer.port}" else "relay"
@@ -213,6 +234,7 @@ class PairedLanTransport(
             hosts = fallbackHosts,
             relayUrl = cleanRelay)
         pending = Pending(invitation)
+        wakeWorkers()
         json.encodeToString(invitation)
     }
 
@@ -224,12 +246,14 @@ class PairedLanTransport(
         save(updated)
         peers.clear()
         peers.addAll(updated)
+        wakeWorkers()
         publish()
     }
 
     /** Wakes the background poll loop immediately and resets exponential backoff. */
     fun triggerSyncNow() {
         syncNowRequested = true
+        wakeWorkers()
     }
 
     /** Explicit pairing action only; caller adopts binding first, only with no existing peers. */
@@ -394,6 +418,7 @@ class PairedLanTransport(
         }
         onLog("Paired via E2EE relay as JOINER with ${peerName.ifBlank { "peer" }}", false)
         syncNowRequested = true
+        wakeWorkers()
         publish()
     }
 
@@ -409,6 +434,7 @@ class PairedLanTransport(
             sockets.forEach { runCatching { it.close() } }
             jobs.forEach { it.cancel() }
         }
+        wakeWorkers()
         synchronized(callbackGate) { /* barrier against post-stop imports */ }
         publish()
     }
@@ -570,7 +596,7 @@ class PairedLanTransport(
         while (active(session)) {
             if (!autoPoll() && !fastPoll() && !syncNowRequested) {
                 try {
-                    Thread.sleep(100)
+                    waitForWake(2_000L)
                 } catch (_: InterruptedException) { return }
                 continue
             }
@@ -644,12 +670,14 @@ class PairedLanTransport(
             val delayMs = (baseInterval * (1L shl failures)).coerceAtMost(if (fastPoll()) 10_000L else 120_000L)
             val until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(delayMs)
             try {
-                while (active(session) && System.nanoTime() < until) {
+                while (active(session)) {
                     if (syncNowRequested) {
                         failures = 0
                         break
                     }
-                    Thread.sleep(100)
+                    val remainingMs = TimeUnit.NANOSECONDS.toMillis(until - System.nanoTime())
+                    if (remainingMs <= 0L) break
+                    waitForWake(remainingMs.coerceAtMost(2_000L))
                 }
             } catch (_: InterruptedException) { return }
         }
@@ -733,7 +761,7 @@ class PairedLanTransport(
             }
             if (!didWork) {
                 try {
-                    Thread.sleep(250)
+                    waitForWake(2_000L)
                 } catch (_: InterruptedException) { return }
             }
         }

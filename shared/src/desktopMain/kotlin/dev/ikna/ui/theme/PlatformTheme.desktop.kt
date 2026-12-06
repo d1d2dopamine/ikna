@@ -59,15 +59,29 @@ private fun loadWordmark(resource: String, filterQuality: FilterQuality = Filter
     return BitmapPainter(image.toComposeImageBitmap(), filterQuality = filterQuality)
 }
 
-@Composable
-actual fun iknaWordmarkPainter(): Painter = remember {
+private val cachedWordmarkPainter: Painter by lazy {
     loadWordmark("/drawable/ikna_wordmark.png")
 }
 
-@Composable
-actual fun iknaWordmarkAccentPainter(): Painter = remember {
+private val cachedWordmarkAccentPainter: Painter by lazy {
     loadWordmark("/drawable/ikna_wordmark_accent.png")
 }
+
+private val cachedReadingCatPainter: Painter by lazy {
+    val stream = WordmarkAnchor.javaClass.getResourceAsStream("/drawable/ikna_reading_cat.png")
+    val image = stream?.let { runCatching { it.use { s -> ImageIO.read(s) } }.getOrNull() }
+    if (image == null) {
+        NothingPainter
+    } else {
+        BitmapPainter(downscaleSmooth(image, 192).toComposeImageBitmap(), filterQuality = FilterQuality.Medium)
+    }
+}
+
+@Composable
+actual fun iknaWordmarkPainter(): Painter = cachedWordmarkPainter
+
+@Composable
+actual fun iknaWordmarkAccentPainter(): Painter = cachedWordmarkAccentPainter
 
 private fun downscaleSmooth(source: BufferedImage, targetSize: Int): BufferedImage {
     var current = source
@@ -98,14 +112,6 @@ private fun downscaleSmooth(source: BufferedImage, targetSize: Int): BufferedIma
 }
 
 @Composable
-actual fun iknaReadingCatPainter(): Painter = remember {
-    val stream = WordmarkAnchor.javaClass.getResourceAsStream("/drawable/ikna_reading_cat.png")
-    val image = stream?.let { runCatching { it.use { s -> ImageIO.read(s) } }.getOrNull() }
-    if (image == null) {
-        NothingPainter
-    } else {
-        BitmapPainter(downscaleSmooth(image, 192).toComposeImageBitmap(), filterQuality = FilterQuality.Medium)
-    }
-}
+actual fun iknaReadingCatPainter(): Painter = cachedReadingCatPainter
 
 actual fun Modifier.iknaPointerHand(): Modifier = pointerHoverIcon(PointerIcon.Hand)

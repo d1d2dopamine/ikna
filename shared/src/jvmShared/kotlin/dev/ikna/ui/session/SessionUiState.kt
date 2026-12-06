@@ -4,6 +4,7 @@ import dev.ikna.domain.governor.GovernorReason
 
 data class SessionUiState(
     val loading: Boolean = true,
+    val saving: Boolean = false,
     val loadFailed: Boolean = false,
     /** Saved history invalidated this presentation; only explicit Continue may build a new plan. */
     val sessionChanged: Boolean = false,
@@ -65,13 +66,13 @@ data class SessionUiState(
 ) {
     /** Hide any previous prompt immediately; retry always reads the saved plan. */
     fun beginLoad(): SessionUiState = copy(
-        loading = true, loadFailed = false, sessionChanged = false, finished = false,
+        loading = true, saving = false, loadFailed = false, sessionChanged = false, finished = false,
         queue = emptyList(), revealed = false, undoVisible = false, canUndo = false
     )
 
     /** A failed read or write cannot claim that a session was completed. */
     fun failedLoad(): SessionUiState = copy(
-        loading = false, loadFailed = true, sessionChanged = false, finished = false,
+        loading = false, saving = false, loadFailed = true, sessionChanged = false, finished = false,
         queue = emptyList(), revealed = false, undoVisible = false, canUndo = false
     )
 

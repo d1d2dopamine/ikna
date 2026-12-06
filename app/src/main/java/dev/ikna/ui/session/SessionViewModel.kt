@@ -120,17 +120,19 @@ class SessionViewModel(
     private var actionChange: SessionPlanChange = SessionPlanChange.Stable
     private var actionBaseline: SessionObservation? = null
     private var actionReloaded = false
+    private var actionObserved = false
 
     private suspend fun rememberOwnAction(version: Long): Boolean {
         if (version != presentationVersion) return false
-        val fresh = repo.inspectSession(deckId)
+        val observation = repo.observeSessionPosition()
         if (version != presentationVersion) return false
         val baseline = if (actionReloaded) presentation.observation else actionBaseline
-        if (!SessionObservationPolicy.compatible(baseline, fresh.observation, actionChange)) {
+        if (!SessionObservationPolicy.compatible(baseline, observation, actionChange)) {
             requestCommittedRefresh()
             return false
         }
-        return presentation.remember(version, fresh.observation)
+        actionObserved = true
+        return presentation.remember(version, observation)
     }
 
     private suspend fun publishActionState(version: Long, value: SessionUiState): Boolean {
@@ -149,9 +151,10 @@ class SessionViewModel(
                 actionBaseline = presentation.observation
                 actionChange = change
                 actionReloaded = reloaded
+                actionObserved = false
                 cardLoadResult {
                     block(version)
-                    rememberOwnAction(version)
+                    if (!actionObserved) rememberOwnAction(version)
                 }.onFailure {
                     if (version != presentationVersion) return@onFailure
                     _state.value = _state.value.failedLoad()
@@ -407,7 +410,7 @@ class SessionViewModel(
     /** Show the mandatory answer and remember which input modality did it. */
     fun reveal(inputMethod: String = INPUT_SWIPE) {
         val s = _state.value
-        if (s.revealed || s.current == null) return
+        if (s.revealed || s.saving || s.current == null) return
         reviewSignals.reveal(inputMethod)
         _state.value = s.copy(revealed = true, showRevealHint = false)
         if (hintsShown < HINT_LIMIT) {
@@ -442,6 +445,7 @@ class SessionViewModel(
      */
     fun markWrong(reportCopied: Boolean = false) {
         val s = _state.value
+        if (s.loading || s.saving) return
         val card = s.current ?: return
         val chunkId = card.chunk.id
 
@@ -485,6 +489,7 @@ class SessionViewModel(
         signals: ReviewSignals = reviewSignals.snapshot()
     ) {
         val s = _state.value
+        if (s.loading || s.saving) return
         val card = s.current ?: return
         val now = System.currentTimeMillis()
         val duration = ReviewDuration.elapsedMillis(shownNanos, System.nanoTime())
@@ -494,7 +499,7 @@ class SessionViewModel(
             viewModelScope.launch { settings.bumpSwipe() }
         }
 
-        _state.value = s.copy(loading = true)
+        _state.value = s.copy(saving = true)
         serially(change = SessionPlanChange.AppendExtras) { version ->
             // The global boundary is observed only after this answer is durable.
             // No optimistic next prompt can receive another answer meanwhile.
@@ -513,6 +518,7 @@ class SessionViewModel(
             if (version != presentationVersion) return@serially
             if (!publishActionState(version, s.copy(
                 loading = false,
+                saving = false,
                 queue = step.queue,
                 index = step.index,
                 revealed = false,
@@ -537,7 +543,7 @@ class SessionViewModel(
      * has to be reversible without thinking.
      */
     fun undo() {
-        if (_state.value.loading || _state.value.loadFailed || _state.value.sessionChanged) return
+        if (_state.value.loading || _state.value.saving || _state.value.loadFailed || _state.value.sessionChanged) return
         _state.value = _state.value.copy(loading = true)
         serially { version ->
             val key = repo.undoLast()

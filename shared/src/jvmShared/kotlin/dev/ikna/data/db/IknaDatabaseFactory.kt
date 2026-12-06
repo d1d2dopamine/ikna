@@ -5,6 +5,7 @@ import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -30,6 +31,14 @@ fun buildIknaDatabase(builder: RoomDatabase.Builder<IknaDatabase>): IknaDatabase
         .addCallback(object : RoomDatabase.Callback() {
             override fun onCreate(connection: SQLiteConnection) {
                 ChunkFtsIndex.create(connection)
+            }
+
+            override fun onOpen(connection: SQLiteConnection) {
+                // WAL is Room's default journal mode; NORMAL avoids per-answer fsync stalls
+                // while keeping full durability across app crashes.
+                connection.execSQL("PRAGMA synchronous = NORMAL")
+                connection.execSQL("PRAGMA temp_store = MEMORY")
+                connection.execSQL("PRAGMA cache_size = -8000")
             }
         })
         // NOTE: fallbackToDestructiveMigration() is banned in this project.

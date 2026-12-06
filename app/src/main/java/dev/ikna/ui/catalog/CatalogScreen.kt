@@ -263,6 +263,16 @@ fun CatalogScreen(
 				)
 			}
 
+			val list = index
+			val activeCollection = filter.collection.ifEmpty { COLLECTION_EVERYDAY }
+			val collectionCounts = remember(list) {
+				if (list == null) emptyMap()
+				else CATALOG_COLLECTIONS.associateWith { collectionDeckCount(list, it) }
+			}
+			val filteredDecks = remember(list, filter) {
+				if (list == null) emptyList() else decksFor(list, filter)
+			}
+
 			// Keep work/state above the lazy viewport: scrolling a row out never cancels its download.
 			LazyColumn(
 				modifier = Modifier
@@ -279,7 +289,6 @@ fun CatalogScreen(
 						)
 					}
 				}
-				val list = index
 				if (loading) {
 					item(key = "catalog-loading") {
 						Column(Modifier.fillMaxWidth()) {
@@ -317,8 +326,6 @@ fun CatalogScreen(
 						}
 					}
 				} else {
-					val activeCollection = filter.collection.ifEmpty { COLLECTION_EVERYDAY }
-					val collectionCounts = CATALOG_COLLECTIONS.associateWith { collectionDeckCount(list, it) }
 					val collectionHasDecks = (collectionCounts[activeCollection] ?: 0) > 0
 					item(key = "catalog-filters") {
 						Column(Modifier.fillMaxWidth()) {
@@ -426,7 +433,7 @@ fun CatalogScreen(
 							}
 						}
 					}
-					val decks = decksFor(list, filter)
+					val decks = filteredDecks
 					if (decks.isEmpty()) {
 						item(key = "catalog-empty") {
 							if (!collectionHasDecks) {

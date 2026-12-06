@@ -599,53 +599,58 @@ private fun shapesFor(variant: IknaAppearanceVariant): Shapes = when (variant) {
 val LocalIknaAppearanceVariant = staticCompositionLocalOf { IknaAppearanceVariant.ROUNDED }
 val LocalIknaDeckBackgroundAnimated = staticCompositionLocalOf { true }
 
+private val Rounded5 = RoundedCornerShape(5.dp)
+private val Rounded6 = RoundedCornerShape(6.dp)
+private val Rounded8 = RoundedCornerShape(8.dp)
+private val Rounded12 = RoundedCornerShape(12.dp)
+
 /** Compact nested items: deck seals, segmented inner thumbs, badges, tags, swatches. */
 @Composable
 fun iknaCompactShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(6.dp)
+    IknaAppearanceVariant.ROUNDED -> Rounded6
 }
 
 /** Chips, buttons, fields, notices, tiles: the unified control corner of the variant. */
 @Composable
 fun iknaControlShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
+    IknaAppearanceVariant.ROUNDED -> Rounded8
 }
 
 /** Content blocks, cards, groups, panels, avatars: the unified surface corner. */
 @Composable
 fun iknaCardShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(12.dp)
+    IknaAppearanceVariant.ROUNDED -> Rounded12
 }
 
 /** Palette tiles and other mid-size squares, aligned with controls. */
 @Composable
 fun iknaTileShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
+    IknaAppearanceVariant.ROUNDED -> Rounded8
 }
 
 /** Window chrome hover fills. */
 @Composable
 fun iknaWindowShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
+    IknaAppearanceVariant.ROUNDED -> Rounded8
 }
 
 /** The toggle track: matches control geometry instead of mixing capsules with rectangles. */
 @Composable
 fun iknaToggleTrackShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(8.dp)
+    IknaAppearanceVariant.ROUNDED -> Rounded8
 }
 
 /** The toggle knob inside the track (concentric with the 8dp outer track). */
 @Composable
 fun iknaKnobShape(): Shape = when (LocalIknaAppearanceVariant.current) {
     IknaAppearanceVariant.ANGULAR -> Square
-    IknaAppearanceVariant.ROUNDED -> RoundedCornerShape(5.dp)
+    IknaAppearanceVariant.ROUNDED -> Rounded5
 }
 
 /**

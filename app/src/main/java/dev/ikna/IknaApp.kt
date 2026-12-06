@@ -9,6 +9,7 @@ import java.io.File
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ComponentCallbacks2
 import dev.ikna.data.prefs.FontStore
 import dev.ikna.work.WorkScheduler
 
@@ -30,6 +31,17 @@ class IknaApp : Application() {
             WorkScheduler.schedule(this)
         } else {
             WorkScheduler.cancelAllIknaWork(this)
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (!::container.isInitialized) return
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        ) {
+            container.speaker.trimMemory()
         }
     }
 

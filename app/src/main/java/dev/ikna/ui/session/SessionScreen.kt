@@ -167,6 +167,7 @@ fun SessionScreen(
                         animations = settings.animations,
                         haptics = settings.haptics,
                         hasNextCard = upcoming != null,
+                        saving = state.saving,
                         onReveal = vm::reveal,
                         signals = vm.reviewSignals,
                         onRate = { rating, signals -> vm.rate(rating, viaSwipe = signals.inputMethod == INPUT_SWIPE, signals = signals) },

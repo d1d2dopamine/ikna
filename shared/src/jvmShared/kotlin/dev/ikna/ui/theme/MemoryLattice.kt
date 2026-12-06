@@ -16,18 +16,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas as DrawCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -35,14 +43,15 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.DeckBackground
 import dev.ikna.data.prefs.IknaAppearanceVariant
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val TAU = (PI * 2.0).toFloat()
@@ -63,10 +72,10 @@ private val IKNA_PIXEL_EMBLEM: Array<String> = arrayOf(
 )
 
 @Composable
-private fun rememberBackdropPhase(animated: Boolean, durationMillis: Int, label: String): Float {
-    if (!animated) return 0f
+private fun rememberBackdropPhaseState(animated: Boolean, durationMillis: Int, label: String): State<Float> {
+    if (!animated) return remember { mutableFloatStateOf(0f) }
     val transition = rememberInfiniteTransition(label = label)
-    val phase by transition.animateFloat(
+    return transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -75,17 +84,16 @@ private fun rememberBackdropPhase(animated: Boolean, durationMillis: Int, label:
         ),
         label = "$label-phase"
     )
-    return phase
 }
 
 @Composable
-private fun rememberSharedBrandPatternPhase(animated: Boolean): Float {
-    if (!animated) return 0f
+private fun rememberSharedBrandPatternPhaseState(animated: Boolean): State<Float> {
+    if (!animated) return remember { mutableFloatStateOf(0f) }
     val startOffsetMs = remember {
         Math.floorMod(System.nanoTime() / 1_000_000L, BRAND_PATTERN_PERIOD_MS).toInt()
     }
     val transition = rememberInfiniteTransition(label = "brand-pattern")
-    val phase by transition.animateFloat(
+    return transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -98,7 +106,6 @@ private fun rememberSharedBrandPatternPhase(animated: Boolean): Float {
         ),
         label = "brand-pattern-phase"
     )
-    return phase
 }
 
 internal fun brandPatternCellColors(
@@ -122,9 +129,9 @@ internal fun brandPatternCellColors(
 
 /**
  * Tilted, repeating Ikna pixel-emblem background pattern inspired by the brand banner.
- * Uses a shared monotonic frame clock and window-root tiling coordinates so adjacent
- * panes (e.g. DeckBackground.EMBLEM next to Settings/Stats/About) drift in exact lockstep
- * across the split divider, and freezes cleanly with zero redraws when disabled.
+ * Pre-renders one seamless 2-row tile into an [ImageBitmap] and fills the viewport with
+ * a single [ShaderBrush] draw call while reading [phaseState] exclusively in the draw
+ * phase (zero recompositions per frame).
  */
 @Composable
 fun IknaBrandPatternBackdrop(
@@ -133,25 +140,57 @@ fun IknaBrandPatternBackdrop(
     intensity: Float = 0.72f
 ) {
     val colors = MaterialTheme.colorScheme
-    val phase = rememberSharedBrandPatternPhase(animated)
+    val density = LocalDensity.current
+    val phaseState = rememberSharedBrandPatternPhaseState(animated)
     val (inkCell, accentCell) = brandPatternCellColors(
         colors.background, colors.onSurface, colors.primary, intensity
     )
-    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    val tileSpec = remember(inkCell, accentCell, density) {
+        val cellPx = with(density) { 7.dp.toPx() }
+        val pitchX = with(density) { 112.dp.toPx() }.roundToInt().coerceAtLeast(1)
+        val pitchY = with(density) { 104.dp.toPx() }.roundToInt().coerceAtLeast(1)
+        val tileW = pitchX
+        val tileH = pitchY * 2
+        val bitmap = ImageBitmap(tileW, tileH)
+        val canvas = DrawCanvas(bitmap)
+        val inkPaint = Paint().apply { color = inkCell; isAntiAlias = false }
+        val accentPaint = Paint().apply { color = accentCell; isAntiAlias = false }
+        fun drawEmblemAt(ox: Float, oy: Float) {
+            for (r in IKNA_PIXEL_EMBLEM.indices) {
+                val patternRow = IKNA_PIXEL_EMBLEM[r]
+                val top = oy + r * cellPx
+                val bottom = top + cellPx + 0.5f
+                for (c in patternRow.indices) {
+                    val ch = patternRow[c]
+                    if (ch == '.') continue
+                    val left = ox + c * cellPx
+                    canvas.drawRect(
+                        Rect(left, top, left + cellPx + 0.5f, bottom),
+                        if (ch == 'A') accentPaint else inkPaint
+                    )
+                }
+            }
+        }
+        drawEmblemAt(0f, 0f)
+        drawEmblemAt(pitchX * 0.5f, pitchY.toFloat())
+        Triple(
+            ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated)),
+            pitchX.toFloat(),
+            pitchY.toFloat()
+        )
+    }
+    val rootOriginState = remember { mutableStateOf(Offset.Zero) }
     Canvas(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
             .onGloballyPositioned { coords ->
                 val pos = coords.positionInRoot()
-                if (pos != rootOrigin) rootOrigin = pos
+                if (pos != rootOriginState.value) rootOriginState.value = pos
             }
     ) {
-        val cell = 7.dp.toPx()
-        val pitchX = 112.dp.toPx()
-        val pitchY = 104.dp.toPx()
-        // Alternating rows are staggered by pitchX / 2, so drifting by (pitchX / 2, pitchY)
-        // maps every row seamlessly onto the next row when phase wraps from 1 to 0.
+        val (tileBrush, pitchX, pitchY) = tileSpec
+        val phase = phaseState.value
         val driftX = if (animated) phase * (pitchX * 0.5f) else 0f
         val driftY = if (animated) phase * pitchY else 0f
 
@@ -160,6 +199,7 @@ fun IknaBrandPatternBackdrop(
         val cosInv = cos(invRad)
         val sinInv = sin(invRad)
 
+        val rootOrigin = rootOriginState.value
         val rx = rootOrigin.x
         val ry = rootOrigin.y
         val w = size.width
@@ -169,11 +209,9 @@ fun IknaBrandPatternBackdrop(
         var maxGx = Float.NEGATIVE_INFINITY
         var minGy = Float.POSITIVE_INFINITY
         var maxGy = Float.NEGATIVE_INFINITY
-        val cornersX = floatArrayOf(rx, rx + w, rx, rx + w)
-        val cornersY = floatArrayOf(ry, ry, ry + h, ry + h)
         for (i in 0..3) {
-            val wx = cornersX[i]
-            val wy = cornersY[i]
+            val wx = if (i % 2 == 0) rx else rx + w
+            val wy = if (i < 2) ry else ry + h
             val gx = wx * cosInv - wy * sinInv
             val gy = wx * sinInv + wy * cosInv
             if (gx < minGx) minGx = gx
@@ -182,34 +220,18 @@ fun IknaBrandPatternBackdrop(
             if (gy > maxGy) maxGy = gy
         }
 
-        val minCol = floor(((minGx - driftX) / pitchX).toDouble()).toInt() - 2
-        val maxCol = ceil(((maxGx - driftX) / pitchX).toDouble()).toInt() + 1
-        val minRow = floor(((minGy - driftY) / pitchY).toDouble()).toInt() - 2
-        val maxRow = ceil(((maxGy - driftY) / pitchY).toDouble()).toInt() + 1
-
+        val padX = pitchX * 2f
+        val padY = pitchY * 2f
         withTransform({
             translate(left = -rx, top = -ry)
             rotate(degrees = angleDeg, pivot = Offset.Zero)
+            translate(left = driftX, top = driftY)
         }) {
-            for (row in minRow..maxRow) {
-                val stagger = if (Math.floorMod(row, 2) == 0) 0f else pitchX * 0.5f
-                val baseY = row * pitchY + driftY
-                for (col in minCol..maxCol) {
-                    val baseX = col * pitchX + stagger + driftX
-                    for (r in IKNA_PIXEL_EMBLEM.indices) {
-                        val patternRow = IKNA_PIXEL_EMBLEM[r]
-                        for (c in patternRow.indices) {
-                            val ch = patternRow[c]
-                            if (ch == '.') continue
-                            drawRect(
-                                color = if (ch == 'A') accentCell else inkCell,
-                                topLeft = Offset(baseX + c * cell, baseY + r * cell),
-                                size = Size(cell + 0.5f, cell + 0.5f)
-                            )
-                        }
-                    }
-                }
-            }
+            drawRect(
+                brush = tileBrush,
+                topLeft = Offset(minGx - driftX - padX, minGy - driftY - padY),
+                size = Size((maxGx - minGx) + padX * 2f, (maxGy - minGy) + padY * 2f)
+            )
         }
     }
 }
@@ -227,45 +249,46 @@ fun IknaHomeBackdrop(
     val fill = modifier.fillMaxSize()
     when (background) {
         DeckBackground.CLASSIC -> {
-            val phase = rememberBackdropPhase(animated, durationMillis = 9000, label = "classic-backdrop")
+            val phaseState = rememberBackdropPhaseState(animated, durationMillis = 9000, label = "classic-backdrop")
             Box(fill.background(colors.background)) {
-                IknaMemoryField(seed = 0x1A4B_7C2D, animated = animated, phase = phase, preview = preview)
+                IknaMemoryField(seed = 0x1A4B_7C2D, animated = animated, phaseState = phaseState, preview = preview)
             }
         }
         DeckBackground.TONAL -> {
-            val phase = rememberBackdropPhase(animated, durationMillis = 12000, label = "tonal-backdrop")
-            val wave = if (animated) sin(TAU * phase) else 0f
-            val topMix = 0.48f + 0.08f * wave
-            val midStop = (0.55f + 0.11f * wave).coerceIn(0.32f, 0.78f)
-            val bottomMix = 0.18f - 0.05f * wave
-            val topColor = if (boost) {
-                lerp(colors.background, colors.onSurface, 0.16f + 0.03f * wave)
-            } else {
-                lerp(colors.background, colors.surface, topMix)
-            }
-            val bottomColor = if (boost) {
-                lerp(colors.background, colors.primary, 0.18f - 0.03f * wave)
-            } else {
-                lerp(colors.background, colors.primary, bottomMix * 0.45f)
-            }
-            Box(
-                fill.background(
+            val phaseState = rememberBackdropPhaseState(animated, durationMillis = 12000, label = "tonal-backdrop")
+            Canvas(fill) {
+                val wave = if (animated) sin(TAU * phaseState.value) else 0f
+                val topMix = 0.48f + 0.08f * wave
+                val midStop = (0.55f + 0.11f * wave).coerceIn(0.32f, 0.78f)
+                val bottomMix = 0.18f - 0.05f * wave
+                val topColor = if (boost) {
+                    lerp(colors.background, colors.onSurface, 0.16f + 0.03f * wave)
+                } else {
+                    lerp(colors.background, colors.surface, topMix)
+                }
+                val bottomColor = if (boost) {
+                    lerp(colors.background, colors.primary, 0.18f - 0.03f * wave)
+                } else {
+                    lerp(colors.background, colors.primary, bottomMix * 0.45f)
+                }
+                drawRect(
                     Brush.verticalGradient(
                         0f to topColor,
                         midStop to colors.background,
                         1f to bottomColor
                     )
                 )
-            )
+            }
         }
         DeckBackground.SOLID -> Box(fill.background(colors.background))
         DeckBackground.GLOW -> {
-            val phase = rememberBackdropPhase(animated, durationMillis = 14000, label = "glow-backdrop")
-            val orbitX = if (animated) 0.055f * cos(TAU * phase) else 0f
-            val orbitY = if (animated) 0.045f * sin(TAU * phase) else 0f
-            val breathe = if (animated) 0.08f * sin(TAU * phase) else 0f
-            val glowMix = (if (boost) 0.30f else 0.16f) + if (animated) (if (boost) 0.05f else 0.03f) * cos(TAU * phase) else 0f
+            val phaseState = rememberBackdropPhaseState(animated, durationMillis = 14000, label = "glow-backdrop")
             Canvas(fill) {
+                val phase = phaseState.value
+                val orbitX = if (animated) 0.055f * cos(TAU * phase) else 0f
+                val orbitY = if (animated) 0.045f * sin(TAU * phase) else 0f
+                val breathe = if (animated) 0.08f * sin(TAU * phase) else 0f
+                val glowMix = (if (boost) 0.30f else 0.16f) + if (animated) (if (boost) 0.05f else 0.03f) * cos(TAU * phase) else 0f
                 drawRect(
                     Brush.radialGradient(
                         colors = listOf(lerp(colors.background, colors.primary, glowMix), colors.background),
@@ -276,10 +299,10 @@ fun IknaHomeBackdrop(
             }
         }
         DeckBackground.GRID -> {
-            val phase = rememberBackdropPhase(animated, durationMillis = 16000, label = "grid-backdrop")
+            val phaseState = rememberBackdropPhaseState(animated, durationMillis = 16000, label = "grid-backdrop")
             Canvas(fill.background(colors.background)) {
                 val pitch = (if (preview) 16.dp else 24.dp).toPx()
-                val drift = if (animated) phase * pitch else 0f
+                val drift = if (animated) phaseState.value * pitch else 0f
                 val line = colors.onSurfaceVariant.copy(alpha = if (boost) 0.28f else 0.13f)
                 val columns = (size.width / pitch).toInt() + 1
                 val rows = (size.height / pitch).toInt() + 1
@@ -303,13 +326,13 @@ fun IknaHomeBackdrop(
             }
         }
         DeckBackground.DOTS -> {
-            val phase = rememberBackdropPhase(animated, durationMillis = 10000, label = "dots-backdrop")
+            val phaseState = rememberBackdropPhaseState(animated, durationMillis = 10000, label = "dots-backdrop")
             Canvas(fill.background(colors.background)) {
                 val pitch = (if (preview) 13.dp else 18.dp).toPx()
                 val baseRadius = (if (preview) 1.6.dp else 1.35.dp).toPx()
                 val columns = (size.width / pitch).toInt() + 1
                 val rows = (size.height / pitch).toInt() + 1
-                val angle = TAU * phase
+                val angle = TAU * phaseState.value
                 for (row in 0..rows) {
                     val y = row * pitch + pitch * 0.5f
                     if (y > size.height) break
@@ -333,11 +356,11 @@ fun IknaHomeBackdrop(
             }
         }
         DeckBackground.DIAGONAL -> {
-            val phase = rememberBackdropPhase(animated, durationMillis = 48000, label = "diagonal-backdrop")
+            val phaseState = rememberBackdropPhaseState(animated, durationMillis = 48000, label = "diagonal-backdrop")
             Canvas(fill.background(colors.background).clipToBounds()) {
                 val pitch = (if (preview) 15.dp else 22.dp).toPx()
                 // Every 6th line is accented, so drifting by 6 * pitch loops seamlessly.
-                val drift = if (animated) phase * pitch * 6f else 0f
+                val drift = if (animated) phaseState.value * pitch * 6f else 0f
                 val line = colors.onSurfaceVariant.copy(alpha = if (boost) 0.28f else 0.12f)
                 val accentLine = colors.primary.copy(alpha = if (boost) 0.34f else 0.11f)
                 val span = hypot(size.width, size.height) * 0.75f
@@ -357,29 +380,30 @@ fun IknaHomeBackdrop(
             }
         }
         DeckBackground.WAVES -> {
-            val phase = rememberBackdropPhase(animated, durationMillis = 18000, label = "waves-backdrop")
+            val phaseState = rememberBackdropPhaseState(animated, durationMillis = 18000, label = "waves-backdrop")
+            val wavePath = remember { Path() }
             Canvas(fill.background(colors.background).clipToBounds()) {
                 val w = size.width.coerceAtLeast(1f)
                 val h = size.height.coerceAtLeast(1f)
                 val layers = 4
                 val stepPx = (w / 32f).coerceAtLeast(10f)
+                val phase = phaseState.value
                 for (layer in 0 until layers) {
                     val baseFrac = 0.42f + layer * 0.15f
                     val amp = (if (preview) 9.dp else 14.dp).toPx() * (0.7f + 0.25f * layer)
                     val speed = if (layer % 2 == 0) 1f else -1f
                     val shift = if (animated) TAU * phase * speed + layer * 1.4f else layer * 1.4f
-                    val path = Path().apply {
-                        moveTo(0f, h)
-                        var x = 0f
-                        while (x <= w + stepPx) {
-                            val cx = x.coerceAtMost(w)
-                            val y = h * baseFrac + sin((cx / w) * TAU * (1.15f + layer * 0.2f) + shift) * amp
-                            if (x == 0f) lineTo(0f, y) else lineTo(cx, y)
-                            x += stepPx
-                        }
-                        lineTo(w, h)
-                        close()
+                    wavePath.reset()
+                    wavePath.moveTo(0f, h)
+                    var x = 0f
+                    while (x <= w + stepPx) {
+                        val cx = x.coerceAtMost(w)
+                        val y = h * baseFrac + sin((cx / w) * TAU * (1.15f + layer * 0.2f) + shift) * amp
+                        if (x == 0f) wavePath.lineTo(0f, y) else wavePath.lineTo(cx, y)
+                        x += stepPx
                     }
+                    wavePath.lineTo(w, h)
+                    wavePath.close()
                     val tint = if (layer == layers - 1) {
                         lerp(colors.background, colors.primary, if (boost) 0.24f else 0.09f)
                     } else {
@@ -389,7 +413,7 @@ fun IknaHomeBackdrop(
                             if (boost) 0.09f + layer * 0.04f else 0.035f + layer * 0.018f
                         )
                     }
-                    drawPath(path, color = tint)
+                    drawPath(wavePath, color = tint)
                 }
             }
         }
@@ -401,7 +425,7 @@ fun IknaHomeBackdrop(
 private fun IknaMemoryField(
     seed: Int,
     animated: Boolean = false,
-    phase: Float = 0f,
+    phaseState: State<Float>,
     preview: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -410,66 +434,86 @@ private fun IknaMemoryField(
     val ink = colors.onSurfaceVariant
     val accent = colors.primary
     val boost = if (preview || isPureBlack) 2.1f else 1f
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val pitch = 7.dp.toPx()
-        val dot = 1.25.dp.toPx()
-        val jitter = 0.45.dp.toPx()
-        val columns = (size.width / pitch).toInt().coerceAtLeast(1)
-        val rows = (size.height / pitch).toInt().coerceAtLeast(1)
-        val firstRow = (rows * 0.24f).toInt().coerceAtMost(rows - 1)
-        var state = seed xor 0x4B1D5A77
-        val angleBase = TAU * phase
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val pitch = 7.dp.toPx()
+                val dot = 1.25.dp.toPx()
+                val jitter = 0.45.dp.toPx()
+                val columns = (size.width / pitch).toInt().coerceAtLeast(1)
+                val rows = (size.height / pitch).toInt().coerceAtLeast(1)
+                val firstRow = (rows * 0.24f).toInt().coerceAtMost(rows - 1)
+                val maxCells = ((rows - firstRow).coerceAtLeast(0) * columns)
+                // Flat primitive buffers avoid per-frame PRNG and object allocations.
+                val xs = FloatArray(maxCells)
+                val ys = FloatArray(maxCells)
+                val ws = FloatArray(maxCells)
+                val hs = FloatArray(maxCells)
+                val alphas = FloatArray(maxCells)
+                val phaseOffsets = FloatArray(maxCells)
+                val accents = BooleanArray(maxCells)
+                var count = 0
+                var state = seed xor 0x4B1D5A77
 
-        for (row in firstRow until rows) {
-            for (column in 0 until columns) {
-                state = fieldStep(state + row * 131 + column * 53)
-                val gate = state ushr 28
-                if (gate >= 8) continue
+                for (row in firstRow until rows) {
+                    for (column in 0 until columns) {
+                        state = fieldStep(state + row * 131 + column * 53)
+                        if ((state ushr 28) >= 8) continue
+                        val kind = (state ushr 4) and 15
+                        val markWidth = when (kind) {
+                            0, 1 -> dot * 3f
+                            2, 3, 4 -> dot * 2f
+                            else -> dot
+                        }
+                        val markHeight = when (kind) {
+                            5 -> dot * 3f
+                            6, 7 -> dot * 2f
+                            else -> dot
+                        }
+                        val baseAlpha = when ((state ushr 24) and 3) {
+                            0 -> 0.130f
+                            1 -> 0.095f
+                            else -> 0.065f
+                        } * boost
+                        xs[count] = (column * pitch + ((state ushr 8) and 3) * jitter)
+                            .coerceIn(0f, (size.width - markWidth).coerceAtLeast(0f))
+                        ys[count] = (row * pitch + ((state ushr 10) and 3) * jitter)
+                        ws[count] = markWidth
+                        hs[count] = markHeight
+                        alphas[count] = baseAlpha
+                        phaseOffsets[count] = -row * 0.18f - column * 0.11f + ((state ushr 12) and 7) * 0.4f
+                        accents[count] = animated && ((state ushr 16) and 31) == 0
+                        count++
+                    }
+                }
+                val driftScale = dot * 0.85f
+                val accentBase = if (isPureBlack) 0.14f else 0.04f
+                val accentGain = if (isPureBlack) 0.24f else 0.14f
 
-                val kind = (state ushr 4) and 15
-                val markWidth = when (kind) {
-                    0, 1 -> dot * 3f
-                    2, 3, 4 -> dot * 2f
-                    else -> dot
+                onDrawBehind {
+                    val angleBase = TAU * phaseState.value
+                    for (i in 0 until count) {
+                        val markHeight = hs[i]
+                        val wave = if (animated) 0.5f + 0.5f * sin(angleBase + phaseOffsets[i]) else 0.5f
+                        val color = if (accents[i]) {
+                            accent.copy(alpha = (accentBase + accentGain * wave).coerceAtMost(0.45f))
+                        } else {
+                            val alpha = (if (animated) alphas[i] * (0.62f + 0.66f * wave) else alphas[i])
+                                .coerceAtMost(0.42f)
+                            ink.copy(alpha = alpha)
+                        }
+                        val driftY = if (animated) (wave - 0.5f) * driftScale else 0f
+                        val y = (ys[i] + driftY).coerceIn(0f, (size.height - markHeight).coerceAtLeast(0f))
+                        drawRect(
+                            color = color,
+                            topLeft = Offset(xs[i], y),
+                            size = Size(ws[i], markHeight)
+                        )
+                    }
                 }
-                val markHeight = when (kind) {
-                    5 -> dot * 3f
-                    6, 7 -> dot * 2f
-                    else -> dot
-                }
-                val baseAlpha = when ((state ushr 24) and 3) {
-                    0 -> 0.130f
-                    1 -> 0.095f
-                    else -> 0.065f
-                } * boost
-                val isAccentGlint = animated && ((state ushr 16) and 31) == 0
-                val wave = if (animated) {
-                    0.5f + 0.5f * sin(angleBase - row * 0.18f - column * 0.11f + ((state ushr 12) and 7) * 0.4f)
-                } else {
-                    0.5f
-                }
-                val color = if (isAccentGlint) {
-                    accent.copy(alpha = ((if (isPureBlack) 0.14f else 0.04f) + (if (isPureBlack) 0.24f else 0.14f) * wave).coerceAtMost(0.45f))
-                } else {
-                    val alpha = (if (animated) baseAlpha * (0.62f + 0.66f * wave) else baseAlpha).coerceAtMost(0.42f)
-                    ink.copy(alpha = alpha)
-                }
-                val driftY = if (animated) (wave - 0.5f) * dot * 0.85f else 0f
-                val x = (
-                    column * pitch + ((state ushr 8) and 3) * jitter
-                ).coerceIn(0f, (size.width - markWidth).coerceAtLeast(0f))
-                val y = (
-                    row * pitch + ((state ushr 10) and 3) * jitter + driftY
-                ).coerceIn(0f, (size.height - markHeight).coerceAtLeast(0f))
-
-                drawRect(
-                    color = color,
-                    topLeft = Offset(x, y),
-                    size = Size(markWidth, markHeight)
-                )
             }
-        }
-    }
+    )
 }
 
 /** A compact waiting lattice used instead of a dash or a blank chart. */
@@ -480,10 +524,9 @@ fun IknaLatticePlaceholder(
 ) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
-    val animated = LocalIknaMotionEnabled.current
+    val animated = LocalIknaMotionEnabled.current && loading
     val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val periodMillis = if (loading) 1500 else 2600
-    val phase = rememberBackdropPhase(animated, durationMillis = periodMillis, label = "lattice-waiting")
+    val phaseState = rememberBackdropPhaseState(animated, durationMillis = 1500, label = "lattice-waiting")
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -497,6 +540,7 @@ fun IknaLatticePlaceholder(
         val left = (size.width - used) / 2f
         val rowStep = (size.height - cell) / (rows - 1)
         val corner = CornerRadius(if (rounded) 2.5.dp.toPx() else 0f)
+        val phase = phaseState.value
         for (row in 0 until rows) {
             for (column in 0 until columns) {
                 val present = ((column * 5 + row * 7) % 9 < 3) ||

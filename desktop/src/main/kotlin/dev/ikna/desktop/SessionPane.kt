@@ -165,17 +165,17 @@ private fun SessionPaneContent(
 
     suspend fun rememberActionObservation(generation: Long, change: SessionPlanChange = SessionPlanChange.Stable): Boolean {
         if (container.sessionChanges.generation.value != generation) return false
-        val snapshot = cardLoadResult { container.learningRepository.inspectSession(deckId) }.getOrNull()
+        val observation = cardLoadResult { container.learningRepository.observeSessionPosition() }.getOrNull()
         if (container.sessionChanges.generation.value != generation) return false
-        if (snapshot == null) { loadFailed = true; undoVisible = false; return false }
-        if (!SessionObservationPolicy.compatible(presentationGate.observation, snapshot.observation, change)) {
+        if (observation == null) { loadFailed = true; undoVisible = false; return false }
+        if (!SessionObservationPolicy.compatible(presentationGate.observation, observation, change)) {
             sessionChanged = true
             undoVisible = false
             revealed = false
             reportCard = null
             return false
         }
-        return presentationGate.remember(presentationGate.generation, snapshot.observation)
+        return presentationGate.remember(presentationGate.generation, observation)
     }
 
     LaunchedEffect(deckId, reload) {
@@ -229,9 +229,18 @@ private fun SessionPaneContent(
         runCatching { focus.requestFocus() }
     }
 
+    // Track whether focus returned or history changed while saving/loading so finishing a
+    // normal own answer never triggers a redundant inspectSession + "Loading..." flicker.
+    var prevWindowFocused by remember(deckId, reload) { mutableStateOf(windowFocused) }
+    var pendingExternalInspect by remember(deckId, reload) { mutableStateOf(false) }
+
     // This observer never builds a plan or admits material. Accepted writes finish first.
     LaunchedEffect(committedGeneration, windowFocused, saving, loading) {
-        if (saving || loading || (!windowFocused && !invalidated) || presentationGate.observation == null) return@LaunchedEffect
+        val focusRegained = windowFocused && !prevWindowFocused
+        prevWindowFocused = windowFocused
+        if (focusRegained || invalidated) pendingExternalInspect = true
+        if (saving || loading || !pendingExternalInspect || presentationGate.observation == null) return@LaunchedEffect
+        pendingExternalInspect = false
         val generation = container.sessionChanges.generation.value
         val token = presentationGate.invalidate()
         inspecting = true

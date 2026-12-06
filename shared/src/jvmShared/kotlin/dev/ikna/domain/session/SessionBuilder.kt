@@ -85,7 +85,7 @@ class SessionBuilder(
         val amnestyQuota = decision.amnestyQuota.coerceIn(0, room)
         // Exclude both reserved new cards and suppressed chunks BEFORE SQL LIMIT
         // so suppressed cards never steal review capacity slots.
-        val exclude = (reserved.map { it.key } + suppressedChunkIds.map { "$it:0" })
+        val exclude = (reserved.map { it.chunkId } + suppressedChunkIds)
             .distinct()
             .ifEmpty { listOf("") }
 
@@ -120,7 +120,7 @@ class SessionBuilder(
         suppressedChunkIds: Set<String> = emptySet()
     ): List<CardEntity> {
         if (count <= 0) return emptyList()
-        val safeExclude = (exclude + suppressedChunkIds.map { "$it:0" })
+        val safeExclude = (exclude.map { it.substringBeforeLast(':') } + suppressedChunkIds)
             .distinct()
             .ifEmpty { listOf("") }
 
@@ -136,7 +136,7 @@ class SessionBuilder(
         val repeats = due + amnesty
         if (repeats.size >= count) return repeats
 
-        val taken = safeExclude + repeats.map { it.key }
+        val taken = safeExclude + repeats.map { it.chunkId }
         val left = count - repeats.size
         val ahead =
             if (packId == null) cardDao.upcomingCardsExcluding(now, taken, left)

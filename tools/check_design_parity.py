@@ -943,8 +943,11 @@ class DesignContracts(unittest.TestCase):
         self.assertNotIn('today.values.sum()', android_home)
         self.assertIn('container.learningRepository.remainingTodayCount()', worker)
         self.assertNotIn('remainingByDeck().values.sum()', worker)
-        self.assertIn('container.learningRepository.todayStudySummary()', desktop)
+        self.assertIn('container.learningRepository.todayOverview()', desktop)
         self.assertNotIn('remaining.values.sum()', desktop)
+        overview = reader.split('suspend fun todayOverview(', 1)[1].split('suspend fun todayStudySummary(', 1)[0]
+        self.assertIn('.map { it.key }', overview)
+        self.assertIn('.distinct()', overview)
 
 
 

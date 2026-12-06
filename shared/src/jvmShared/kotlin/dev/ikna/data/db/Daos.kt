@@ -455,13 +455,13 @@ interface CardDao {
     // "ещё немного": more of what is already due, never anything new.
     @Query(
         "SELECT * FROM cards WHERE level = 0 AND inAmnesty = 0 AND dueAt <= :until " +
-            "AND (chunkId || ':' || level) NOT IN (:exclude) ORDER BY dueAt ASC LIMIT :limit"
+            "AND chunkId NOT IN (:exclude) ORDER BY dueAt ASC LIMIT :limit"
     )
     suspend fun dueCardsExcluding(until: Long, exclude: List<String>, limit: Int): List<CardEntity>
 
     @Query(
         "SELECT * FROM cards WHERE level = 0 AND inAmnesty = 1 " +
-            "AND (chunkId || ':' || level) NOT IN (:exclude) ORDER BY dueAt ASC LIMIT :limit"
+            "AND chunkId NOT IN (:exclude) ORDER BY dueAt ASC LIMIT :limit"
     )
     suspend fun amnestyCardsExcluding(exclude: List<String>, limit: Int): List<CardEntity>
 
@@ -471,7 +471,7 @@ interface CardDao {
     // button that is supposed to always do something.
     @Query(
         "SELECT * FROM cards WHERE level = 0 AND inAmnesty = 0 AND isNew = 0 AND dueAt > :after " +
-            "AND (chunkId || ':' || level) NOT IN (:exclude) ORDER BY dueAt ASC LIMIT :limit"
+            "AND chunkId NOT IN (:exclude) ORDER BY dueAt ASC LIMIT :limit"
     )
     suspend fun upcomingCardsExcluding(
         after: Long,
@@ -488,7 +488,7 @@ interface CardDao {
     @Query(
         "SELECT c.* FROM cards c JOIN pack_chunks pc ON pc.chunkId = c.chunkId " +
             "WHERE pc.packId = :packId AND c.level = 0 AND c.inAmnesty = 0 AND c.dueAt <= :until " +
-            "AND (c.chunkId || ':' || c.level) NOT IN (:exclude) " +
+            "AND c.chunkId NOT IN (:exclude) " +
             "ORDER BY c.dueAt ASC LIMIT :limit"
     )
     suspend fun dueCardsForPackExcluding(
@@ -501,7 +501,7 @@ interface CardDao {
     @Query(
         "SELECT c.* FROM cards c JOIN pack_chunks pc ON pc.chunkId = c.chunkId " +
             "WHERE pc.packId = :packId AND c.level = 0 AND c.inAmnesty = 1 " +
-            "AND (c.chunkId || ':' || c.level) NOT IN (:exclude) " +
+            "AND c.chunkId NOT IN (:exclude) " +
             "ORDER BY c.dueAt ASC LIMIT :limit"
     )
     suspend fun amnestyCardsForPackExcluding(
@@ -514,7 +514,7 @@ interface CardDao {
         "SELECT c.* FROM cards c JOIN pack_chunks pc ON pc.chunkId = c.chunkId " +
             "WHERE pc.packId = :packId AND c.level = 0 AND c.inAmnesty = 0 AND c.isNew = 0 " +
             "AND c.dueAt > :after " +
-            "AND (c.chunkId || ':' || c.level) NOT IN (:exclude) " +
+            "AND c.chunkId NOT IN (:exclude) " +
             "ORDER BY c.dueAt ASC LIMIT :limit"
     )
     suspend fun upcomingCardsForPackExcluding(

@@ -384,10 +384,10 @@ private fun DesktopShell(
             decks = decksResult.getOrThrow()
             decksLoaded = true
         }
-        remaining = runCatching { container.learningRepository.remainingByDeck() }
-            .getOrDefault(emptyMap())
-        todaySummary = runCatching { container.learningRepository.todayStudySummary() }
-            .getOrDefault(TodayStudySummary())
+        val overview = runCatching { container.learningRepository.todayOverview() }
+            .getOrDefault(emptyMap<String, Int>() to TodayStudySummary())
+        remaining = overview.first
+        todaySummary = overview.second
 
     }
 

@@ -4,19 +4,18 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
-import android.os.SystemClock
 import java.util.EnumMap
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 private object AndroidSoundEngine {
     private const val BYTES_PER_FRAME = 2
     private const val IDLE_MS = 3_000L
-    private const val STALL_MS = 5_000L
-    private const val TAIL_FRAMES = IKNA_SOUND_SAMPLE_RATE * 110 / 1_000
-    private val silence = ByteArray(IKNA_SOUND_SAMPLE_RATE / 100 * BYTES_PER_FRAME)
+    // Short silence pad after a cue prevents audio-hardware truncation without spinning a loop.
+    private val tailSilence = ByteArray(IKNA_SOUND_SAMPLE_RATE * 60 / 1_000 * BYTES_PER_FRAME)
     private val cache: Map<IknaSoundCue, ByteArray> by lazy {
         EnumMap<IknaSoundCue, ByteArray>(IknaSoundCue::class.java).apply {
             IknaSoundCue.entries.forEach { put(it, synthesizeIknaCuePcm16Le(it)) }
@@ -29,7 +28,7 @@ private object AndroidSoundEngine {
         Thread(runnable, "ikna-ui-sound").apply { isDaemon = true }
     }
 
-    // The worker owns the track, including pause, flush and recovery.
+    // Owned exclusively by the single audio worker thread; released after IDLE_MS of silence.
     private var track: AudioTrack? = null
 
     fun play(cue: IknaSoundCue) {
@@ -62,17 +61,16 @@ private object AndroidSoundEngine {
                 queue.clear()
                 return
             }
-            val cue = queue.poll() ?: return
+            val first = queue.poll() ?: return
             runCatching {
                 val output = track ?: createTrack().also { track = it }
                 check(output.state == AudioTrack.STATE_INITIALIZED)
-                stream(output, cue)
-                output.pause()
-                output.flush()
+                stream(output, first)
             }.onFailure {
-                track?.let { output -> runCatching { output.release() } }
-                track = null
+                releaseTrack()
             }
+            // Release AudioTrack after idle timeout so low-latency mixer resources are not held forever.
+            releaseTrack()
         } finally {
             workerActive.set(false)
             if (queue.isNotEmpty() && iknaUiSoundsLiveGate.get() && workerActive.compareAndSet(false, true)) {
@@ -81,52 +79,43 @@ private object AndroidSoundEngine {
         }
     }
 
-    private fun stream(output: AudioTrack, firstCue: IknaSoundCue) {
-        var pcm: ByteArray? = cache.getValue(firstCue)
-        var offset = 0
-        var writtenFrames = 0L
-        var lastCueEnd = 0L
-        var playedFrames = 0L
-        var lastCueAt = SystemClock.elapsedRealtime()
-        var lastProgressAt = lastCueAt
-        output.play()
-        while (iknaUiSoundsLiveGate.get()) {
-            val now = SystemClock.elapsedRealtime()
-            val head = output.playbackHeadPosition.toUInt().toLong()
-            if (head != playedFrames) {
-                playedFrames = head
-                lastProgressAt = now
-            }
-            check(now - lastProgressAt < STALL_MS) { "UI sound playback stalled" }
-
-            if (pcm == null) {
-                // A pending cue takes the next write slot ahead of unwritten silence.
-                queue.poll()?.let {
-                    pcm = cache.getValue(it)
-                    lastCueAt = now
-                }
-                if (pcm == null && now - lastCueAt >= IDLE_MS && head >= lastCueEnd + TAIL_FRAMES) {
-                    return
-                }
-            }
-
-            // Silence primes the stream for short cues and keeps it warm for
-            // subsequent taps. Native buffering bounds the already queued silence.
-            val samples = pcm ?: silence
-            val written = output.write(samples, offset, samples.size - offset, AudioTrack.WRITE_NON_BLOCKING)
-            check(written >= 0) { "UI sound write failed ($written)" }
-            writtenFrames += written / BYTES_PER_FRAME
-            if (pcm != null) {
-                offset += written
-                if (offset == samples.size) {
-                    lastCueEnd = writtenFrames
-                    pcm = null
-                    offset = 0
-                }
-            }
-            if (written == 0) Thread.sleep(5)
+    private fun releaseTrack() {
+        track?.let { output ->
+            runCatching { output.pause() }
+            runCatching { output.flush() }
+            runCatching { output.release() }
         }
-        queue.clear()
+        track = null
+    }
+
+    private fun stream(output: AudioTrack, firstCue: IknaSoundCue) {
+        output.play()
+        var nextCue: IknaSoundCue? = firstCue
+        while (nextCue != null && iknaUiSoundsLiveGate.get()) {
+            val pcm = cache.getValue(nextCue)
+            writeBlocking(output, pcm)
+            if (queue.isEmpty()) {
+                writeBlocking(output, tailSilence)
+            }
+            nextCue = if (iknaUiSoundsLiveGate.get()) {
+                queue.poll(IDLE_MS, TimeUnit.MILLISECONDS)
+            } else {
+                null
+            }
+        }
+        if (!iknaUiSoundsLiveGate.get()) {
+            queue.clear()
+        }
+    }
+
+    private fun writeBlocking(output: AudioTrack, samples: ByteArray) {
+        var offset = 0
+        while (offset < samples.size && iknaUiSoundsLiveGate.get()) {
+            val written = output.write(samples, offset, samples.size - offset, AudioTrack.WRITE_BLOCKING)
+            check(written >= 0) { "UI sound write failed ($written)" }
+            if (written == 0) break
+            offset += written
+        }
     }
 
     private fun createTrack(): AudioTrack {
