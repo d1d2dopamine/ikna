@@ -95,7 +95,7 @@ fun IknaOnboardingLanguagePicker(
                 .clip(chipShape)
                 .background(bg, chipShape)
                 .border(1.dp, borderColor, chipShape)
-                .iknaPointerHand(enabled)
+                .then(if (enabled) Modifier.iknaPointerHand() else Modifier)
                 .hoverable(interactionSource = interaction, enabled = enabled)
                 .clickable(
                     interactionSource = interaction,

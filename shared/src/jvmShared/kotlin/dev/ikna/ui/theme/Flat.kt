@@ -181,7 +181,7 @@ fun IknaGlyphIcon(
             // Local learner profile: clean geometric head and shoulders outline.
             IknaGlyph.PROFILE -> {
                 val stroke = s * 0.11f
-                if (rounded) {
+                if (roundMarks) {
                     drawCircle(
                         color = color,
                         radius = s * 0.19f,
