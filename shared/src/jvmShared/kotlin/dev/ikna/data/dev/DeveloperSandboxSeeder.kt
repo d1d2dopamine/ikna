@@ -460,8 +460,8 @@ class DeveloperSandboxSeeder(
             )
         }
 
-        // Guarantee every European deck has active due review cards today so no deck
-        // appears locked or empty (even when recording late at night after 21:00).
+        // Guarantee every European deck has active due review cards today without overflowing
+        // daily plan capacity (so all 4 decks always appear in today's plan, even late at night).
         if (profile.ensureDueToday > 0 && cards.isNotEmpty()) {
             val packTargets = listOf(
                 DEVELOPER_PACK_GERMAN,
@@ -469,14 +469,23 @@ class DeveloperSandboxSeeder(
                 DEVELOPER_PACK_FRENCH,
                 DEVELOPER_PACK_ITALIAN
             )
-            val perDeckMin = (profile.ensureDueToday / packTargets.size).coerceAtLeast(2)
-            var offsetHour = 1
+            val perDeckTarget = (profile.ensureDueToday / packTargets.size).coerceAtLeast(2)
+            var dueOffset = 1
+            var futureOffset = 2
             for (packId in packTargets) {
                 val packChunkIds = content.idsByPack[packId].orEmpty().toSet()
                 val packCards = cards.values.filter { it.chunkId in packChunkIds }
-                val alreadyDue = packCards.count { it.dueAt <= now }
-                val needed = (perDeckMin - alreadyDue).coerceAtLeast(0)
-                if (needed > 0) {
+                val dueCards = packCards.filter { it.dueAt <= now }.sortedBy { it.dueAt }
+                if (dueCards.size > perDeckTarget) {
+                    dueCards.drop(perDeckTarget).forEach { card ->
+                        val daysAhead = (2 + (futureOffset++ % 5)).toLong()
+                        cards[card.chunkId] = card.copy(
+                            inAmnesty = false,
+                            dueAt = now + daysAhead * DAY_MS
+                        )
+                    }
+                } else if (dueCards.size < perDeckTarget) {
+                    val needed = perDeckTarget - dueCards.size
                     packCards
                         .filter { it.dueAt > now }
                         .sortedBy { it.dueAt }
@@ -485,7 +494,7 @@ class DeveloperSandboxSeeder(
                             cards[card.chunkId] = card.copy(
                                 isNew = false,
                                 inAmnesty = false,
-                                dueAt = now - (offsetHour++) * 1_800_000L
+                                dueAt = now - (dueOffset++) * 1_800_000L
                             )
                         }
                 }
