@@ -53,50 +53,49 @@ fun BrowseFeedCard(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val surface = lerp(colors.background, colors.surfaceVariant, 0.22f)
-    val cardBorder = colors.outlineVariant.copy(alpha = 0.65f)
+    val surface = lerp(colors.background, colors.surfaceVariant, 0.24f)
+    val cardBorder = colors.outlineVariant.copy(alpha = 0.45f)
+    val cardShape = iknaCardShape()
+    val innerShape = iknaControlShape()
     val sourceInteraction = remember { MutableInteractionSource() }
     val sourceFocused by sourceInteraction.collectIsFocusedAsState()
-    Column(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(iknaCardShape())
-                .background(surface)
-                .border(Space.hair, cardBorder, iknaCardShape())
-                .padding(horizontal = Space.lg, vertical = Space.lg)
-        ) {
-            Text(
-                text = browseMarked(card.prompt, card.promptTarget, colors.primary),
-                style = browsePromptStyle(card.prompt),
-                color = colors.onBackground
-            )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(surface, cardShape)
+            .border(Space.hair, cardBorder, cardShape)
+            .padding(horizontal = Space.lg, vertical = Space.lg)
+    ) {
+        Text(
+            text = browseMarked(card.prompt, card.promptTarget, colors.primary),
+            style = browsePromptStyle(card.prompt),
+            color = colors.onBackground
+        )
 
-            if (!transcription.isNullOrBlank()) {
-                Spacer(Modifier.height(Space.sm))
-                Text(
-                    text = transcription,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant
-                )
-            }
+        if (!transcription.isNullOrBlank()) {
+            Spacer(Modifier.height(Space.sm))
+            Text(
+                text = transcription,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
+            )
         }
 
-        Spacer(Modifier.height(Space.sm))
+        Spacer(Modifier.height(Space.md))
         Text(
             text = card.answer,
             style = MaterialTheme.typography.headlineSmall,
             color = colors.onBackground,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(iknaCardShape())
-                .background(colors.primary.copy(alpha = 0.07f))
-                .border(Space.hair, cardBorder, iknaCardShape())
-                .padding(horizontal = Space.lg, vertical = Space.lg)
+                .clip(innerShape)
+                .background(colors.primary.copy(alpha = 0.07f), innerShape)
+                .padding(horizontal = Space.md, vertical = Space.md)
         )
 
         if (!sourceLabel.isNullOrBlank() && onSource != null) {
-            Spacer(Modifier.height(Space.md))
+            Spacer(Modifier.height(Space.sm))
             Text(
                 text = sourceLabel,
                 style = MaterialTheme.typography.labelMedium,
@@ -105,7 +104,7 @@ fun BrowseFeedCard(
                 modifier = Modifier
                     .border(
                         Space.hair,
-                        if (sourceFocused) colors.primary else cardBorder,
+                        if (sourceFocused) colors.primary else Color.Transparent,
                         iknaControlShape()
                     )
                     .hoverable(sourceInteraction)
@@ -121,7 +120,7 @@ fun BrowseFeedCard(
                         onClickLabel = S.t("a11y.017"),
                         onClick = onSource
                     )
-                    .padding(horizontal = Space.md, vertical = Space.sm)
+                    .padding(horizontal = Space.xs, vertical = Space.xs)
             )
         }
     }

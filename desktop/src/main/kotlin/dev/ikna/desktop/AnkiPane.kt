@@ -19,7 +19,6 @@ import dev.ikna.desktop.anki.AnkiImportException
 import dev.ikna.desktop.anki.AnkiImportResult
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaPalette
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
@@ -122,7 +121,10 @@ if (error != null) {
 
 val done = report
 if (done != null) {
-    dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
+    dev.ikna.ui.theme.IknaEditorialBracket(
+        direction = dev.ikna.ui.theme.IknaBracketDirection.DOWN,
+        verticalPadding = Space.sm
+    )
     SectionTitle(S.t("anki.025"), palette)
     Spacer(Modifier.height(Space.md))
     Line(S.t("anki.008") + done.decks, palette)

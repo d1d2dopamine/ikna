@@ -78,7 +78,7 @@ import dev.ikna.domain.grading.INPUT_SWIPE
 import dev.ikna.domain.session.ReviewSignalTracker
 import dev.ikna.domain.session.ReviewSignals
 import dev.ikna.domain.session.TimingDiscardReason
-import dev.ikna.ui.theme.IknaChapterBreak
+import dev.ikna.ui.theme.IknaDashedRule
 import dev.ikna.ui.theme.IknaScrollableColumn
 import dev.ikna.ui.theme.IknaSoundCue
 import dev.ikna.ui.theme.IknaWideButton
@@ -692,7 +692,7 @@ fun ChunkCard(
 
             if (revealed) {
                 Spacer(Modifier.height(Space.md))
-                IknaChapterBreak(verticalPadding = Space.xs)
+                IknaDashedRule(verticalPadding = Space.xs)
                 Spacer(Modifier.height(Space.xs))
                 Column(
                     modifier = Modifier

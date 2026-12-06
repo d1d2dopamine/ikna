@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
@@ -193,9 +192,8 @@ fun IknaHomeDock(
         contentAlignment = Alignment.Center
     ) {
         val dock = Modifier
-            .shadow(3.dp, rim)
             .background(fill, rim)
-            .border(1.dp, colors.outlineVariant.copy(alpha = 0.76f), rim)
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.72f), rim)
         Row(
             modifier = dock
                 .iknaInspect("Home dock")
@@ -287,11 +285,11 @@ private fun DockNavButton(
                     shape = shape,
                     color = bg,
                     border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.42f)),
-                    shadowElevation = 4.dp
+                    shadowElevation = 0.dp
                 ) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
                         color = colors.onBackground,
                         maxLines = 1,

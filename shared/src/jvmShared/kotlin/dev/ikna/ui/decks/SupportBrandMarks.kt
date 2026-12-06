@@ -68,7 +68,7 @@ internal fun SupportBrandMark(
         // Palette-consistent monochrome mail glyph matching the rest of Ikna's marks.
         Canvas(Modifier.size(size)) {
             val s = this.size.minDimension
-            val w = s * 0.095f
+            val w = s * 0.085f
             val left = s * 0.09f
             val top = s * 0.20f
             val boxW = s * 0.82f

@@ -44,7 +44,6 @@ import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaChip
 import dev.ikna.ui.theme.IknaLatticePlaceholder
 import dev.ikna.ui.theme.IknaPalette
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
@@ -248,7 +247,10 @@ fun CatalogPane(
                                 )
                             }
 
-                            dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
+                            dev.ikna.ui.theme.IknaEditorialBracket(
+                                direction = dev.ikna.ui.theme.IknaBracketDirection.DOWN,
+                                verticalPadding = Space.xs
+                            )
                         } else {
                             Spacer(Modifier.height(Space.md))
                         }
@@ -281,7 +283,7 @@ fun CatalogPane(
                 itemsIndexed(decks, key = { _, deck -> "deck:${deck.id}" }, contentType = { _, _ -> "deck" }) { idx, deck ->
                     Column(Modifier.fillMaxWidth()) {
                         val packId = packIdOf(deck)
-                        Spacer(Modifier.height(Space.lg))
+                        Spacer(Modifier.height(Space.xs))
                         IknaCatalogDeckRow(deck = deck, resultNote = notes[packId],
                             planRefreshFailed = planRefreshFailures[packId] == true,
                             onRetryPlan = { scope.launch { refreshStudyPlan(packId) } }, open = openDeckId == packId,
@@ -345,7 +347,7 @@ fun CatalogPane(
                                     }
                             })
                         if (idx < decks.lastIndex) {
-                            dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
+                            dev.ikna.ui.theme.IknaListDivider(verticalPadding = Space.sm)
                         } else {
                             Spacer(Modifier.height(Space.md))
                         }

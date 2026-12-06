@@ -45,7 +45,7 @@ import dev.ikna.ui.theme.BarHeight
 import dev.ikna.ui.theme.Edge
 import dev.ikna.ui.theme.IknaChip
 import dev.ikna.ui.theme.IknaBottomBar
-import dev.ikna.ui.theme.IknaChapterBreak
+import dev.ikna.ui.theme.IknaDashedRule
 import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaTextButton
@@ -190,6 +190,7 @@ fun VoiceScreen(
     val active = models.firstOrNull { it.enabled }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        dev.ikna.ui.theme.IknaBrandPatternBackdrop(intensity = 0.65f)
         Column(modifier = Modifier.fillMaxSize().padding(bottom = BarHeight)) {
             Row(
                 modifier = Modifier
@@ -229,7 +230,7 @@ fun VoiceScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
-                        Spacer(Modifier.height(Space.hair))
+                        Spacer(Modifier.height(Space.xs))
                         Text(
                             text = S.t("voice.031"),
                             style = MaterialTheme.typography.bodySmall,
@@ -249,10 +250,8 @@ fun VoiceScreen(
                     )
                 }
 
-                IknaChapterBreak(verticalPadding = Space.md)
-
                 // ---- who is speaking ------------------------------------------
-                Spacer(Modifier.height(Space.md))
+                Spacer(Modifier.height(Space.lg))
                 Text(
                     text = S.t("voice.002"),
                     style = MaterialTheme.typography.labelMedium,
@@ -290,7 +289,7 @@ fun VoiceScreen(
                     }
                 )
 
-                IknaChapterBreak(verticalPadding = Space.lg)
+                IknaDashedRule(verticalPadding = Space.lg)
 
                 // ---- the models -----------------------------------------------
                 Text(
@@ -338,7 +337,7 @@ fun VoiceScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
-                            Spacer(Modifier.height(Space.hair))
+                            Spacer(Modifier.height(Space.xs))
                             Text(
                                 text = kindOf(model.kind) + " \u00b7 " + megabytes(model.bytes) +
                                     if (model.enabled) "" else " \u00b7 " + S.t("voice.038"),
@@ -433,7 +432,7 @@ fun VoiceScreen(
                             )
                         }
                         if (model.speakers <= 0) {
-                            Spacer(Modifier.height(Space.hair))
+                            Spacer(Modifier.height(Space.xs))
                             Text(
                                 text = S.t("voice.047"),
                                 style = MaterialTheme.typography.bodySmall,
@@ -514,13 +513,13 @@ fun VoiceScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
-                    Spacer(Modifier.height(Space.hair))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
                         text = S.t("voice.050"),
                         style = MaterialTheme.typography.bodySmall,
                         color = muted
                     )
-                    Spacer(Modifier.height(Space.hair))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
                         text = S.t("voice.051"),
                         style = MaterialTheme.typography.bodySmall,
@@ -545,7 +544,7 @@ fun VoiceScreen(
                 // from here, which is why "the test button works and my cards do not"
                 // had nowhere to be answered.
                 if (voices.isNotEmpty()) {
-                    IknaChapterBreak(verticalPadding = Space.lg)
+                    IknaDashedRule(verticalPadding = Space.lg)
                     Text(
                         text = S.t("voice.032"),
                         style = MaterialTheme.typography.titleSmall,
@@ -565,7 +564,7 @@ fun VoiceScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = muted
                         )
-                        Spacer(Modifier.height(Space.hair))
+                        Spacer(Modifier.height(Space.xs))
                         Text(
                             text = when (source) {
                                 SpeechSource.MODEL -> S.t("voice.033")
@@ -577,7 +576,7 @@ fun VoiceScreen(
                     }
                 }
 
-                IknaChapterBreak(verticalPadding = Space.lg)
+                IknaDashedRule(verticalPadding = Space.lg)
                 Text(
                     text = S.t("voice.026"),
                     style = MaterialTheme.typography.bodySmall,

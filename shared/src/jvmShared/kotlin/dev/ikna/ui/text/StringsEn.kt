@@ -215,7 +215,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	// РУЧНОЙ
 	"set.016" to "MANUAL",
 	// СЕЙЧАС ·
-	"set.017" to "NOW · ",
+	"set.017" to "CURRENT · ",
 	// КАРТОЧЕК В ДЕНЬ
 	"set.018" to "CARDS A DAY",
 	// Вид
@@ -262,9 +262,9 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	// Свой .ttf или .otf для текста карточек и заголовков. Служебные подписи остаются моноширинн
 	"set.041" to "Geologica is Ikna’s main face. You can switch to the system face or pick your own .ttf/.otf; files are checked before use.",
 	// СЕЙЧАС · СИСТЕМНЫЙ
-	"set.042" to "NOW · GEOLOGICA",
+	"set.042" to "CURRENT · GEOLOGICA",
 	// СЕЙЧАС ·
-	"set.043" to "NOW · ",
+	"set.043" to "CURRENT · ",
 	// ВЫБРАТЬ ФАЙЛ
 	"set.044" to "PICK A FILE",
 	// СБРОСИТЬ
@@ -301,7 +301,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	// Перерывы
 	// Настраивать нечего и включать нечего. Приложение смотрит, сколько ты реально занимался, и
 	// Редкое
-	"set.063" to "Rare",
+	"set.063" to "Advanced",
 	// То, что нужно раз в год или ни разу. Спрятано не потому, что сложно, а чтобы не нажать слу
 	// СКРЫТЬ
 	"set.065" to "HIDE",
@@ -370,7 +370,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	// ДАННЫЕ
 	"set.097" to "DATA",
 	// РЕДКОЕ
-	"set.098" to "RARE",
+	"set.098" to "ADVANCED",
 	// КАК В СИСТЕМЕ
 	"set.099" to "SYSTEM",
 	// РУССКИЙ
@@ -380,7 +380,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	// СВЕТЛАЯ
 	"set.102" to "GREY",
 	// СВОЯ
-	"set.103" to "OWN",
+	"set.103" to "CUSTOM",
 	// шрифт
 	"set.110" to "font",
 	// ПАЛИТРА
@@ -620,7 +620,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	"add.071" to "The text was longer than the limit and was cut. Split the deck in two.",
 	"add.072" to "If there is no ready-made deck",
 	"add.073" to "The optional way: ask a model to write a deck. What comes back has to be read by eye.",
-	"add.074" to "THE MODEL WAY",
+	"add.074" to "GENERATE WITH AI",
 	// тап в любом месте
 	"card.new" to "New card", "card.review" to "Review", "card.reveal" to "Show answer", "card.002" to "tap anywhere",
 	// ← НЕ ЗНАЮ
@@ -1249,7 +1249,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
     "sync.file_error" to "Could not process the sync file. Check that it is an unmodified .ikna-sync file.",
     "sync.scan_qr" to "SCAN QR",
     "sync.scan_prompt" to "Point the camera at the Ikna sync QR code",
-    "sync.dev_notice" to "Device sync (LAN QR and .ikna-sync files) is disabled in Developer Mode to keep sandbox data isolated. Exit Developer Mode in Rare to pair devices.",
+    "sync.dev_notice" to "Device sync (LAN QR and .ikna-sync files) is disabled in Developer Mode to keep sandbox data isolated. Exit Developer Mode in Advanced to pair devices.",
     "sync.quick_guide" to "Connect both devices to the same Wi-Fi. Show a QR code on one device and scan it inside Ikna on the other.",
     "sync.show_qr_btn" to "SHOW QR CODE",
     "sync.manual_code" to "ENTER CODE MANUALLY",

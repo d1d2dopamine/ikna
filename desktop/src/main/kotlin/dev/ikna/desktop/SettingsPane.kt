@@ -193,12 +193,34 @@ fun SettingsPane(
                                     style = MaterialTheme.typography.labelMedium,
                                     color = palette.muted
                                 )
-                                IknaSegmentedControl(
-                                    options = ThemeMode.entries.map { it to themeLabel(it) },
-                                    selected = settings.theme,
-                                    onSelect = { mode -> save { container.settings.setTheme(mode) } },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    if (maxWidth >= 460.dp) {
+                                        IknaSegmentedControl(
+                                            options = ThemeMode.entries.map { it to themeLabel(it) },
+                                            selected = settings.theme,
+                                            onSelect = { mode -> save { container.settings.setTheme(mode) } },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    } else {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            IknaSegmentedControl(
+                                                options = listOf(ThemeMode.DARK, ThemeMode.GREY).map { it to themeLabel(it) },
+                                                selected = settings.theme,
+                                                onSelect = { mode -> save { container.settings.setTheme(mode) } },
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            IknaSegmentedControl(
+                                                options = listOf(ThemeMode.SYSTEM, ThemeMode.CUSTOM).map { it to themeLabel(it) },
+                                                selected = settings.theme,
+                                                onSelect = { mode -> save { container.settings.setTheme(mode) } },
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                    }
+                                }
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = S.t("set.153"),

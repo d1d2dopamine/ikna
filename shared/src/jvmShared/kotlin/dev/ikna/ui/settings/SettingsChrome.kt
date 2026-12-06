@@ -346,7 +346,7 @@ fun IknaSettingsSection(
     content: @Composable () -> Unit
 ) {
     if (showBreak) {
-        IknaChapterBreak(verticalPadding = Space.lg)
+        IknaDashedRule(verticalPadding = Space.lg)
     } else {
         Spacer(Modifier.height(Space.lg))
     }
@@ -439,8 +439,8 @@ fun IknaSettingsGroup(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = iknaCardShape()
-    val fill = lerp(colors.background, colors.surfaceVariant, 0.36f)
-    val border = colors.outlineVariant.copy(alpha = 0.45f)
+    val fill = lerp(colors.background, colors.surfaceVariant, 0.38f)
+    val border = colors.outlineVariant.copy(alpha = 0.24f)
 
     Column(
         modifier = modifier
@@ -455,7 +455,7 @@ fun IknaSettingsGroup(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onSurfaceVariant
                 )

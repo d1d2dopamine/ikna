@@ -17,12 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import dev.ikna.sync.PairedLanTransport
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaTextField
 import dev.ikna.ui.theme.IknaWideButton
-import dev.ikna.ui.theme.iknaTileShape
+import dev.ikna.ui.theme.iknaCardShape
 
 /**
  * Shared local-only profile settings card for Android and Desktop Settings.
@@ -40,14 +41,16 @@ fun LocalProfileSettingsCard(
     LaunchedEffect(profileName) {
         draft = profileName
     }
-    val shape = iknaTileShape()
+    val colors = MaterialTheme.colorScheme
+    val shape = iknaCardShape()
     val dirty = draft.trim() != profileName.trim()
+    val cardFill = lerp(colors.surface, colors.onSurface, 0.03f)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .background(cardFill, shape)
+            .border(1.dp, colors.outline.copy(alpha = 0.28f), shape)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -85,6 +88,8 @@ fun LocalProfileSettingsCard(
             IknaWideButton(
                 label = S.t("prof.save_name"),
                 enabled = dirty,
+                fillWidth = false,
+                height = 48.dp,
                 onClick = {
                     onSaveName(draft.trim())
                     savedFlash = true

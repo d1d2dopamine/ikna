@@ -9,7 +9,6 @@ import dev.ikna.ui.decks.describe
 import dev.ikna.data.prefs.lookFor
 import dev.ikna.domain.phonetics.Phonetics
 import dev.ikna.ui.theme.IknaChip
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.IknaWideButton
 import androidx.compose.foundation.text.BasicTextField

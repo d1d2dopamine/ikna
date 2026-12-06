@@ -410,6 +410,7 @@ fun SettingsScreen(
                 .padding(bottom = BarHeight)
         ) {
             // Header and jump row stay put; only the settings themselves scroll.
+            Spacer(Modifier.height(Space.md))
             Row(
                 modifier = Modifier.padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -435,7 +436,6 @@ fun SettingsScreen(
                 animations = settings.animations,
                 onSelect = { selectedSection = it }
             )
-            Spacer(Modifier.height(8.dp))
             IknaRule(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f))
 
             Column(

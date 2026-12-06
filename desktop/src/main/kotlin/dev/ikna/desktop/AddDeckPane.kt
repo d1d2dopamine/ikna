@@ -46,7 +46,6 @@ import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaGlyphIcon
 import dev.ikna.ui.theme.IknaPalette
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
 import dev.ikna.ui.theme.iknaCardShape
@@ -265,7 +264,7 @@ Text(
     color = palette.muted
 )
 
-dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
+dev.ikna.ui.theme.IknaDashedRule(verticalPadding = Space.lg)
 
 IknaPanel {
 	Text(
@@ -283,11 +282,12 @@ Spacer(Modifier.height(Space.md))
 IknaWideButton(
 	label = if (modelWay) S.t("add.037") else S.t("add.074"),
 	onClick = { modelWay = !modelWay },
+	modifier = Modifier.widthIn(max = 320.dp),
 	enabled = !busy
 )
 
 if (modelWay) {
-	dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
+	Spacer(Modifier.height(Space.md))
 	// The four steps are this screen explaining itself, and they were
 	// printed in full above the two buttons that do the same thing. Read
 	// once, they are never read again, and every later visit had to scroll
@@ -352,7 +352,7 @@ if (modelWay) {
 	Spacer(Modifier.height(Space.sm))
 	if (subject) Text(S.t("add.058"), style = MaterialTheme.typography.bodySmall, color = muted)
 
-	dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
+	dev.ikna.ui.theme.IknaDashedRule(verticalPadding = Space.lg)
 
 
 	Text(
@@ -451,6 +451,7 @@ if (modelWay) {
 	IknaWideButton(
 		label = S.t("add.007"),
 		filled = true,
+		modifier = Modifier.widthIn(max = 320.dp),
 		enabled = filled.isNotEmpty() && !busy,
 		onClick = {
 			clipboard.setText(AnnotatedString(filled))
@@ -460,6 +461,7 @@ if (modelWay) {
 	Spacer(Modifier.height(Space.sm))
 	IknaWideButton(
 		label = S.t("add.008"),
+		modifier = Modifier.widthIn(max = 320.dp),
 		enabled = filled.isNotEmpty() && !busy,
 		onClick = { savePrompt() }
 	)
@@ -567,7 +569,7 @@ if (modelWay) {
 
 }
 
-Spacer(Modifier.height(Space.xl))
+dev.ikna.ui.theme.IknaDashedRule(verticalPadding = Space.lg)
 
 Text(S.t("add.016"), style = MaterialTheme.typography.labelMedium, color = muted)
 Spacer(Modifier.height(Space.sm))
@@ -614,7 +616,7 @@ IknaWideButton(
     enabled = !busy && pasted.isNotBlank()
 )
 
-dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
+Spacer(Modifier.height(Space.sm))
 
 IknaWideButton(
     label = S.t("add.015"),
@@ -633,7 +635,7 @@ if (result != null) {
     )
 }
 
-dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.lg)
+dev.ikna.ui.theme.IknaDashedRule(verticalPadding = Space.lg)
 
 IknaWideButton(
     label = S.t("anki.001"),

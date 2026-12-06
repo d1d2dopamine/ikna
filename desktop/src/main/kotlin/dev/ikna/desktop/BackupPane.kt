@@ -18,7 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.ikna.ui.text.S
-import dev.ikna.ui.theme.IknaChapterBreak
+import dev.ikna.ui.theme.IknaDashedRule
 import dev.ikna.ui.theme.IknaPalette
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
@@ -209,7 +209,7 @@ if (phone.isNotEmpty()) {
     BackupNote(S.t("bk.019"), palette)
 }
 
-IknaChapterBreak(verticalPadding = Space.lg)
+IknaDashedRule(verticalPadding = Space.lg)
 SectionTitle(S.t("bk.017"), palette)
 Spacer(Modifier.height(Space.md))
 BackupNote(S.t("bk.018"), palette)

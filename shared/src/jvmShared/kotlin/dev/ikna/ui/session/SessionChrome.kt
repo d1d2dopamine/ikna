@@ -178,7 +178,7 @@ fun IknaSessionEmptyState(
                 textAlign = TextAlign.Center
             )
 
-            IknaChapterBreak(verticalPadding = Space.md)
+            Spacer(Modifier.height(Space.sm))
 
             Text(
                 text = if (result != null && !result.second) {

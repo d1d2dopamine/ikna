@@ -246,7 +246,7 @@ fun DesktopOnboardingPane(
             },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 16.dp, end = 20.dp)
+                .padding(top = 48.dp, end = 20.dp)
         )
     }
 }

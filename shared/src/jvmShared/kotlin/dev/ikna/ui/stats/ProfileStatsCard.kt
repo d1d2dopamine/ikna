@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -75,7 +76,9 @@ import dev.ikna.data.repo.ProfileLanguageSummary
 import dev.ikna.data.repo.ProfileLearnedPhrase
 import dev.ikna.data.repo.StudyStats
 import dev.ikna.ui.text.S
-import dev.ikna.ui.theme.IknaChapterBreak
+import dev.ikna.ui.theme.IknaBracketDirection
+import dev.ikna.ui.theme.IknaDashedRule
+import dev.ikna.ui.theme.IknaEditorialBracket
 import dev.ikna.ui.theme.IknaPalette
 import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.IknaTextField
@@ -828,7 +831,7 @@ fun IknaLocalProfileCard(
                 }
 
                 if (hasLanguages && hasBottom) {
-                    IknaChapterBreak(verticalPadding = Space.xs)
+                    IknaDashedRule(verticalPadding = Space.xs)
                 }
 
                 if (hasBottom) {
@@ -854,9 +857,6 @@ fun IknaLocalProfileCard(
                             Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                                 if (hasRhythm) {
                                     StudyRhythmSection(buckets = ins.rhythmBuckets)
-                                }
-                                if (hasRhythm && milestones.isNotEmpty()) {
-                                    IknaChapterBreak(verticalPadding = Space.xs)
                                 }
                                 if (milestones.isNotEmpty()) {
                                     MilestonesSection(milestones = milestones, hairline = hairline)
@@ -966,7 +966,10 @@ fun IknaLocalProfileCard(
                 val hasForecast = ins.forecastNext7d.size == 7 && ins.forecastNext7d.any { it > 0 }
                 val hasRightCol = studiedTotal > 0 || hasForecast
                 if (hasHeatmap || hasRightCol) {
-                    IknaChapterBreak(verticalPadding = Space.xs)
+                    IknaEditorialBracket(
+                        direction = IknaBracketDirection.DOWN,
+                        verticalPadding = 0.dp
+                    )
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val sideBySide = maxWidth >= 560.dp && hasHeatmap && hasRightCol
                         if (sideBySide) {
@@ -1472,15 +1475,17 @@ private fun ProfileBadgeEmblem(
                 drawPath(ribbon, color = tint)
             }
             ProfileBadgeKind.MULTILINGUAL -> {
-                // Languages: clean minimal globe (outer ring, equator, vertical meridian)
+                // Languages: clean minimal globe balanced to sibling solid badges
                 val r = w * 0.40f
-                drawCircle(color = tint, radius = r, center = Offset(cx, cy), style = stroke)
-                drawLine(tint.copy(alpha = tint.alpha * 0.85f), Offset(cx - r, cy), Offset(cx + r, cy), strokeWidth = strokeWidth * 0.85f)
+                val globeStroke = Stroke(width = strokeWidth * 1.15f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                drawCircle(color = tint.copy(alpha = tint.alpha * 0.22f), radius = r, center = Offset(cx, cy))
+                drawCircle(color = tint, radius = r, center = Offset(cx, cy), style = globeStroke)
+                drawLine(tint.copy(alpha = tint.alpha * 0.90f), Offset(cx - r, cy), Offset(cx + r, cy), strokeWidth = strokeWidth)
                 drawOval(
-                    color = tint.copy(alpha = tint.alpha * 0.85f),
+                    color = tint.copy(alpha = tint.alpha * 0.90f),
                     topLeft = Offset(cx - r * 0.46f, cy - r),
                     size = Size(r * 0.92f, r * 2f),
-                    style = Stroke(width = strokeWidth * 0.85f)
+                    style = Stroke(width = strokeWidth)
                 )
             }
             ProfileBadgeKind.FIVE_HUNDRED_ANSWERS -> {
@@ -1638,7 +1643,7 @@ private fun ProfileBadgeMedallion(
                     shape = pillShape,
                     color = pillBg,
                     border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.42f)),
-                    shadowElevation = 6.dp
+                    shadowElevation = 0.dp
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1923,6 +1928,7 @@ private fun MilestonesSection(
             style = MaterialTheme.typography.titleSmall,
             color = colors.onBackground
         )
+        val dotShape = if (LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED) CircleShape else RectangleShape
         Column(modifier = Modifier.fillMaxWidth()) {
             milestones.forEachIndexed { idx, (label, date) ->
                 Row(
@@ -1933,7 +1939,7 @@ private fun MilestonesSection(
                     Box(
                         modifier = Modifier
                             .size(5.dp)
-                            .background(colors.primary.copy(alpha = 0.85f), CircleShape)
+                            .background(colors.primary.copy(alpha = 0.85f), dotShape)
                     )
                     Text(
                         text = label,
@@ -1978,6 +1984,7 @@ private fun ActivityHeatmapSection(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
     val maxDay = (dailyActivity84d.maxOrNull() ?: 0).coerceAtLeast(1)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val cols = 12
@@ -2015,7 +2022,7 @@ private fun ActivityHeatmapSection(
             Canvas(modifier = Modifier.size(width = gridWidth, height = gridHeight)) {
                 val cellPx = cellDp.toPx()
                 val gapPx = gapDp.toPx()
-                val corner = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                val corner = if (rounded) CornerRadius(3.dp.toPx(), 3.dp.toPx()) else CornerRadius.Zero
                 val emptyBorder = Stroke(width = 0.75.dp.toPx())
                 for (i in 0 until 84) {
                     val col = i / 7
@@ -2137,11 +2144,12 @@ private fun MemoryMaturitySection(
 @Composable
 private fun MaturityLegendItem(dotColor: Color, label: String, count: Int) {
     val colors = MaterialTheme.colorScheme
+    val dotShape = if (LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED) CircleShape else RectangleShape
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.size(6.dp).background(dotColor, CircleShape))
+        Box(modifier = Modifier.size(6.dp).background(dotColor, dotShape))
         Text(
             text = "$label $count",
             style = MaterialTheme.typography.labelSmall,

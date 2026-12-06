@@ -60,7 +60,6 @@ import dev.ikna.ui.theme.IknaBottomBar
 import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaLatticePlaceholder
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
 import dev.ikna.ui.update.installedVersion
@@ -418,7 +417,10 @@ fun CatalogScreen(
 									)
 								}
 
-								dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
+								dev.ikna.ui.theme.IknaEditorialBracket(
+									direction = dev.ikna.ui.theme.IknaBracketDirection.DOWN,
+									verticalPadding = Space.xs
+								)
 							} else {
 								Spacer(Modifier.height(Space.md))
 							}
@@ -481,7 +483,7 @@ fun CatalogScreen(
 									onInstall = { install(deck) }
 								)
 								if (idx < decks.lastIndex) {
-									dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
+									dev.ikna.ui.theme.IknaListDivider(verticalPadding = Space.sm)
 								} else {
 									Spacer(Modifier.height(Space.md))
 								}

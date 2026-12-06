@@ -91,7 +91,7 @@ fun IknaAnchoredAction(
                     shape = iknaCardShape(),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shadowElevation = 4.dp
+                    shadowElevation = 0.dp
                 ) {
                     Column(
                         Modifier.heightIn(max = maxPanelHeight).verticalScroll(rememberScrollState()).padding(Space.sm),

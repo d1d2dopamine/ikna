@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,12 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import dev.ikna.data.prefs.IknaAppearanceVariant
 import dev.ikna.ui.text.S
 import dev.ikna.ui.text.UI_LANGUAGES
+import dev.ikna.ui.theme.LocalIknaAppearanceVariant
 import dev.ikna.ui.theme.LocalIknaMotionEnabled
 import dev.ikna.ui.theme.Motion
 import dev.ikna.ui.theme.Space
 import dev.ikna.ui.theme.iknaCardShape
+import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.ui.theme.iknaTileShape
 import java.util.Locale
 
@@ -67,6 +71,7 @@ fun IknaOnboardingLanguagePicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val activeCode = S.lang
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
     val chipShape = iknaTileShape()
     val motionEnabled = LocalIknaMotionEnabled.current
     val interaction = remember { MutableInteractionSource() }
@@ -86,9 +91,11 @@ fun IknaOnboardingLanguagePicker(
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
+                .heightIn(min = 40.dp)
                 .clip(chipShape)
                 .background(bg, chipShape)
                 .border(1.dp, borderColor, chipShape)
+                .iknaPointerHand(enabled)
                 .hoverable(interactionSource = interaction, enabled = enabled)
                 .clickable(
                     interactionSource = interaction,
@@ -96,8 +103,8 @@ fun IknaOnboardingLanguagePicker(
                     enabled = enabled,
                     role = Role.DropdownList
                 ) { expanded = !expanded }
-                .semantics { contentDescription = S.t("set.003") }
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .semantics { contentDescription = S.t("set.024") }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -148,7 +155,7 @@ fun IknaOnboardingLanguagePicker(
                     shape = iknaCardShape(),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shadowElevation = 4.dp
+                    shadowElevation = 0.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(Space.xs),
@@ -170,9 +177,10 @@ fun IknaOnboardingLanguagePicker(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 36.dp)
+                                    .heightIn(min = 40.dp)
                                     .clip(chipShape)
                                     .background(itemBg, chipShape)
+                                    .iknaPointerHand()
                                     .hoverable(interactionSource = itemInteraction)
                                     .clickable(
                                         interactionSource = itemInteraction,
@@ -201,7 +209,7 @@ fun IknaOnboardingLanguagePicker(
                                     Box(
                                         modifier = Modifier
                                             .size(6.dp)
-                                            .clip(CircleShape)
+                                            .clip(if (rounded) CircleShape else RectangleShape)
                                             .background(MaterialTheme.colorScheme.primary)
                                     )
                                 }

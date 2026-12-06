@@ -46,7 +46,7 @@ import dev.ikna.ui.theme.Edge
 import dev.ikna.ui.theme.IknaChip
 import dev.ikna.ui.theme.IknaBottomBar
 import dev.ikna.ui.theme.IknaGlyph
-import dev.ikna.ui.theme.IknaChapterBreak
+import dev.ikna.ui.theme.IknaDashedRule
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaPanel
 import dev.ikna.ui.theme.IknaTextButton
@@ -226,7 +226,6 @@ fun AddDeckScreen(
 					.padding(horizontal = Space.sm),
 				verticalAlignment = Alignment.CenterVertically
 			) {
-				Spacer(Modifier.height(Space.sm))
 				Text(
 					text = S.t("add.001"),
 					style = MaterialTheme.typography.titleMedium,
@@ -268,7 +267,7 @@ fun AddDeckScreen(
 					color = muted
 				)
 
-							IknaChapterBreak(verticalPadding = Space.lg)
+				IknaDashedRule(verticalPadding = Space.lg)
 
 				// The other way, and from now on the second one.
 				//
@@ -298,7 +297,7 @@ fun AddDeckScreen(
 				)
 
 				if (modelWay) {
-					IknaChapterBreak(verticalPadding = Space.lg)
+					Spacer(Modifier.height(Space.md))
 					// The four steps are this screen explaining itself, and they were
 					// printed in full above the two buttons that do the same thing. Read
 					// once, they are never read again, and every later visit had to scroll
@@ -363,7 +362,7 @@ fun AddDeckScreen(
 					Spacer(Modifier.height(Space.sm))
 					if (subject) Text(S.t("add.058"), style = MaterialTheme.typography.bodySmall, color = muted)
 
-					IknaChapterBreak(verticalPadding = Space.lg)
+					IknaDashedRule(verticalPadding = Space.lg)
 
 
 					Text(
@@ -477,7 +476,7 @@ fun AddDeckScreen(
 
 				}
 
-				IknaChapterBreak(verticalPadding = Space.lg)
+				IknaDashedRule(verticalPadding = Space.lg)
 
 				Text(
 					text = S.t("add.016"),
@@ -677,7 +676,7 @@ fun AddDeckScreen(
 					)
 				}
 
-				IknaChapterBreak(verticalPadding = Space.lg)
+				IknaDashedRule(verticalPadding = Space.lg)
 				IknaWideButton(
 					label = S.t("anki.001"),
 					onClick = onOpenAnki,

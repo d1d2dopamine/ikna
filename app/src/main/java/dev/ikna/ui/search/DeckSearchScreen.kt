@@ -37,7 +37,6 @@ import dev.ikna.ui.theme.IknaBottomBar
 import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaLatticePlaceholder
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaTextField
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
@@ -84,6 +83,7 @@ fun DeckSearchScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        dev.ikna.ui.theme.IknaBrandPatternBackdrop(intensity = 0.65f)
         Column(modifier = Modifier.fillMaxSize().padding(bottom = BarHeight)) {
             Row(
                 modifier = Modifier
@@ -152,7 +152,7 @@ fun DeckSearchScreen(
                     enabled = !loading && localSearchTerms(query) != null,
                     onClick = ::search
                 )
-                dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
+                dev.ikna.ui.theme.IknaDashedRule(verticalPadding = Space.md)
             }
 
             when {
@@ -172,7 +172,7 @@ fun DeckSearchScreen(
                             onSource = { id -> openTatoeba(context, id) }
                         )
                         if (idx < results.lastIndex) {
-                            dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = Space.md)
+                            dev.ikna.ui.theme.IknaListDivider(verticalPadding = Space.sm)
                         } else {
                             Spacer(Modifier.height(Space.md))
                         }

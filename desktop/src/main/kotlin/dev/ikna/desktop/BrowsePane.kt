@@ -112,7 +112,7 @@ fun BrowsePane(
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.CenterHorizontally)) {
-            IknaBrowseTopBar(plan?.deckTitle.orEmpty())
+            IknaBrowseTopBar(plan?.deckTitle.orEmpty(), endPadding = 148.dp)
             developerBlockers?.let { note ->
                 Text(
                     text = note,

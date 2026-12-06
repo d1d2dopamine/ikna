@@ -14,18 +14,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.Space
 
 /** Quiet context only; Browse has no task counter or success state. */
 @Composable
-fun IknaBrowseTopBar(deckTitle: String) {
+fun IknaBrowseTopBar(deckTitle: String, endPadding: Dp = 16.dp) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
-            .padding(start = 16.dp, end = 148.dp),
+            .padding(start = 16.dp, end = endPadding),
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -42,7 +43,7 @@ fun IknaBrowseTopBar(deckTitle: String) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = deckTitle.uppercase(),
+                text = deckTitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

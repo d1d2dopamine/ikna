@@ -34,7 +34,6 @@ import dev.ikna.ui.theme.IknaBottomBar
 import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaPanel
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
 
@@ -54,19 +53,22 @@ fun AnkiImportScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        dev.ikna.ui.theme.IknaBrandPatternBackdrop(intensity = 0.65f)
         Column(modifier = Modifier.fillMaxSize().padding(bottom = BarHeight)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Edge),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(BarHeight)
+                    .padding(horizontal = Space.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = S.t("anki.001"),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = Space.sm)
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = Space.xs)
                 )
             }
-            IknaRule()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -97,7 +99,7 @@ fun AnkiImportScreen(
                         Text(
                             S.t("anki.006"),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(S.t("anki.007"), style = MaterialTheme.typography.bodyMedium)
                     }
@@ -130,7 +132,7 @@ fun AnkiImportScreen(
 @Composable
 private fun ResultSummary(result: AnkiImportResult) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Text(S.t("anki.025"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(S.t("anki.025"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Metric(S.t("anki.008"), result.decks)
         Metric(S.t("anki.009"), result.cards)
         Metric(S.t("anki.010"), result.reviewEventsImported)

@@ -222,7 +222,7 @@ fun StatsPane(
             failed -> dev.ikna.ui.stats.IknaStatsLoadFailure { reload++ }
             snapshot == null -> IknaLatticePlaceholder()
             selectedTab == ProfileTab.ANALYTICS -> {
-                dev.ikna.ui.theme.IknaChapterBreak(verticalPadding = dev.ikna.ui.theme.Space.xs)
+                dev.ikna.ui.theme.IknaDashedRule(verticalPadding = dev.ikna.ui.theme.Space.xs)
                 Spacer(Modifier.height(4.dp))
                 dev.ikna.ui.theme.IknaTextButton(
                     label = S.t(if (showJournalDetails) "prof.details_hide" else "prof.details_show"),

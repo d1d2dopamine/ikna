@@ -120,7 +120,10 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                         }
                     }
 
-                    IknaChapterBreak(verticalPadding = 2.dp)
+                    IknaEditorialBracket(
+                        direction = IknaBracketDirection.DOWN,
+                        verticalPadding = 0.dp
+                    )
 
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         if (maxWidth >= 560.dp) {
@@ -152,7 +155,10 @@ fun IknaSupportScreen(installedVersion: String, onBack: () -> Unit) {
                         }
                     }
 
-                    IknaChapterBreak(verticalPadding = 2.dp)
+                    IknaEditorialBracket(
+                        direction = IknaBracketDirection.UP,
+                        verticalPadding = 0.dp
+                    )
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -368,7 +374,7 @@ private fun SupportLinkTile(
         Text(
             text = S.t(destination.label),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
             color = if (hovered || pressed) colors.onBackground else colors.onSurfaceVariant,
             maxLines = 1,

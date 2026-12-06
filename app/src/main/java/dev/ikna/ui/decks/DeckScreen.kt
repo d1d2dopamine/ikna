@@ -54,7 +54,6 @@ import dev.ikna.ui.theme.IknaChip
 import dev.ikna.ui.theme.IknaGlyph
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaProgress
-import dev.ikna.ui.theme.IknaRule
 import dev.ikna.ui.theme.IknaSegmentedControl
 import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.IknaWideButton

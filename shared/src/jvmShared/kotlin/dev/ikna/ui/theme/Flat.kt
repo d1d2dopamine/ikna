@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
@@ -180,18 +181,37 @@ fun IknaGlyphIcon(
             // Local learner profile: clean geometric head and shoulders outline.
             IknaGlyph.PROFILE -> {
                 val stroke = s * 0.11f
-                drawCircle(
-                    color = color,
-                    radius = s * 0.19f,
-                    center = Offset(s * 0.5f, s * 0.30f),
-                    style = Stroke(width = stroke)
-                )
-                val shoulders = Path().apply {
-                    moveTo(s * 0.16f, s * 0.87f)
-                    quadraticTo(s * 0.16f, s * 0.58f, s * 0.50f, s * 0.58f)
-                    quadraticTo(s * 0.84f, s * 0.58f, s * 0.84f, s * 0.87f)
+                if (rounded) {
+                    drawCircle(
+                        color = color,
+                        radius = s * 0.19f,
+                        center = Offset(s * 0.5f, s * 0.30f),
+                        style = Stroke(width = stroke)
+                    )
+                    val shoulders = Path().apply {
+                        moveTo(s * 0.16f, s * 0.87f)
+                        quadraticTo(s * 0.16f, s * 0.58f, s * 0.50f, s * 0.58f)
+                        quadraticTo(s * 0.84f, s * 0.58f, s * 0.84f, s * 0.87f)
+                    }
+                    drawPath(shoulders, color, style = Stroke(width = stroke, cap = lineCap))
+                } else {
+                    val head = s * 0.34f
+                    drawRect(
+                        color = color,
+                        topLeft = Offset((s - head) / 2f, s * 0.13f),
+                        size = Size(head, head),
+                        style = Stroke(width = stroke, join = StrokeJoin.Miter)
+                    )
+                    val shoulders = Path().apply {
+                        moveTo(s * 0.16f, s * 0.87f)
+                        lineTo(s * 0.16f, s * 0.64f)
+                        lineTo(s * 0.30f, s * 0.57f)
+                        lineTo(s * 0.70f, s * 0.57f)
+                        lineTo(s * 0.84f, s * 0.64f)
+                        lineTo(s * 0.84f, s * 0.87f)
+                    }
+                    drawPath(shoulders, color, style = Stroke(width = stroke, cap = StrokeCap.Butt, join = StrokeJoin.Miter))
                 }
-                drawPath(shoulders, color, style = Stroke(width = stroke, cap = lineCap))
             }
             // Two rules with a knob each. Kept for anywhere that means
             // "adjust" rather than "settings".
@@ -876,13 +896,13 @@ fun <T> IknaSegmentedControl(
     val sound = LocalIknaSoundFeedback.current
     val outerShape = iknaControlShape()
     val innerShape = iknaCompactShape()
-    val trackFill = androidx.compose.ui.graphics.lerp(scheme.background, scheme.surfaceVariant, 0.45f)
+    val trackFill = androidx.compose.ui.graphics.lerp(scheme.background, scheme.surfaceVariant, 0.55f)
 
     Row(
         modifier = modifier
             .clip(outerShape)
             .background(trackFill, outerShape)
-            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), outerShape)
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.28f), outerShape)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -918,10 +938,6 @@ fun <T> IknaSegmentedControl(
                     }
                     .clip(innerShape)
                     .background(segFill, innerShape)
-                    .then(
-                        if (isSelected) Modifier.border(1.dp, controlColors.mark.copy(alpha = 0.55f), innerShape)
-                        else Modifier
-                    )
                     .semantics { this.selected = isSelected }
                     .hoverable(interaction)
                     .iknaPointerHand()
@@ -940,7 +956,7 @@ fun <T> IknaSegmentedControl(
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     color = segTextColor,
                     maxLines = 1,
@@ -1370,95 +1386,221 @@ fun IknaRule(
     )
 }
 
-/**
- * A quiet book-chapter break built from Ikna's own Memory Lattice grammar:
- * three centred micro-cells framed by subtle fading dashed hairlines on left and right.
- * Outer cells rest in muted ink; the centre cell carries a calm accent note.
- * Adapts cleanly to ANGULAR (crisp squares/butt dashes) and ROUNDED (soft cells/round dashes).
- */
+/** A quiet hairline between rows inside a list, softer than structural chrome [IknaRule]. */
 @Composable
-fun IknaChapterBreak(
+fun IknaListDivider(
     modifier: Modifier = Modifier,
-    verticalPadding: Dp = Space.md
+    verticalPadding: Dp = Space.sm,
+    color: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
 ) {
-    val colors = MaterialTheme.colorScheme
-    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
-    val outerColor = colors.onSurfaceVariant.copy(alpha = 0.42f)
-    val centreColor = colors.primary.copy(alpha = 0.74f)
-    val dashColor = colors.onSurfaceVariant.copy(alpha = 0.24f)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = verticalPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(8.dp)) {
-            val sideCell = 3.5.dp.toPx()
-            val centreCell = 5.dp.toPx()
-            val pitch = 14.dp.toPx()
-            val cy = size.height / 2f
-            val cx = size.width / 2f
-            val sideRadius = if (rounded) CornerRadius(sideCell / 2f) else CornerRadius.Zero
-            val centreRadius = if (rounded) CornerRadius(centreCell / 2f) else CornerRadius.Zero
-            val innerGap = pitch + sideCell / 2f + 16.dp.toPx()
-            val outerMargin = (size.width * 0.04f).coerceIn(4.dp.toPx(), 36.dp.toPx())
-            val lineCap = if (rounded) StrokeCap.Round else StrokeCap.Butt
-            val dashEffect = PathEffect.dashPathEffect(
-                floatArrayOf(4.dp.toPx(), 5.dp.toPx()),
-                0f
-            )
-            val strokePx = 1.dp.toPx()
+            .padding(vertical = verticalPadding)
+            .height(1.dp)
+            .background(color)
+    )
+}
 
-            if (cx - innerGap > outerMargin + 14.dp.toPx()) {
-                val leftEnd = cx - innerGap
-                drawLine(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(dashColor.copy(alpha = 0f), dashColor),
-                        startX = outerMargin,
-                        endX = leftEnd
-                    ),
-                    start = Offset(outerMargin, cy),
-                    end = Offset(leftEnd, cy),
-                    strokeWidth = strokePx,
-                    cap = lineCap,
-                    pathEffect = dashEffect
-                )
-                val rightStart = cx + innerGap
-                val rightEnd = size.width - outerMargin
-                drawLine(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(dashColor, dashColor.copy(alpha = 0f)),
-                        startX = rightStart,
-                        endX = rightEnd
-                    ),
-                    start = Offset(rightStart, cy),
-                    end = Offset(rightEnd, cy),
-                    strokeWidth = strokePx,
-                    cap = lineCap,
-                    pathEffect = dashEffect
-                )
+/**
+ * A calm, evenly spaced dashed rule (`— — — —`) for ordinary section breaks.
+ * Draws without per-frame allocations and adapts caps to ANGULAR / ROUNDED.
+ */
+@Composable
+fun IknaDashedRule(
+    modifier: Modifier = Modifier,
+    verticalPadding: Dp = Space.md,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f),
+    dashLength: Dp = 10.dp,
+    gapLength: Dp = 8.dp
+) {
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = verticalPadding)
+            .height(1.dp)
+            .drawWithCache {
+                val strokePx = 1.dp.toPx()
+                val dashPx = dashLength.toPx().coerceAtLeast(2f)
+                val gapPx = gapLength.toPx().coerceAtLeast(2f)
+                val step = dashPx + gapPx
+                val count = floor(((size.width + gapPx) / step).toDouble()).toInt().coerceAtLeast(1)
+                val totalWidth = count * dashPx + (count - 1) * gapPx
+                val startX = ((size.width - totalWidth) / 2f).coerceAtLeast(0f)
+                val cy = size.height / 2f
+                val cap = if (rounded) StrokeCap.Round else StrokeCap.Butt
+                onDrawBehind {
+                    var x = startX
+                    for (i in 0 until count) {
+                        val endX = (x + dashPx).coerceAtMost(size.width)
+                        if (endX > x) {
+                            drawLine(
+                                color = color,
+                                start = Offset(x, cy),
+                                end = Offset(endX, cy),
+                                strokeWidth = strokePx,
+                                cap = cap
+                            )
+                        }
+                        x += step
+                    }
+                }
             }
+    )
+}
 
-            drawRoundRect(
-                color = outerColor,
-                topLeft = Offset(cx - pitch - sideCell / 2f, cy - sideCell / 2f),
-                size = Size(sideCell, sideCell),
-                cornerRadius = sideRadius
-            )
-            drawRoundRect(
-                color = centreColor,
-                topLeft = Offset(cx - centreCell / 2f, cy - centreCell / 2f),
-                size = Size(centreCell, centreCell),
-                cornerRadius = centreRadius
-            )
-            drawRoundRect(
-                color = outerColor,
-                topLeft = Offset(cx + pitch - sideCell / 2f, cy - sideCell / 2f),
-                size = Size(sideCell, sideCell),
-                cornerRadius = sideRadius
-            )
-        }
-    }
+/** Direction of the fading corner legs on [IknaEditorialBracket]. */
+enum class IknaBracketDirection { DOWN, UP }
+
+/**
+ * An editorial bracket divider (`┌─── • • • ───┐` or `└─── • • • ───┘`) that
+ * frames a key content block below ([IknaBracketDirection.DOWN]) or closes one
+ * above ([IknaBracketDirection.UP]). Corner legs fade gently toward the framed
+ * material so the ornament anchors the layout instead of floating in open space.
+ */
+@Composable
+fun IknaEditorialBracket(
+    direction: IknaBracketDirection = IknaBracketDirection.DOWN,
+    modifier: Modifier = Modifier,
+    verticalPadding: Dp = Space.xs,
+    legHeight: Dp = 16.dp
+) {
+    val colors = MaterialTheme.colorScheme
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    val outerDotColor = colors.onSurfaceVariant.copy(alpha = 0.42f)
+    val centreDotColor = colors.primary.copy(alpha = 0.72f)
+    val lineColor = colors.onSurfaceVariant.copy(alpha = 0.30f)
+    val legDashColor1 = colors.onSurfaceVariant.copy(alpha = 0.22f)
+    val legDashColor2 = colors.onSurfaceVariant.copy(alpha = 0.10f)
+    val totalHeight = legHeight + 6.dp
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = verticalPadding)
+            .height(totalHeight)
+            .drawWithCache {
+                val strokePx = 1.dp.toPx()
+                val cap = if (rounded) StrokeCap.Round else StrokeCap.Butt
+                val join = if (rounded) StrokeJoin.Round else StrokeJoin.Miter
+                val stroke = Stroke(width = strokePx, cap = cap, join = join)
+                val sideDot = 3.dp.toPx()
+                val centreDot = 4.2.dp.toPx()
+                val pitch = 12.dp.toPx()
+                val sideRadius = if (rounded) CornerRadius(sideDot / 2f) else CornerRadius.Zero
+                val centreRadius = if (rounded) CornerRadius(centreDot / 2f) else CornerRadius.Zero
+
+                val cx = size.width / 2f
+                val down = direction == IknaBracketDirection.DOWN
+                val barY = if (down) 3.dp.toPx() else size.height - 3.dp.toPx()
+                val sign = if (down) 1f else -1f
+
+                val innerGap = pitch + sideDot / 2f + 14.dp.toPx()
+                val edgeX = 1.dp.toPx()
+                val leftInnerX = cx - innerGap
+                val rightInnerX = cx + innerGap
+                val rightEdgeX = size.width - edgeX
+                val hasArms = leftInnerX > edgeX + 18.dp.toPx()
+
+                val cornerR = if (rounded) {
+                    7.dp.toPx().coerceAtMost((leftInnerX - edgeX) * 0.35f).coerceAtLeast(0f)
+                } else {
+                    0f
+                }
+                val solidLegEnd = (if (rounded) cornerR + 1.5.dp.toPx() else 4.dp.toPx())
+                    .coerceAtMost(size.height * 0.45f)
+                val dashLen = 3.2.dp.toPx()
+                val dashGap = 3.dp.toPx()
+                val dash1Start = solidLegEnd + dashGap
+                val dash1End = (dash1Start + dashLen).coerceAtMost(size.height - 1.dp.toPx())
+                val dash2Start = dash1End + dashGap
+                val dash2End = (dash2Start + dashLen).coerceAtMost(size.height - 1.dp.toPx())
+
+                val leftPath = if (hasArms) {
+                    Path().apply {
+                        moveTo(leftInnerX, barY)
+                        if (cornerR > 0f) {
+                            lineTo(edgeX + cornerR, barY)
+                            quadraticTo(edgeX, barY, edgeX, barY + sign * cornerR)
+                        } else {
+                            lineTo(edgeX, barY)
+                        }
+                        lineTo(edgeX, barY + sign * solidLegEnd)
+                    }
+                } else null
+
+                val rightPath = if (hasArms) {
+                    Path().apply {
+                        moveTo(rightInnerX, barY)
+                        if (cornerR > 0f) {
+                            lineTo(rightEdgeX - cornerR, barY)
+                            quadraticTo(rightEdgeX, barY, rightEdgeX, barY + sign * cornerR)
+                        } else {
+                            lineTo(rightEdgeX, barY)
+                        }
+                        lineTo(rightEdgeX, barY + sign * solidLegEnd)
+                    }
+                } else null
+
+                onDrawBehind {
+                    if (leftPath != null && rightPath != null) {
+                        drawPath(leftPath, color = lineColor, style = stroke)
+                        drawPath(rightPath, color = lineColor, style = stroke)
+                        if (dash1End > dash1Start) {
+                            drawLine(
+                                color = legDashColor1,
+                                start = Offset(edgeX, barY + sign * dash1Start),
+                                end = Offset(edgeX, barY + sign * dash1End),
+                                strokeWidth = strokePx,
+                                cap = cap
+                            )
+                            drawLine(
+                                color = legDashColor1,
+                                start = Offset(rightEdgeX, barY + sign * dash1Start),
+                                end = Offset(rightEdgeX, barY + sign * dash1End),
+                                strokeWidth = strokePx,
+                                cap = cap
+                            )
+                        }
+                        if (dash2End > dash2Start) {
+                            drawLine(
+                                color = legDashColor2,
+                                start = Offset(edgeX, barY + sign * dash2Start),
+                                end = Offset(edgeX, barY + sign * dash2End),
+                                strokeWidth = strokePx,
+                                cap = cap
+                            )
+                            drawLine(
+                                color = legDashColor2,
+                                start = Offset(rightEdgeX, barY + sign * dash2Start),
+                                end = Offset(rightEdgeX, barY + sign * dash2End),
+                                strokeWidth = strokePx,
+                                cap = cap
+                            )
+                        }
+                    }
+
+                    drawRoundRect(
+                        color = outerDotColor,
+                        topLeft = Offset(cx - pitch - sideDot / 2f, barY - sideDot / 2f),
+                        size = Size(sideDot, sideDot),
+                        cornerRadius = sideRadius
+                    )
+                    drawRoundRect(
+                        color = centreDotColor,
+                        topLeft = Offset(cx - centreDot / 2f, barY - centreDot / 2f),
+                        size = Size(centreDot, centreDot),
+                        cornerRadius = centreRadius
+                    )
+                    drawRoundRect(
+                        color = outerDotColor,
+                        topLeft = Offset(cx + pitch - sideDot / 2f, barY - sideDot / 2f),
+                        size = Size(sideDot, sideDot),
+                        cornerRadius = sideRadius
+                    )
+                }
+            }
+    )
 }
 
 /**
@@ -1568,10 +1710,15 @@ fun IknaPanel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val shape = iknaCardShape()
+    val fill = androidx.compose.ui.graphics.lerp(colors.surface, colors.surfaceVariant, 0.35f)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .border(2.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f), iknaCardShape())
+            .clip(shape)
+            .background(fill, shape)
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.48f), shape)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content
