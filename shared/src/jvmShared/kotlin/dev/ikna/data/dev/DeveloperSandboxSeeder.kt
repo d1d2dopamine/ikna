@@ -475,29 +475,27 @@ class DeveloperSandboxSeeder(
             for (packId in packTargets) {
                 val packChunkIds = content.idsByPack[packId].orEmpty().toSet()
                 val packCards = cards.values.filter { it.chunkId in packChunkIds }
-                val dueCards = packCards.filter { it.dueAt <= now }.sortedBy { it.dueAt }
-                if (dueCards.size > perDeckTarget) {
-                    dueCards.drop(perDeckTarget).forEach { card ->
+                val recentDue = packCards.filter { it.dueAt <= now }.sortedByDescending { it.dueAt }
+                val upcoming = packCards.filter { it.dueAt > now }.sortedBy { it.dueAt }
+                val chosenForToday = (recentDue + upcoming).take(perDeckTarget)
+                val chosenIds = chosenForToday.map { it.chunkId }.toSet()
+
+                chosenForToday.forEach { card ->
+                    cards[card.chunkId] = card.copy(
+                        isNew = false,
+                        inAmnesty = false,
+                        dueAt = now - (dueOffset++) * 1_800_000L
+                    )
+                }
+                recentDue
+                    .filterNot { it.chunkId in chosenIds }
+                    .forEach { card ->
                         val daysAhead = (2 + (futureOffset++ % 5)).toLong()
                         cards[card.chunkId] = card.copy(
                             inAmnesty = false,
                             dueAt = now + daysAhead * DAY_MS
                         )
                     }
-                } else if (dueCards.size < perDeckTarget) {
-                    val needed = perDeckTarget - dueCards.size
-                    packCards
-                        .filter { it.dueAt > now }
-                        .sortedBy { it.dueAt }
-                        .take(needed)
-                        .forEach { card ->
-                            cards[card.chunkId] = card.copy(
-                                isNew = false,
-                                inAmnesty = false,
-                                dueAt = now - (dueOffset++) * 1_800_000L
-                            )
-                        }
-                }
             }
         }
 
