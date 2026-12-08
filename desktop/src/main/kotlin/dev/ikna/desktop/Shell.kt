@@ -270,13 +270,17 @@ fun IknaDesktopApp(
                 val deckHeadingVisible = if (maxWidth >= 900.dp) {
                     ui.pane != Pane.SESSION || !ui.studyDecksCollapsed
                 } else ui.listOpen
+                val titleBarInset = LocalDesktopTitleBarInset.current
+                val topReserved = if (settings.homeDockAtTop) titleBarInset else 0.dp
+                val childTitleBarInset = if (settings.homeDockAtTop) 0.dp else titleBarInset
                 Box(
                     Modifier
                         .fillMaxSize()
                         .background(palette.background)
                         .iknaInspect("IknaDesktopApp")
                 ) {
-                    Box(Modifier.fillMaxSize().padding(top = if (settings.homeDockAtTop) 38.dp else 0.dp)) {
+                    CompositionLocalProvider(LocalDesktopTitleBarInset provides childTitleBarInset) {
+                    Box(Modifier.fillMaxSize().padding(top = topReserved)) {
                         if (startupFailed && storedSettings != null) {
                             Column(
                                 Modifier.fillMaxSize().padding(Space.lg),
@@ -311,6 +315,7 @@ fun IknaDesktopApp(
                         if (ui.showShortcuts) {
                             ShortcutsOverlay(palette, settings) { ui.showShortcuts = false }
                         }
+                    }
                     }
                     // Keep the draggable strip and compact top-right controls overlaid cleanly
                     // without stealing a full-width empty strip or drawing a divider across the app.
@@ -378,21 +383,30 @@ private fun DesktopShell(
         }
     }
 
-    LaunchedEffect(ui.reload) {
-        val decksResult = runCatching { container.deckRepository.decks() }
-        if (decksResult.isSuccess) {
-            decks = decksResult.getOrThrow()
-            decksLoaded = true
-        }
-        val overview = runCatching { container.learningRepository.todayOverview() }
-            .getOrDefault(emptyMap<String, Int>() to TodayStudySummary())
-        remaining = overview.first
-        todaySummary = overview.second
-
-    }
+    var lastDeckReload by remember { mutableStateOf(-1) }
 
     BoxWithConstraints(Modifier.fillMaxSize().iknaInspect("DesktopShell")) {
         val wide = maxWidth >= 900.dp
+        val decksVisible = if (wide) {
+            ui.pane != Pane.SESSION || !ui.studyDecksCollapsed
+        } else {
+            ui.listOpen
+        }
+        LaunchedEffect(ui.reload, decksVisible) {
+            if (decksLoaded && !decksVisible) return@LaunchedEffect
+            if (decksLoaded && lastDeckReload == ui.reload) return@LaunchedEffect
+            val targetReload = ui.reload
+            val decksResult = runCatching { container.deckRepository.decks() }
+            if (decksResult.isSuccess) {
+                decks = decksResult.getOrThrow()
+                decksLoaded = true
+            }
+            val overview = runCatching { container.learningRepository.todayOverview() }
+                .getOrDefault(emptyMap<String, Int>() to TodayStudySummary())
+            remaining = overview.first
+            todaySummary = overview.second
+            lastDeckReload = targetReload
+        }
         // The deck column keeps a proportion, not a pixel count.
         //
         // A fixed 340dp is a third of a small window and a seventh of a large
@@ -856,7 +870,8 @@ private fun PaneContent(
                     showBack = !wide,
                     decksCollapsed = ui.studyDecksCollapsed,
                     onToggleDecks = if (wide) ({ ui.studyDecksCollapsed = !ui.studyDecksCollapsed }) else null,
-                    onReportActionChanged = onSessionReportActionChanged
+                    onReportActionChanged = onSessionReportActionChanged,
+                    decks = decks
                 )
             }
 

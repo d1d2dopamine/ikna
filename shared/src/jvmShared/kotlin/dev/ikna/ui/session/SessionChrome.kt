@@ -38,37 +38,16 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-private val BAR_HEIGHT = 28.dp
 private val UNDO_HEIGHT = 52.dp
 private val EDGE = 20.dp
 private var lastCelebratedAnswersToday: Int = 0
 
 @Composable
 fun IknaSessionTopBar(state: SessionUiState) {
-    val minimumJustMet = state.minimumMet && state.goalAnswersToday == state.dailyMinimum
-    val text = when {
-        state.index == 0 && !state.revealed && state.remaining > 0 -> startEstimate(state)
-        minimumJustMet -> S.t("sess.003")
-        else -> ""
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(BAR_HEIGHT)
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = text,
-            style = iknaNumberStyle(MaterialTheme.typography.labelMedium),
-            color = if (minimumJustMet) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-    }
+    // Kept as the shared top breathing rhythm; transient session status
+    // (time estimate / daily minimum) joins the single counter row below so
+    // the card count is never duplicated above "$done / $total".
+    Spacer(Modifier.height(Space.xs))
 }
 
 /** Names the short-term bar and states its finite daily scope. */
@@ -80,13 +59,19 @@ fun IknaTodayProgress(
 ) {
     val total = state.sessionTotal.coerceAtLeast(0)
     val done = state.sessionDone.coerceIn(0, total)
+    val minimumJustMet = state.minimumMet && state.goalAnswersToday == state.dailyMinimum
+    val statusText = when {
+        state.index == 0 && !state.revealed && state.remaining > 0 -> startEstimate(state)
+        minimumJustMet -> S.t("sess.003")
+        else -> ""
+    }
     // The word "today" lives on the deck screen that opened this session; here
     // the counter alone is the fact, and whatever trails it sits beside it.
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 3.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -95,7 +80,18 @@ fun IknaTodayProgress(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.weight(1f))
-            trailing?.invoke(this)
+            if (trailing != null) {
+                trailing.invoke(this)
+            } else if (statusText.isNotEmpty()) {
+                Text(
+                    text = statusText,
+                    style = iknaNumberStyle(MaterialTheme.typography.labelSmall),
+                    color = if (minimumJustMet) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         IknaProgress(fraction = state.progress)
     }
@@ -110,8 +106,12 @@ fun IknaSessionEmptyState(
 ) {
     val check by rememberUpdatedState(checkExtra)
     val availability by produceState<Pair<Instant, Boolean>?>(null, state.deckTitle,
-        state.answeredToday, state.noMoreExtra) {
+        state.answeredToday, state.noMoreExtra, state.reason, state.nextDueAt) {
         value = null
+        if ((state.noMoreExtra || state.reason == GovernorReason.PACK_EXHAUSTED) && state.nextDueAt == null) {
+            value = Instant.now() to false
+            return@produceState
+        }
         while (true) {
             val now = Instant.now()
             val extra = try {
@@ -498,11 +498,10 @@ private fun dayWord(days: Long): String {
 // ---- how long this will take ----------------------------------------------
 
 /**
- * "12 КАРТОЧЕК · ~3 МИН", shown once, before the first answer.
+ * "~3 МИН", shown once beside the counter before the first answer.
  *
- * A number of cards is not a unit anyone can plan with, and "some cards" is
- * exactly the shape of task that gets postponed: the cost is unknown, so the
- * brain prices it as expensive. Minutes are a unit you can decide about while
+ * The card count already sits on the left ("0 / 12"), so repeating "12 CARDS"
+ * adds noise without information. Minutes are a unit you can decide about while
  * the kettle boils. The figure comes from the user's own recent answers rather
  * than a constant, and while there is not enough history to measure it, nothing
  * is shown — an estimate that turns out to be a lie costs more trust than it
@@ -513,16 +512,12 @@ private fun dayWord(days: Long): String {
  */
 private fun startEstimate(state: SessionUiState): String {
     val count = state.remaining
-    val base = (count.toString() + " " + cardWord(count)).uppercase()
-    val perCard = state.perCardMs ?: return base
+    if (count <= 0) return ""
+    val perCard = state.perCardMs ?: return ""
     val totalMs = count * perCard
-    if (totalMs < 45_000L) return base + S.t("sess.037")
+    if (totalMs < 45_000L) return S.t("sess.037").removePrefix(" · ").trim()
     val minutes = ((totalMs + 30_000L) / 60_000L).toInt().coerceAtLeast(1)
-    return base + " · ~" + minutes + S.t("sess.038")
-}
-
-private fun cardWord(count: Int): String {
-    return quantityWord(count.toLong(), "sess.039", "sess.040", "sess.041", "sess.042")
+    return "~" + minutes + S.t("sess.038")
 }
 
 /** A changed/missing plan is neither completion nor an I/O failure. */

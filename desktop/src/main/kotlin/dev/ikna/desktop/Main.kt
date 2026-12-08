@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -604,31 +605,38 @@ fun main(args: Array<String>) {
                 frameLayout.observeComposeSize(size.width, size.height)
             }) {
                 val profileRestart by container.profileRestartGate.required.collectAsState()
+                val titleBarInset = if (customTitleBar && windowState.placement != WindowPlacement.Fullscreen) {
+                    WINDOWS_TITLE_BAR_HEIGHT.dp
+                } else {
+                    0.dp
+                }
                 if (profileRestart) {
                     dev.ikna.ui.settings.ProfileRestartScreen(container.profileRestartGate, onClose = closeWindow)
-                } else IknaDesktopApp(
-                    container = container,
-                    ui = ui,
-                    onRestartRequested = {
-                        if (!restartArranged) {
-                            arrangeDesktopRestart(home)
-                            restartArranged = true
-                            closeWindow()
+                } else CompositionLocalProvider(LocalDesktopTitleBarInset provides titleBarInset) {
+                    IknaDesktopApp(
+                        container = container,
+                        ui = ui,
+                        onRestartRequested = {
+                            if (!restartArranged) {
+                                arrangeDesktopRestart(home)
+                                restartArranged = true
+                                closeWindow()
+                            }
+                        },
+                        onQuitForUpdate = closeWindow,
+                        titleBar = { palette, showWordmark ->
+                            if (customTitleBar && windowState.placement != WindowPlacement.Fullscreen) {
+                                IknaWindowTitleBar(
+                                    windowState,
+                                    palette,
+                                    closeWindow,
+                                    toggleMaximize,
+                                    showWordmark
+                                )
+                            }
                         }
-                    },
-                    onQuitForUpdate = closeWindow,
-                    titleBar = { palette, showWordmark ->
-                        if (customTitleBar && windowState.placement != WindowPlacement.Fullscreen) {
-                            IknaWindowTitleBar(
-                                windowState,
-                                palette,
-                                closeWindow,
-                                toggleMaximize,
-                                showWordmark
-                            )
-                        }
-                    }
-                )
+                    )
+                }
                 if (customTitleBar) IknaWindowResizeOverlay(windowState)
             }
         }

@@ -65,12 +65,36 @@ class WindowChromeRegressionTest {
         assertTrue(!source.contains("window.setSize"))
     }
 
-    private fun source(name: String): String {
+    @Test
+    fun `session header clears custom title bar and centers inside reading measure`() {
+        val bar = source("WindowTitleBar.kt")
+        val pane = source("SessionPane.kt")
+        assertTrue(bar.contains("internal const val WINDOWS_TITLE_BAR_HEIGHT = 38"))
+        assertTrue(bar.contains("LocalDesktopTitleBarInset"))
+        assertTrue(pane.contains("LocalDesktopTitleBarInset.current"))
+        assertTrue(pane.contains(".padding(top = topChromeInset)"))
+        assertTrue(pane.contains(".widthIn(max = 680.dp)"))
+        assertTrue(!pane.contains(".fillMaxWidth().widthIn(max = 680.dp)"))
+    }
+
+    @Test
+    fun `desktop sound engine stops and flushes warm line between cues`() {
+        val sound = repoFile("shared/src/desktopMain/kotlin/dev/ikna/ui/theme/PlatformSound.desktop.kt")
+        assertTrue(sound.contains("tailSilence"))
+        assertTrue(sound.contains("activeLine.flush()"))
+        assertTrue(sound.contains("silenceLine(line)"))
+        assertTrue(!sound.contains("activeLine.drain()"))
+    }
+
+    private fun source(name: String): String =
+        repoFile("desktop/src/main/kotlin/dev/ikna/desktop/$name")
+
+    private fun repoFile(relativePath: String): String {
         val start = File(System.getProperty("user.dir")).canonicalFile
         val file = generateSequence(start) { it.parentFile }
-            .map { File(it, "desktop/src/main/kotlin/dev/ikna/desktop/$name") }
+            .map { File(it, relativePath) }
             .firstOrNull { it.isFile }
-            ?: error("Could not locate desktop source $name from ${start.path}")
+            ?: error("Could not locate $relativePath from ${start.path}")
         return file.readText()
     }
 }

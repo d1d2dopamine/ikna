@@ -106,12 +106,13 @@ fun SessionPane(
     showBack: Boolean = true,
     decksCollapsed: Boolean = false,
     onToggleDecks: (() -> Unit)? = null,
-    onReportActionChanged: ((() -> Unit)?) -> Unit = {}
+    onReportActionChanged: ((() -> Unit)?) -> Unit = {},
+    decks: List<DeckSummary> = emptyList()
 ) {
     // A deck switch disposes the whole session, including its asynchronous work.
     // An old answer must never advance a newly selected deck's queue.
     key(deckId) {
-        SessionPaneContent(container, settings, palette, deckId, onChanged, onBack, showBack, decksCollapsed, onToggleDecks, onReportActionChanged)
+        SessionPaneContent(container, settings, palette, deckId, onChanged, onBack, showBack, decksCollapsed, onToggleDecks, onReportActionChanged, decks)
     }
 }
 
@@ -126,7 +127,8 @@ private fun SessionPaneContent(
     showBack: Boolean,
     decksCollapsed: Boolean,
     onToggleDecks: (() -> Unit)?,
-    onReportActionChanged: ((() -> Unit)?) -> Unit
+    onReportActionChanged: ((() -> Unit)?) -> Unit,
+    decks: List<DeckSummary>
 ) {
     val scope = rememberCoroutineScope()
     val committedGeneration by container.sessionChanges.generation.collectAsState()
@@ -413,8 +415,13 @@ private fun SessionPaneContent(
         deckTitle = plan?.deckTitle, perCardMs = settings.answerMs.takeIf { it > 0 }?.toLong(),
         reason = plan?.reason ?: dev.ikna.domain.governor.GovernorReason.OK,
         nextDueAt = plan?.nextDueAt, noMoreExtra = noMoreExtra)
-    val sessionDecks by produceState(emptyMap<String, DeckSummary>(), container) {
-        value = runCatching { container.deckRepository.decks().associateBy { it.id } }.getOrDefault(emptyMap())
+    val fallbackDecks by produceState(emptyMap<String, DeckSummary>(), container, decks.isEmpty()) {
+        if (decks.isEmpty()) {
+            value = runCatching { container.deckRepository.decks().associateBy { it.id } }.getOrDefault(emptyMap())
+        }
+    }
+    val sessionDecks = remember(decks, fallbackDecks) {
+        if (decks.isNotEmpty()) decks.associateBy { it.id } else fallbackDecks
     }
     val hotkeys = remember(settings.hotkeys) { HotkeyBindings.decode(settings.hotkeys) }
     // Keyboard discoverability: the hint names the bindings the user actually
@@ -465,12 +472,18 @@ private fun SessionPaneContent(
         // Chrome, hint and card share one reading measure, so the session
         // composes around its phrase; the keyboard hint sits in the counter's
         // own row instead of drifting at a far edge.
+        val topChromeInset = LocalDesktopTitleBarInset.current
         if (!loading && !loadFailed && !invalidated && !sessionChanged && !inspecting) {
-            Column(Modifier.fillMaxWidth().widthIn(max = 680.dp).align(Alignment.CenterHorizontally)) {
+            Column(
+                Modifier
+                    .padding(top = topChromeInset)
+                    .widthIn(max = 680.dp)
+                    .fillMaxWidth()
+                    .align(Alignment.CenterHorizontally)
+            ) {
                 IknaSessionTopBar(presentation)
                 IknaTodayProgress(state = presentation)
             }
-
         }
         BoxWithConstraints(
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -507,6 +520,33 @@ private fun SessionPaneContent(
                 // measures real drag latency and release velocity unchanged.
                 val swipeLine = (cardWidthPx * 0.08f).coerceIn(40f, 112f)
                 val upcoming = cards.getOrNull(index + 1)
+                val currentFirstInQueue = remember(cards, index, current.card.key) {
+                    current.isFirstContact && cards.take(index).none { it.card.key == current.card.key }
+                }
+                val currentLook = remember(settings, current.chunk.packId) {
+                    settings.lookFor(current.chunk.packId)
+                }
+                val currentPromptTranscription = remember(current.promptIpa, current.chunk.lang, mode) {
+                    Phonetics.line(ipa = current.promptIpa, lang = current.chunk.lang, mode = mode)
+                }
+                val currentAnswerTranscription = remember(current.answerIpa, current.chunk.lang, mode) {
+                    Phonetics.line(ipa = current.answerIpa, lang = current.chunk.lang, mode = mode)
+                }
+                val upcomingFirstInQueue = remember(cards, index, upcoming?.card?.key) {
+                    upcoming != null && upcoming.isFirstContact &&
+                        cards.take(index + 1).none { it.card.key == upcoming.card.key }
+                }
+                val upcomingLook = remember(settings, upcoming?.chunk?.packId) {
+                    upcoming?.let { settings.lookFor(it.chunk.packId) }
+                }
+                val upcomingMode = remember(settings, upcoming?.chunk?.packId) {
+                    upcoming?.let { settings.phoneticsFor(it.chunk.packId) }
+                }
+                val upcomingPromptTranscription = remember(upcoming?.promptIpa, upcoming?.chunk?.lang, upcomingMode) {
+                    if (upcoming != null && upcomingMode != null) {
+                        Phonetics.line(ipa = upcoming.promptIpa, lang = upcoming.chunk.lang, mode = upcomingMode)
+                    } else null
+                }
                 Box(Modifier.fillMaxSize().clipToBounds()) {
                     SwipeableCard(
                         key = current.card.key + ":" + index,
@@ -531,19 +571,15 @@ private fun SessionPaneContent(
                         nextContent = upcoming?.let { next ->
                             {
                                 ChunkCard(
-                                    label = S.t(if (next.isFirstContact && cards.take(index + 1).none { it.card.key == next.card.key }) "card.new" else "card.review"),
+                                    label = S.t(if (upcomingFirstInQueue) "card.new" else "card.review"),
                                     language = next.chunk.lang.takeUnless { it == NO_LANG },
                                     deck = sessionDecks[next.chunk.packId],
-                                    look = settings.lookFor(next.chunk.packId),
+                                    look = upcomingLook ?: settings.lookFor(next.chunk.packId),
                                     prompt = next.prompt,
                                     answer = next.answer,
                                     promptTarget = next.promptTarget,
                                     answerTarget = next.answerTarget,
-                                    promptTranscription = Phonetics.line(
-                                        ipa = next.promptIpa,
-                                        lang = next.chunk.lang,
-                                        mode = settings.phoneticsFor(next.chunk.packId)
-                                    ),
+                                    promptTranscription = upcomingPromptTranscription,
                                     answerTranscription = null,
                                     hint = null,
                                     sourceLabel = null,
@@ -557,24 +593,16 @@ private fun SessionPaneContent(
                         }
                     ) {
                         ChunkCard(
-                            label = S.t(if (current.isFirstContact && cards.take(index).none { it.card.key == current.card.key }) "card.new" else "card.review"),
+                            label = S.t(if (currentFirstInQueue) "card.new" else "card.review"),
                             language = current.chunk.lang.takeUnless { it == NO_LANG },
                             deck = sessionDecks[current.chunk.packId],
-                            look = settings.lookFor(current.chunk.packId),
+                            look = currentLook,
                             prompt = current.prompt,
                             answer = current.answer,
                             promptTarget = current.promptTarget,
                             answerTarget = current.answerTarget,
-                            promptTranscription = Phonetics.line(
-                                ipa = current.promptIpa,
-                                lang = current.chunk.lang,
-                                mode = mode
-                            ),
-                            answerTranscription = Phonetics.line(
-                                ipa = current.answerIpa,
-                                lang = current.chunk.lang,
-                                mode = mode
-                            ),
+                            promptTranscription = currentPromptTranscription,
+                            answerTranscription = currentAnswerTranscription,
                             hint = null,
                             sourceLabel = current.sourceId?.let { S.t("src.001") + "Tatoeba #" + it },
                             onSource = current.sourceId?.let { id -> { tatoebaSentenceUrl(id)?.let(::openInBrowser); Unit } },

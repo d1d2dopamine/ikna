@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,7 +55,8 @@ import dev.ikna.ui.theme.dangerFor
 import dev.ikna.ui.theme.iknaWindowShape
 import java.awt.Toolkit
 
-internal const val WINDOWS_TITLE_BAR_HEIGHT = 45
+internal const val WINDOWS_TITLE_BAR_HEIGHT = 38
+internal val LocalDesktopTitleBarInset = compositionLocalOf { 0.dp }
 private enum class WindowMark { MINIMIZE, MAXIMIZE, RESTORE, CLOSE }
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
@@ -71,7 +73,7 @@ fun WindowScope.IknaWindowTitleBar(
     val clickInterval = remember {
         (Toolkit.getDefaultToolkit().getDesktopProperty("awt.multiClickInterval") as? Int)?.toLong() ?: 500L
     }
-    Row(Modifier.fillMaxWidth().height(38.dp)) {
+    Row(Modifier.fillMaxWidth().height(WINDOWS_TITLE_BAR_HEIGHT.dp)) {
         // Controls are siblings, not children of the title surface. The
         // draggable wrapper exists only while floating: a maximized window
         // may still receive a double click to restore, but it must not move.
@@ -143,7 +145,7 @@ private fun WindowButton(mark: WindowMark, label: String, ink: Color, palette: I
         hovered -> colors.hover
         else -> Color.Transparent
     }
-    Box(Modifier.size(width = 42.dp, height = 38.dp).clip(iknaWindowShape()).background(fill)
+    Box(Modifier.size(width = 42.dp, height = WINDOWS_TITLE_BAR_HEIGHT.dp).clip(iknaWindowShape()).background(fill)
         .border(1.dp, if (keyboardFocused) colors.mark else Color.Transparent, iknaWindowShape())
         .semantics { contentDescription = label }
         .hoverable(interaction)
