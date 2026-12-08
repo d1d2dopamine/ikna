@@ -2,6 +2,7 @@ package dev.ikna.desktop
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -79,7 +80,6 @@ import dev.ikna.ui.theme.iknaFrameRadius
 import dev.ikna.ui.theme.iknaInspect
 import dev.ikna.ui.theme.iknaNumberStyle
 import dev.ikna.ui.theme.iknaPointerHand
-import dev.ikna.ui.theme.iknaPressScale
 import dev.ikna.ui.theme.iknaSignalFrame
 import kotlin.math.roundToInt
 
@@ -209,7 +209,14 @@ internal fun DesktopDeckRow(
     var menuOpen by remember(deck.id) { mutableStateOf(false) }
     var menuAnchorOffset by remember(deck.id) { mutableStateOf(IntOffset.Zero) }
 
-    val pressScale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.988f)
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.988f else 1f,
+        animationSpec = if (motionEnabled) tween(
+            durationMillis = dev.ikna.ui.theme.Motion.controlChangeDurationMillis,
+            easing = LinearOutSlowInEasing
+        ) else snap(),
+        label = "desktop-deck-press"
+    )
     val rowTint by animateColorAsState(
         targetValue = when {
             pressed -> controlColors.pressed.copy(alpha = 0.72f)

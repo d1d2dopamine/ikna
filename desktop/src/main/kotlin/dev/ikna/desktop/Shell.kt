@@ -390,6 +390,7 @@ private fun DesktopShell(
 
     BoxWithConstraints(Modifier.fillMaxSize().iknaInspect("DesktopShell")) {
         val wide = maxWidth >= 900.dp
+        val showDockLabels = maxWidth >= 1040.dp
         val decksVisible = if (wide) {
             ui.pane != Pane.SESSION || !ui.studyDecksCollapsed
         } else {
@@ -489,7 +490,7 @@ private fun DesktopShell(
                         selected = ui.pane.homeDestination(),
                         fullWidth = true,
                         onNavigate = ui::navigateHome,
-                        showLabels = maxWidth >= 1040.dp,
+                        showLabels = showDockLabels,
                         leading = {
                             if (ui.pane == Pane.SESSION) {
                                 IknaIconButton(
