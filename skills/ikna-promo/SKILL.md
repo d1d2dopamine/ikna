@@ -168,7 +168,10 @@ handles everything cleanly:
      - Onboarding & Analytics text is crisp, unclipped, and held long enough to read.
      - Zero sliced sidebar slivers, zero clipped buttons or `UNDO` snackbars,
        zero Russian translations in English promos, zero duplicate slogans.
-   - Render final video (`npm run render`). For a fast SFX-only (`nobgm`) export
+   - Render final video (`npm run render`). For GitHub README embedded video
+     attachments (strict **10 MB** upload limit), also export a 2-pass H.264
+     `< 9.5 MB` copy (`-b:v 1320k -maxrate 1900k -preset slow -c:a aac -b:a 128k
+     -movflags +faststart`). For a fast SFX-only (`nobgm`) export
      in ~15 s without re-encoding video, render audio-only WAV
      (`npx remotion render src/index.ts IknaPromo out/nobgm_audio.wav --props='{"bgm":false}' --codec=wav`)
      and mux with `ffmpeg -i out/ikna-promo.mp4 -i out/nobgm_audio.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -movflags +faststart out/ikna-promo-nobgm.mp4`.

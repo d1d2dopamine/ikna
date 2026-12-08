@@ -24,7 +24,7 @@
   <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-Android%20%7C%20Windows%20%7C%20Linux-5A6672?style=for-the-badge&amp;logo=kotlin&amp;logoColor=white&amp;color=5A6672&amp;labelColor=5A6672" alt="Kotlin"></a>
 </p>
 
-https://github.com/user-attachments/assets/bbcd1a1b-3ff4-4cf1-b8da-3099cc0b4da2
+https://github.com/user-attachments/assets/7b7d0a29-7a89-412e-8474-466741cfd6db
 
 | Review | Themes and settings |
 | :---: | :---: |
