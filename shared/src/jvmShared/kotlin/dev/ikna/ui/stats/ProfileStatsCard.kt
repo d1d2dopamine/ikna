@@ -398,8 +398,9 @@ private fun ProfileAvatarPresetCanvas(
                         drawLine(col, Offset(ix, iy - arm), Offset(ix, iy + arm), hairline)
                     }
                 }
-                drawRect(accent.copy(alpha = 0.16f), Offset(step * 2f, step), Size(step, step))
-                drawRect(accent.copy(alpha = 0.60f), Offset(step * 2f, step), Size(step, step), style = Stroke(hairline))
+                val gridCorner = if (rounded) CornerRadius(step * 0.22f) else CornerRadius.Zero
+                drawRoundRect(accent.copy(alpha = 0.16f), Offset(step * 2f, step), Size(step, step), cornerRadius = gridCorner)
+                drawRoundRect(accent.copy(alpha = 0.60f), Offset(step * 2f, step), Size(step, step), cornerRadius = gridCorner, style = Stroke(hairline))
             }
             "prism" -> {
                 drawRect(bg)
@@ -1108,6 +1109,7 @@ private fun ProfileBannerPresetCanvas(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalIknaPalette.current
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -1207,15 +1209,18 @@ private fun ProfileBannerPresetCanvas(
                 // Highlighted coordinate cell on upper-right
                 val cellX = (cols - 3) * stepX
                 val cellY = 1f * stepY
-                drawRect(
+                val cellCorner = if (rounded) CornerRadius(minOf(stepX, stepY) * 0.22f) else CornerRadius.Zero
+                drawRoundRect(
                     color = accent.copy(alpha = 0.10f),
                     topLeft = Offset(cellX, cellY),
-                    size = Size(stepX, stepY)
+                    size = Size(stepX, stepY),
+                    cornerRadius = cellCorner
                 )
-                drawRect(
+                drawRoundRect(
                     color = accent.copy(alpha = 0.45f),
                     topLeft = Offset(cellX, cellY),
                     size = Size(stepX, stepY),
+                    cornerRadius = cellCorner,
                     style = Stroke(width = hairline)
                 )
             }
@@ -1271,7 +1276,8 @@ private fun ProfileBannerPresetCanvas(
                         } else {
                             ink.copy(alpha = (0.05f + density * 0.14f).coerceAtMost(0.20f))
                         }
-                        drawRect(color, Offset(cx, cy), Size(cell, cell))
+                        val dotCorner = if (rounded) CornerRadius(cell * 0.30f) else CornerRadius.Zero
+                        drawRoundRect(color, Offset(cx, cy), Size(cell, cell), cornerRadius = dotCorner)
                     }
                 }
             }
@@ -1763,11 +1769,12 @@ private fun ProfileTabBar(
                             },
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
+                        val indicatorShape = if (LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED) CircleShape else RectangleShape
                         Box(
                             modifier = Modifier
                                 .width(48.dp)
                                 .height(2.dp)
-                                .background(if (isSelected) colors.primary else Color.Transparent)
+                                .background(if (isSelected) colors.primary else Color.Transparent, indicatorShape)
                         )
                     }
                 }
@@ -2099,7 +2106,6 @@ private fun ProfileMetricColumn(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MemoryMaturitySection(
     mature: Int,
@@ -2108,7 +2114,20 @@ private fun MemoryMaturitySection(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
     val studied = (mature + young + learning).coerceAtLeast(1)
+    val matureColor = colors.primary
+    val youngColor = colors.primary.copy(alpha = 0.52f)
+    val learningColor = colors.onSurfaceVariant.copy(alpha = 0.42f)
+    val trackColor = colors.outline.copy(alpha = 0.20f)
+    val segments = remember(mature, young, learning, matureColor, youngColor, learningColor) {
+        listOf(
+            mature to matureColor,
+            young to youngColor,
+            learning to learningColor
+        ).filter { it.first > 0 }
+    }
+
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2126,43 +2145,106 @@ private fun MemoryMaturitySection(
                 color = colors.onSurfaceVariant
             )
         }
-        Canvas(modifier = Modifier.fillMaxWidth().height(6.dp)) {
-            val totalF = studied.toFloat()
-            val mW = size.width * (mature / totalF)
-            val yW = size.width * (young / totalF)
-            val lW = (size.width - mW - yW).coerceAtLeast(0f)
-            drawRect(colors.outline.copy(alpha = 0.22f), size = size)
-            if (mW > 0f) drawRect(colors.primary, topLeft = Offset.Zero, size = Size(mW, size.height))
-            if (yW > 0f) drawRect(colors.primary.copy(alpha = 0.48f), topLeft = Offset(mW, 0f), size = Size(yW, size.height))
-            if (lW > 0f) drawRect(colors.onSurfaceVariant.copy(alpha = 0.42f), topLeft = Offset(mW + yW, 0f), size = Size(lW, size.height))
-        }
-        FlowRow(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            MaturityLegendItem(colors.primary, S.t("prof.kpi_mature"), mature)
-            MaturityLegendItem(colors.primary.copy(alpha = 0.48f), S.t("prof.stage_young"), young)
-            MaturityLegendItem(colors.onSurfaceVariant.copy(alpha = 0.42f), S.t("prof.stage_learning"), learning)
+            Box(
+                modifier = Modifier.size(72.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val strokePx = 7.dp.toPx()
+                    val inset = strokePx / 2f
+                    val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                    val arcTopLeft = Offset(inset, inset)
+                    val cap = if (rounded) StrokeCap.Round else StrokeCap.Butt
+                    val ringStroke = Stroke(width = strokePx, cap = cap)
+                    drawArc(
+                        color = trackColor,
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx)
+                    )
+                    if (segments.size == 1) {
+                        drawArc(
+                            color = segments[0].second,
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokePx)
+                        )
+                    } else if (segments.isNotEmpty()) {
+                        val gapDeg = if (rounded) 15f else 4f
+                        val usableDeg = (360f - gapDeg * segments.size).coerceAtLeast(30f)
+                        val minSweep = if (rounded) 2f else 4f
+                        val rawSweeps = FloatArray(segments.size) { i ->
+                            (usableDeg * (segments[i].first.toFloat() / studied.toFloat())).coerceAtLeast(minSweep)
+                        }
+                        val sweepSum = rawSweeps.sum()
+                        val scale = if (sweepSum > usableDeg) usableDeg / sweepSum else 1f
+                        var startAngle = -90f + gapDeg / 2f
+                        for (i in segments.indices) {
+                            val sweep = rawSweeps[i] * scale
+                            drawArc(
+                                color = segments[i].second,
+                                startAngle = startAngle,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                topLeft = arcTopLeft,
+                                size = arcSize,
+                                style = ringStroke
+                            )
+                            startAngle += sweep + gapDeg
+                        }
+                    }
+                }
+                Text(
+                    text = studied.toString(),
+                    style = iknaNumberStyle(MaterialTheme.typography.titleMedium, strong = true),
+                    color = colors.onBackground
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                MaturityLegendRow(matureColor, S.t("prof.kpi_mature"), mature)
+                MaturityLegendRow(youngColor, S.t("prof.stage_young"), young)
+                MaturityLegendRow(learningColor, S.t("prof.stage_learning"), learning)
+            }
         }
     }
 }
 
 @Composable
-private fun MaturityLegendItem(dotColor: Color, label: String, count: Int) {
+private fun MaturityLegendRow(dotColor: Color, label: String, count: Int) {
     val colors = MaterialTheme.colorScheme
     val dotShape = if (LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED) CircleShape else RectangleShape
     Row(
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.size(6.dp).background(dotColor, dotShape))
+        Box(modifier = Modifier.size(7.dp).background(dotColor, dotShape))
         Text(
-            text = "$label $count",
+            text = label,
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant,
             maxLines = 1,
-            softWrap = false
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = count.toString(),
+            style = iknaNumberStyle(MaterialTheme.typography.labelSmall, strong = true),
+            color = colors.onBackground
         )
     }
 }
@@ -2174,11 +2256,13 @@ private fun ForecastBarsSection(
 ) {
     val colors = MaterialTheme.colorScheme
     val maxDue = (forecast.maxOrNull() ?: 1).coerceAtLeast(1)
-    val barShape = if (LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED) {
-        RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)
+    val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
+    val barShape = if (rounded) {
+        RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 2.dp, bottomEnd = 2.dp)
     } else {
         RoundedCornerShape(0.dp)
     }
+    val emptyBarShape = if (rounded) RoundedCornerShape(1.dp) else RoundedCornerShape(0.dp)
     val uDay = S.t("prof.unit_day")
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2205,7 +2289,7 @@ private fun ForecastBarsSection(
                 verticalAlignment = Alignment.Bottom
             ) {
                 forecast.forEachIndexed { idx, due ->
-                    val barHeight = if (due > 0) (34f * (due.toFloat() / maxDue.toFloat())).coerceAtLeast(4f).dp else 2.dp
+                    val barHeight = if (due > 0) (34f * (due.toFloat() / maxDue.toFloat())).coerceAtLeast(5f).dp else 2.dp
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -2229,7 +2313,7 @@ private fun ForecastBarsSection(
                                         idx == 0 -> colors.primary
                                         else -> colors.primary.copy(alpha = 0.45f)
                                     },
-                                    shape = barShape
+                                    shape = if (due > 0) barShape else emptyBarShape
                                 )
                         )
                     }

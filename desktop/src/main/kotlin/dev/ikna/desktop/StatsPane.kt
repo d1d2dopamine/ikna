@@ -14,9 +14,13 @@ import javax.swing.JOptionPane
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.IknaSettings
@@ -225,38 +229,45 @@ fun StatsPane(
             selectedTab == ProfileTab.ANALYTICS -> {
                 dev.ikna.ui.theme.IknaDashedRule(verticalPadding = dev.ikna.ui.theme.Space.xs)
                 Spacer(Modifier.height(4.dp))
-                dev.ikna.ui.theme.IknaTextButton(
-                    label = S.t(if (showJournalDetails) "prof.details_hide" else "prof.details_show"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    horizontalPadding = 0.dp,
-                    onClick = { showJournalDetails = !showJournalDetails }
-                )
-                if (showJournalDetails) {
-                    Spacer(Modifier.height(12.dp))
-                    IknaStatsExportAction(enabled = !exporting) { days, format ->
-                        val chooser = JFileChooser().apply { selectedFile = File("ikna-statistics.${format.extension}") }
-                        if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-                            val destination = chooser.selectedFile
-                            if (!destination.exists() || JOptionPane.showConfirmDialog(
-                                chooser, destination.path, S.t("stats.save"), JOptionPane.YES_NO_OPTION
-                            ) == JOptionPane.YES_OPTION) {
-                                exporting = true
-                                exportFailed = false
-                                scope.launch {
-                                    try {
-                                        val content = container.studyStatsRepository.export(days, format)
-                                        withContext(Dispatchers.IO) { destination.writeText(content, Charsets.UTF_8) }
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Exception) {
-                                        exportFailed = true
-                                    } finally {
-                                        exporting = false
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    dev.ikna.ui.theme.IknaTextButton(
+                        label = S.t(if (showJournalDetails) "prof.details_hide" else "prof.details_show"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        horizontalPadding = 0.dp,
+                        onClick = { showJournalDetails = !showJournalDetails }
+                    )
+                    if (showJournalDetails) {
+                        IknaStatsExportAction(enabled = !exporting) { days, format ->
+                            val chooser = JFileChooser().apply { selectedFile = File("ikna-statistics.${format.extension}") }
+                            if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
+                                val destination = chooser.selectedFile
+                                if (!destination.exists() || JOptionPane.showConfirmDialog(
+                                    chooser, destination.path, S.t("stats.save"), JOptionPane.YES_NO_OPTION
+                                ) == JOptionPane.YES_OPTION) {
+                                    exporting = true
+                                    exportFailed = false
+                                    scope.launch {
+                                        try {
+                                            val content = container.studyStatsRepository.export(days, format)
+                                            withContext(Dispatchers.IO) { destination.writeText(content, Charsets.UTF_8) }
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            exportFailed = true
+                                        } finally {
+                                            exporting = false
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                }
+                if (showJournalDetails) {
                     if (exportFailed) Text(S.t("share.003"))
                     Spacer(Modifier.height(12.dp))
                     dev.ikna.ui.stats.IknaStudyStatsContent(requireNotNull(snapshot))

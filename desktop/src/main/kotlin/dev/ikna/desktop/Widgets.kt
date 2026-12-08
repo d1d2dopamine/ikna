@@ -97,7 +97,7 @@ fun RailButton(
                     .align(Alignment.CenterStart)
                     .width(2.dp)
                     .height(28.dp)
-                    .background(palette.accent)
+                    .background(palette.accent, dev.ikna.ui.theme.iknaControlShape())
             )
         }
         IknaGlyphIcon(

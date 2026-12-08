@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -449,6 +450,7 @@ fun IknaCatalogDeckRow(
 			IknaTextButton(label = S.t("load.002"), onClick = onRetryPlan, enabled = !blocked)
 		}
 		resultNote?.let { note ->
+			val noteShape = iknaControlShape()
 			Spacer(Modifier.height(Space.md))
 			Text(
 				text = note,
@@ -456,7 +458,8 @@ fun IknaCatalogDeckRow(
 				color = ink,
 				modifier = Modifier.fillMaxWidth()
 					.semantics { liveRegion = LiveRegionMode.Polite }
-					.background(MaterialTheme.colorScheme.surface)
+					.clip(noteShape)
+					.background(MaterialTheme.colorScheme.surface, noteShape)
 					.padding(Space.md)
 			)
 		}

@@ -124,6 +124,7 @@ fun Modifier.iknaInspect(name: String): Modifier {
         onDispose { state.hide(token) }
     }
 
+    val rounded = LocalIknaAppearanceVariant.current == dev.ikna.data.prefs.IknaAppearanceVariant.ROUNDED
     return this
         // This shared Foundation primitive already powers the app's desktop
         // button hover states and also compiles for Android. A desktop-only
@@ -132,8 +133,10 @@ fun Modifier.iknaInspect(name: String): Modifier {
         .drawWithContent {
             drawContent()
             if (active) {
-                drawRect(
+                val radius = if (rounded) 8.dp.toPx() else 0f
+                drawRoundRect(
                     color = outline.copy(alpha = 0.82f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
                     style = Stroke(width = 1.dp.toPx())
                 )
             }

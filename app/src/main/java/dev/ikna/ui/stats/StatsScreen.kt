@@ -12,10 +12,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -271,23 +274,30 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
                 selectedTab == ProfileTab.ANALYTICS -> {
                     dev.ikna.ui.theme.IknaDashedRule(verticalPadding = dev.ikna.ui.theme.Space.xs)
                     Spacer(Modifier.height(4.dp))
-                    dev.ikna.ui.theme.IknaTextButton(
-                        label = S.t(if (showJournalDetails) "prof.details_hide" else "prof.details_show"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        horizontalPadding = 0.dp,
-                        onClick = { showJournalDetails = !showJournalDetails }
-                    )
-                    if (showJournalDetails) {
-                        Spacer(Modifier.height(12.dp))
-                        IknaStatsExportAction(enabled = pending == null && !exporting) { days, format ->
-                            exportFailed = false
-                            pending = days to format
-                            save.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = format.mimeType
-                                putExtra(Intent.EXTRA_TITLE, "ikna-statistics.${format.extension}")
-                            })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        dev.ikna.ui.theme.IknaTextButton(
+                            label = S.t(if (showJournalDetails) "prof.details_hide" else "prof.details_show"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            horizontalPadding = 0.dp,
+                            onClick = { showJournalDetails = !showJournalDetails }
+                        )
+                        if (showJournalDetails) {
+                            IknaStatsExportAction(enabled = pending == null && !exporting) { days, format ->
+                                exportFailed = false
+                                pending = days to format
+                                save.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                    type = format.mimeType
+                                    putExtra(Intent.EXTRA_TITLE, "ikna-statistics.${format.extension}")
+                                })
+                            }
                         }
+                    }
+                    if (showJournalDetails) {
                         if (exportFailed) {
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -296,7 +306,7 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(12.dp))
                         IknaStudyStatsContent(requireNotNull(snapshot))
                     }
                 }

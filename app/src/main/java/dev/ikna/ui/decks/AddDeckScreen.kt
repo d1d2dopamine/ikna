@@ -657,10 +657,11 @@ fun AddDeckScreen(
 				Spacer(Modifier.height(Space.lg))
 				val shown = if (busy) S.t("add.017") else note
 				if (shown != null) {
+					val noteShape = dev.ikna.ui.theme.iknaCardShape()
 					Box(
 						modifier = Modifier
 							.fillMaxWidth()
-							.background(MaterialTheme.colorScheme.surface)
+							.background(MaterialTheme.colorScheme.surface, noteShape)
 							.padding(Space.md)
 					) {
 						Text(
