@@ -154,6 +154,12 @@ fun BrowseScreen(
                     }
                 }
             }
+            if (!state.loading && !state.loadFailed && state.queue.isNotEmpty()) {
+                dev.ikna.ui.theme.IknaScrollToTopButton(
+                    listState = listState,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(Space.lg)
+                )
+            }
         }
 
         IknaBottomBar {

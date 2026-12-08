@@ -816,6 +816,7 @@ val STRINGS_PT: Map<String, String> = linkedMapOf(
     "a11y.017" to "Abrir a fonte",
     "a11y.018" to "Abrir o baralho",
     "a11y.019" to "Abrir os cartões de hoje",
+    "a11y.020" to "Voltar ao topo",
     "progress.001" to "HOJE",
     "progress.002" to "BARALHO",
     "inspector.001" to "Inspetor de elementos",

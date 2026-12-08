@@ -948,6 +948,10 @@ fun SettingsPane(
                     }
                 }
             }
+            dev.ikna.ui.theme.IknaScrollToTopButton(
+                scrollState = scrollState,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(Space.lg)
+            )
         }
     }
 }

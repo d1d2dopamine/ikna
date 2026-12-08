@@ -178,6 +178,12 @@ fun BrowsePane(
                     }
                 }
             }
+            if (!loading && !loadFailed && cards.isNotEmpty()) {
+                dev.ikna.ui.theme.IknaScrollToTopButton(
+                    listState = listState,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(Space.lg)
+                )
+            }
         }
 
         if (!dev.ikna.ui.theme.LocalIknaUnifiedFooter.current) {

@@ -1065,6 +1065,12 @@ fun SettingsScreen(
                 Spacer(Modifier.height(40.dp))
             }
         }
+        dev.ikna.ui.theme.IknaScrollToTopButton(
+            scrollState = scrollState,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = Space.lg, bottom = BarHeight + Space.md)
+        )
         IknaBottomBar(modifier = Modifier.align(Alignment.BottomCenter)) {
             IknaIconButton(glyph = IknaGlyph.BACK, onClick = onBack, label = S.t("a11y.001"))
         }

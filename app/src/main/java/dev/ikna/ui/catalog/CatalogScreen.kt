@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -244,6 +245,7 @@ fun CatalogScreen(
 
 	val ink = MaterialTheme.colorScheme.onBackground
 	val muted = MaterialTheme.colorScheme.onSurfaceVariant
+	val listState = rememberLazyListState()
 
 	Box(modifier = Modifier.fillMaxSize()) {
 		dev.ikna.ui.theme.IknaBrandPatternBackdrop(intensity = 0.65f)
@@ -275,6 +277,7 @@ fun CatalogScreen(
 
 			// Keep work/state above the lazy viewport: scrolling a row out never cancels its download.
 			LazyColumn(
+				state = listState,
 				modifier = Modifier
 					.weight(1f)
 					.fillMaxWidth()
@@ -525,6 +528,12 @@ fun CatalogScreen(
 				item(key = "catalog-bottom-space") { Spacer(Modifier.height(Space.xxl)) }
 			}
 		}
+		dev.ikna.ui.theme.IknaScrollToTopButton(
+			listState = listState,
+			modifier = Modifier
+				.align(Alignment.BottomEnd)
+				.padding(end = Edge, bottom = BarHeight + Space.md)
+		)
 		IknaBottomBar(modifier = Modifier.align(Alignment.BottomCenter)) {
 			IknaIconButton(glyph = IknaGlyph.BACK, onClick = onBack, label = S.t("a11y.001"))
 		}

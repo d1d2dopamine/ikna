@@ -103,7 +103,7 @@ import kotlin.math.floor
  * back through the side door.
  */
 enum class IknaGlyph {
-    SPARK, BROWSE, BARS, PROFILE, SLIDERS, GEAR, PLUS, BACK, FORWARD, SOUND, DOTS, SEARCH, DECK_PANEL, SUPPORT,
+    SPARK, BROWSE, BARS, PROFILE, SLIDERS, GEAR, PLUS, BACK, FORWARD, ARROW_UP, SOUND, DOTS, SEARCH, DECK_PANEL, SUPPORT,
     UNDO, CLOSE, CHECK, PALETTE, GLOBE, FONT, KEYBOARD, BELL, UPDATE, DATA, ADVANCED, LOCAL, PRIVACY, MEMORY
 }
 
@@ -338,6 +338,14 @@ fun IknaGlyphIcon(
                 drawLine(color, Offset(x(1f), y), tip, strokeWidth = w, cap = lineCap)
                 drawLine(color, tip, Offset(x(0.46f), s * 0.12f), strokeWidth = w, cap = lineCap)
                 drawLine(color, tip, Offset(x(0.46f), s * 0.88f), strokeWidth = w, cap = lineCap)
+            }
+            IknaGlyph.ARROW_UP -> {
+                val w = s * 0.12f
+                val x = s * 0.5f
+                val tip = Offset(x, s * 0.12f)
+                drawLine(color, Offset(x, s * 0.88f), tip, strokeWidth = w, cap = lineCap)
+                drawLine(color, tip, Offset(s * 0.16f, s * 0.46f), strokeWidth = w, cap = lineCap)
+                drawLine(color, tip, Offset(s * 0.84f, s * 0.46f), strokeWidth = w, cap = lineCap)
             }
             IknaGlyph.UNDO -> {
                 val w = s * 0.11f

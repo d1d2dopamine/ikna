@@ -509,6 +509,7 @@ val STRINGS_FR: Map<String, String> = mapOf(
     "a11y.017" to "Ouvrir la source",
     "a11y.018" to "Ouvrir le paquet",
     "a11y.019" to "Ouvrir les cartes du jour",
+    "a11y.020" to "Haut de page",
     "progress.001" to "AUJOURD’HUI",
     "progress.002" to "PAQUET",
     "inspector.001" to "Inspecteur d’éléments",

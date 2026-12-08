@@ -3,6 +3,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -66,12 +67,19 @@ fun DesktopScrollablePane(title: String, onBack: () -> Unit,
     backdropIntensity: Float = 0.72f,
     content: @Composable ColumnScope.() -> Unit) {
     DesktopPaneFrame(title, onBack, titleStyle, icon = icon, backdropIntensity = backdropIntensity) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 40.dp)) {
-            Spacer(Modifier.height(Space.md))
-            // The reading measure centres in the pane instead of hugging the
-            // deck list: on a wide window the empty side is intentional space.
-            Column(Modifier.widthIn(max = readingWidth).fillMaxWidth().align(Alignment.CenterHorizontally), content = content)
-            Spacer(Modifier.height(Space.xxl))
+        val scrollState = rememberScrollState()
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 40.dp)) {
+                Spacer(Modifier.height(Space.md))
+                // The reading measure centres in the pane instead of hugging the
+                // deck list: on a wide window the empty side is intentional space.
+                Column(Modifier.widthIn(max = readingWidth).fillMaxWidth().align(Alignment.CenterHorizontally), content = content)
+                Spacer(Modifier.height(Space.xxl))
+            }
+            IknaScrollToTopButton(
+                scrollState = scrollState,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(Space.lg)
+            )
         }
     }
 }
@@ -84,12 +92,18 @@ fun DesktopLazyPane(title: String, onBack: () -> Unit,
     icon: IknaGlyph? = null,
     content: LazyListScope.() -> Unit) {
     DesktopPaneFrame(title, onBack, titleStyle, icon = icon) {
+        val listState = rememberLazyListState()
         Box(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.widthIn(max = readingWidth).fillMaxWidth().fillMaxHeight()
                     .align(Alignment.TopCenter),
                 contentPadding = PaddingValues(top = Space.md, bottom = Space.xxl),
                 content = content
+            )
+            IknaScrollToTopButton(
+                listState = listState,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(vertical = Space.lg)
             )
         }
     }

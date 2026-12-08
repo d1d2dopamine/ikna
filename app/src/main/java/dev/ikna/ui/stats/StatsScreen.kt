@@ -206,12 +206,13 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
         }
     }
 
+    val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize()) {
         dev.ikna.ui.theme.IknaBrandPatternBackdrop(intensity = 0.26f)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = EDGE)
         ) {
             Spacer(Modifier.height(24.dp))
@@ -316,6 +317,12 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
             Spacer(Modifier.height(96.dp))
         }
 
+        dev.ikna.ui.theme.IknaScrollToTopButton(
+            scrollState = scrollState,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = EDGE, bottom = dev.ikna.ui.theme.BarHeight + dev.ikna.ui.theme.Space.md)
+        )
         IknaBottomBar(modifier = Modifier.align(Alignment.BottomCenter)) {
             IknaIconButton(glyph = IknaGlyph.BACK, onClick = onBack, label = S.t("a11y.001"))
         }

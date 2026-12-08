@@ -816,6 +816,7 @@ val STRINGS_ES: Map<String, String> = mapOf(
     "a11y.017" to "Abrir la fuente",
     "a11y.018" to "Abrir el mazo",
     "a11y.019" to "Abrir las tarjetas de hoy",
+    "a11y.020" to "Volver arriba",
     "progress.001" to "HOY",
     "progress.002" to "MAZO",
     "inspector.001" to "Inspector de elementos",
