@@ -27,7 +27,7 @@ fun IknaStudyStatsContent(snapshot: StudyStats) {
     val period = if (days == 7) snapshot.week else snapshot.month
     Column(Modifier.fillMaxWidth()) {
         snapshot.nextDueAt?.let { next ->
-            val formatter = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.forLanguageTag(S.lang))
+            val formatter = remember(S.lang) { DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.forLanguageTag(S.lang)) }
             Text(S.t("stats.next") + " " + formatter.format(Instant.ofEpochMilli(next).atZone(ZoneId.of(snapshot.zone))),
                 style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(Space.md))
@@ -55,8 +55,8 @@ fun IknaStudyStatsContent(snapshot: StudyStats) {
         IknaTextButton(S.t(if (showExplanation) "study.015" else "study.008"),
             onClick = { showExplanation = !showExplanation })
         if (showExplanation) {
-            val zone = ZoneId.of(snapshot.zone)
-            val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.forLanguageTag(S.lang))
+            val zone = remember(snapshot.zone) { ZoneId.of(snapshot.zone) }
+            val formatter = remember(S.lang) { DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.forLanguageTag(S.lang)) }
             Text(studyText("study.021",
                 "from" to formatter.format(Instant.ofEpochMilli(period.from).atZone(zone)),
                 "to" to formatter.format(Instant.ofEpochMilli(period.until).atZone(zone)),

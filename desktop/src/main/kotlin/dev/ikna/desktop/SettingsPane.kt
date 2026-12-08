@@ -640,8 +640,18 @@ fun SettingsPane(
                                         color = palette.muted
                                     )
                                     IknaButton(label = S.t("set.136"), palette = palette) {
-                                        save { container.settings.clearSuppressed() }
-                                        dataNote = S.t("set.137")
+                                        scope.launch {
+                                            try {
+                                                container.settings.clearSuppressed()
+                                                container.learningRepository.invalidatePlan()
+                                                dataNote = S.t("set.137")
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                logLine("clear suppressed failed: " + error)
+                                                dataNote = S.t("set.057")
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -796,7 +806,7 @@ fun SettingsPane(
                                             ) {
                                                 scope.launch {
                                                     try {
-                                                        container.resetProgress()
+                                                        withContext(Dispatchers.IO) { container.resetProgress() }
                                                         advancedNote = S.t("set.081")
                                                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                                         throw cancelled

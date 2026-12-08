@@ -51,6 +51,7 @@ import dev.ikna.ui.theme.IknaPalette
 import dev.ikna.ui.theme.IknaProgress
 import dev.ikna.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -85,12 +86,21 @@ fun DeckPane(
     val scope = rememberCoroutineScope()
     var deck by remember(deckId) { mutableStateOf<DeckSummary?>(null) }
     var title by remember(deckId) { mutableStateOf("") }
+    var pendingRename by remember(deckId) { mutableStateOf<String?>(null) }
     var confirmDelete by remember(deckId) { mutableStateOf(false) }
     var reload by remember(deckId) { mutableStateOf(0) }
     var adding by remember(deckId) { mutableStateOf(false) }
     var note by remember(deckId) { mutableStateOf<String?>(null) }
     var actionNotice by remember(deckId) { mutableStateOf<String?>(null) }
     var changing by remember(deckId) { mutableStateOf(false) }
+
+    LaunchedEffect(deckId, pendingRename) {
+        val target = pendingRename ?: return@LaunchedEffect
+        delay(250L)
+        runCatching { container.deckRepository.rename(deckId, target) }
+            .onFailure { logLine("rename failed: " + it) }
+        onChanged()
+    }
 
 
     LaunchedEffect(deckId, reload) {
@@ -278,11 +288,7 @@ fun DeckPane(
                         BasicTextField(value = title, onValueChange = { raw ->
                             val value = raw.take(dev.ikna.data.repo.DeckRepository.MAX_TITLE)
                             title = value; deck = deck?.copy(title = value)
-                            scope.launch {
-                                runCatching { container.deckRepository.rename(deckId, value) }
-                                    .onFailure { logLine("rename failed: " + it) }
-                                onChanged()
-                            }
+                            pendingRename = value
                         }, singleLine = true, textStyle = MaterialTheme.typography.titleMedium.copy(color = palette.ink),
                             cursorBrush = SolidColor(palette.ink), modifier = Modifier.fillMaxWidth())
                     }

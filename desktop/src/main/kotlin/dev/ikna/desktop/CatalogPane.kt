@@ -120,7 +120,11 @@ fun CatalogPane(
     }
 
     val current = index
-    val decks = current?.let { decksFor(it, filter) }.orEmpty()
+    val decks = remember(current, filter) { current?.let { decksFor(it, filter) }.orEmpty() }
+    val collectionCounts = remember(current) {
+        if (current == null) emptyMap()
+        else CATALOG_COLLECTIONS.associateWith { collectionDeckCount(current, it) }
+    }
 
     // The pane owns jobs and status; lazy row disposal only releases the presentation.
     DesktopLazyPane(S.t("cat.001"), onBack, icon = dev.ikna.ui.theme.IknaGlyph.BROWSE) {
@@ -176,9 +180,23 @@ fun CatalogPane(
             }
             else -> {
                 val activeCollection = filter.collection.ifEmpty { COLLECTION_EVERYDAY }
-                val collectionCounts = CATALOG_COLLECTIONS.associateWith { collectionDeckCount(current, it) }
                 val collectionHasDecks = (collectionCounts[activeCollection] ?: 0) > 0
                 item(key = "catalog-filters") {
+                    val learnableOptions = remember(current, activeCollection) {
+                        learnableLangs(current, activeCollection)
+                    }
+                    val meaningOptions = remember(current, filter.lang, activeCollection) {
+                        meaningLangsFor(current, filter.lang, activeCollection)
+                    }
+                    val subjectOptions = remember(current, filter) {
+                        subjectsFor(current, filter)
+                    }
+                    val levelOptions = remember(current, filter) {
+                        levelsFor(current, filter)
+                    }
+                    val tier = remember(current, filter.lang, filter.meaningLang, activeCollection) {
+                        tierOf(current, filter.lang, filter.meaningLang, activeCollection)
+                    }
                     Column(Modifier.fillMaxWidth()) {
                         Text(
                             text = S.t("cat.026") + current.builtAt,
@@ -200,7 +218,7 @@ fun CatalogPane(
                             Spacer(Modifier.height(Space.sm))
                             FilterRow(
                                 title = S.t("cat.007"),
-                                values = learnableLangs(current, activeCollection),
+                                values = learnableOptions,
                                 selected = filter.lang.ifEmpty { null },
                                 palette = palette,
                                 labelOf = { it.uppercase() },
@@ -208,7 +226,7 @@ fun CatalogPane(
                             )
                             FilterRow(
                                 title = S.t("cat.008"),
-                                values = meaningLangsFor(current, filter.lang, activeCollection),
+                                values = meaningOptions,
                                 selected = filter.meaningLang.ifEmpty { null },
                                 palette = palette,
                                 labelOf = { it.uppercase() },
@@ -216,7 +234,7 @@ fun CatalogPane(
                             )
                             FilterRow(
                                 title = S.t("cat.009"),
-                                values = subjectsFor(current, filter),
+                                values = subjectOptions,
                                 selected = filter.subject.ifEmpty { null },
                                 palette = palette,
                                 labelOf = { it },
@@ -224,7 +242,7 @@ fun CatalogPane(
                             )
                             FilterRow(
                                 title = S.t("cat.010"),
-                                values = levelsFor(current, filter),
+                                values = levelOptions,
                                 selected = filter.level.ifEmpty { null },
                                 palette = palette,
                                 labelOf = { levelLabel(it) },
@@ -233,7 +251,6 @@ fun CatalogPane(
 
                             // How well this pair is served, computed by the
                             // pipeline rather than decided here.
-                            val tier = tierOf(current, filter.lang, filter.meaningLang, activeCollection)
                             if (filter.lang.isNotEmpty() && filter.meaningLang.isNotEmpty()) {
                                 Spacer(Modifier.height(Space.md))
                                 Text(

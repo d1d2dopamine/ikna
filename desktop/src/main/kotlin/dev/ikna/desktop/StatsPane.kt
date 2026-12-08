@@ -50,9 +50,10 @@ fun StatsPane(
     var reload by remember { mutableStateOf(0) }
     var selectedTab by remember { mutableStateOf(ProfileTab.OVERVIEW) }
     var showJournalDetails by remember { mutableStateOf(false) }
-    val changeToken by container.studyStatsRepository.observeChanges().collectAsState(initial = 0L)
+    val changeToken by container.studyStatsRepository.observeChanges().collectAsState(initial = null)
     val syncGeneration by container.sessionChanges.generation.collectAsState()
     LaunchedEffect(reload, changeToken, syncGeneration) {
+        if (changeToken == null) return@LaunchedEffect
         failed = false
         try {
             snapshot = container.studyStatsRepository.load()

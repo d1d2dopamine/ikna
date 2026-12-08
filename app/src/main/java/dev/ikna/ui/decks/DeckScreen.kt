@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ikna.AppContainer
 import dev.ikna.data.prefs.IknaSettings
@@ -59,6 +60,7 @@ import dev.ikna.ui.theme.IknaTextButton
 import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -87,9 +89,16 @@ fun DeckScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var deck by remember { mutableStateOf<DeckSummary?>(null) }
+    var pendingRename by remember(deckId) { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var actionNotice by remember(deckId) { mutableStateOf<String?>(null) }
     var changing by remember(deckId) { mutableStateOf(false) }
+
+    LaunchedEffect(deckId, pendingRename) {
+        val target = pendingRename ?: return@LaunchedEffect
+        delay(250L)
+        container.deckRepository.rename(deckId, target)
+    }
 
 
     // Deleting takes two taps on the same button rather than a dialog, the way
@@ -162,6 +171,7 @@ fun DeckScreen(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = Space.xs)
                 )
             }
@@ -299,9 +309,7 @@ fun DeckScreen(
                                     onValueChange = { raw ->
                                         val value = raw.take(DeckRepository.MAX_TITLE)
                                         deck = deck?.copy(title = value)
-                                        scope.launch {
-                                            container.deckRepository.rename(deckId, value)
-                                        }
+                                        pendingRename = value
                                     },
                                     textStyle = MaterialTheme.typography.titleMedium.copy(
                                         color = MaterialTheme.colorScheme.onBackground

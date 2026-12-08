@@ -129,7 +129,7 @@ private fun Block(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (label != null) Label(label)
+            if (label != null) Label(label, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.weight(1f))
             Text(
                 text = if (open) "\u2212" else "?",
@@ -276,11 +276,12 @@ private fun StatsDivider() {
 }
 
 @Composable
-private fun Label(text: String) {
+private fun Label(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
     )
 }
 
@@ -295,8 +296,8 @@ private fun ActivityMap(days: List<Boolean>) {
     val accent = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
     // Repository order is most recent first; drawing goes the other way round.
-    val ordered = days.reversed()
-    val description = activityDescription(days)
+    val ordered = remember(days) { days.reversed() }
+    val description = remember(days, S.lang, S.pseudo) { activityDescription(days) }
     val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
 
     Canvas(
@@ -329,8 +330,8 @@ private fun HourBars(hours: List<HourSlice>, bestHour: Int) {
     val accent = MaterialTheme.colorScheme.primary
     val faint = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
     val empty = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)
-    val byHour = hours.associateBy { it.hour }
-    val description = hoursDescription(hours, bestHour)
+    val byHour = remember(hours) { hours.associateBy { it.hour } }
+    val description = remember(hours, bestHour, S.lang, S.pseudo) { hoursDescription(hours, bestHour) }
     val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -395,7 +396,7 @@ private fun ForecastBlock(forecast: List<Int>) {
             ) { open = !open }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Label(S.t("stats.010"))
+            Label(S.t("stats.010"), modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.weight(1f))
             Text(
                 text = if (open) "\u2212" else "?",
@@ -417,7 +418,8 @@ private fun ForecastBlock(forecast: List<Int>) {
                 Text(
                     text = S.t("stats.033"),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
@@ -432,7 +434,8 @@ private fun ForecastBlock(forecast: List<Int>) {
 
 @Composable
 private fun ForecastBars(values: List<Int>) {
-    val description = forecastDescription(values)
+    val description = remember(values, S.lang, S.pseudo) { forecastDescription(values) }
+    val peak = remember(values) { (values.maxOrNull() ?: 0).coerceAtLeast(1) }
     val accent = MaterialTheme.colorScheme.primary
     val base = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
     val rounded = LocalIknaAppearanceVariant.current == IknaAppearanceVariant.ROUNDED
@@ -445,7 +448,6 @@ private fun ForecastBars(values: List<Int>) {
                 .semantics { contentDescription = description }
         ) {
             if (values.isEmpty()) return@Canvas
-            val peak = (values.maxOrNull() ?: 0).coerceAtLeast(1)
             val gap = size.width * 0.014f
             val cell = (size.width - gap * (values.size - 1)) / values.size
             val corner = CornerRadius(if (rounded) cell / 2f else 0f)

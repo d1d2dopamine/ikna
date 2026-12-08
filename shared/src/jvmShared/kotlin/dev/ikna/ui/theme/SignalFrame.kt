@@ -278,6 +278,10 @@ internal fun BoxScope.SignalFrameOverlay(coordinator: SignalFrameCoordinator) {
         val stroke = 1.dp.toPx()
         val edge = SIGNAL_FRAME_OUTER_GAP.toPx() + stroke / 2f
 
+        val highlightStroke = Stroke(
+            width = stroke * 1.5f,
+            cap = StrokeCap.Round
+        )
         coordinator.outerEntries().forEach { entry ->
             val bounds = entry.boundsInRoot ?: return@forEach
             val alpha = entry.alphaState?.value ?: 0f
@@ -293,10 +297,7 @@ internal fun BoxScope.SignalFrameOverlay(coordinator: SignalFrameCoordinator) {
                 topLeft = Offset(left, top),
                 size = Size(width, height),
                 cornerRadius = CornerRadius(radius, radius),
-                style = Stroke(
-                    width = stroke * 1.5f,
-                    cap = StrokeCap.Round
-                )
+                style = highlightStroke
             )
         }
     }

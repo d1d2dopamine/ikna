@@ -340,6 +340,21 @@ fun CatalogScreen(
 							)
 
 							if (collectionHasDecks) {
+								val learnableOptions = remember(list, activeCollection) {
+									learnableLangs(list, activeCollection)
+								}
+								val meaningOptions = remember(list, filter.lang, activeCollection) {
+									meaningLangsFor(list, filter.lang, activeCollection)
+								}
+								val subjects = remember(list, filter) {
+									subjectsFor(list, filter)
+								}
+								val levels = remember(list, filter) {
+									levelsFor(list, filter)
+								}
+								val tier = remember(list, filter.lang, filter.meaningLang, activeCollection) {
+									tierOf(list, filter.lang, filter.meaningLang, activeCollection)
+								}
 								Spacer(Modifier.height(Space.lg))
 
 								Text(
@@ -349,7 +364,7 @@ fun CatalogScreen(
 								)
 								Spacer(Modifier.height(Space.sm))
 								CodeChips(
-									options = learnableLangs(list, activeCollection),
+									options = learnableOptions,
 									current = filter.lang,
 									onPick = { picked ->
 										// Keep only dependent answers offered for this language.
@@ -366,7 +381,7 @@ fun CatalogScreen(
 								)
 								Spacer(Modifier.height(Space.sm))
 								CodeChips(
-									options = meaningLangsFor(list, filter.lang, activeCollection),
+									options = meaningOptions,
 									current = filter.meaningLang,
 									onPick = { picked ->
 										filter = normalizeCatalogFilter(list, filter.copy(meaningLang = picked))
@@ -374,7 +389,6 @@ fun CatalogScreen(
 									}
 								)
 
-								val subjects = subjectsFor(list, filter)
 								if (subjects.isNotEmpty()) {
 									Spacer(Modifier.height(Space.md))
 									Text(
@@ -391,7 +405,6 @@ fun CatalogScreen(
 									)
 								}
 
-								val levels = levelsFor(list, filter)
 								if (levels.isNotEmpty()) {
 									Spacer(Modifier.height(Space.md))
 									Text(
@@ -410,7 +423,6 @@ fun CatalogScreen(
 
 								// What the pipeline measured for this pair, said before the list
 								// rather than discovered by scrolling it.
-								val tier = tierOf(list, filter.lang, filter.meaningLang, activeCollection)
 								if (filter.lang.isNotEmpty() && filter.meaningLang.isNotEmpty()) {
 									Spacer(Modifier.height(Space.md))
 									Text(

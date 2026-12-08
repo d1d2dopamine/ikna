@@ -14,8 +14,8 @@ class CatalogLazyLayoutContracts(unittest.TestCase):
         for path in (ANDROID, DESKTOP):
             with self.subTest(platform=path.name):
                 source = path.read_text(encoding='utf-8')
-                self.assertIn('import androidx.compose.foundation.lazy.items', source)
-                self.assertIn('items(decks, key = { "deck:${it.id}" }, contentType = { "deck" })', source)
+                self.assertIn('import androidx.compose.foundation.lazy.itemsIndexed', source)
+                self.assertIn('itemsIndexed(decks, key = { _, deck -> "deck:${deck.id}" }, contentType = { _, _ -> "deck" })', source)
                 self.assertNotIn('decks.forEach', source)
                 self.assertNotIn('verticalScroll(', source)
                 for key in ('intro', 'filters', 'loading', 'error', 'empty', 'footer', 'bottom-space'):
@@ -44,7 +44,7 @@ class CatalogLazyLayoutContracts(unittest.TestCase):
         for path in (ANDROID, DESKTOP):
             with self.subTest(platform=path.name):
                 source = path.read_text(encoding='utf-8')
-                rows = source.index('items(decks,')
+                rows = source.index('itemsIndexed(decks,')
                 self.assertEqual(source.count('rememberCoroutineScope()'), 1)
                 self.assertLess(source.index('rememberCoroutineScope()'), rows)
                 self.assertLess(source.index('val notes = remember'), rows)
