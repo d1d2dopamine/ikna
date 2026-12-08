@@ -18,8 +18,11 @@ import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.IknaTheme
 import dev.ikna.ui.theme.paletteFor
 import dev.ikna.ui.theme.rememberContentFont
+import dev.ikna.ui.theme.resolveAppIconPaletteId
 
 class MainActivity : ComponentActivity() {
+
+    private var desiredAppIconPaletteId: String? = null
 
     companion object {
         /**
@@ -40,6 +43,9 @@ class MainActivity : ComponentActivity() {
     }
     override fun onStop() {
         (application as IknaApp).container.deviceSync.requestForeground(false)
+        desiredAppIconPaletteId?.let { paletteId ->
+            AndroidAppIconManager.applyIfNeeded(applicationContext, paletteId)
+        }
         super.onStop()
     }
 
@@ -74,6 +80,10 @@ class MainActivity : ComponentActivity() {
             // card that is open at that moment.
             LaunchedEffect(settings.language, settings.pseudoLocale) {
                 S.apply(settings.language, settings.pseudoLocale)
+            }
+
+            LaunchedEffect(settings.appIconId, settings.paletteId) {
+                desiredAppIconPaletteId = resolveAppIconPaletteId(settings)
             }
 
             // The status and navigation icons have to follow the chosen palette,

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.ikna.data.prefs.APP_ICON_FOLLOW_PALETTE
 import dev.ikna.data.prefs.DEFAULT_PALETTE_ID
 import dev.ikna.data.prefs.FontStore
 import dev.ikna.data.prefs.FontMode
@@ -383,6 +384,31 @@ val IknaPalettes: List<IknaPaletteSpec> = listOf(
 fun paletteSpec(id: String): IknaPaletteSpec =
     IknaPalettes.firstOrNull { it.id == id }
         ?: IknaPalettes.first { it.id == DEFAULT_PALETTE_ID }
+
+/**
+ * Resolved built-in palette id for the app icon (used by Android launcher aliases
+ * and as the swatch identity in settings).
+ */
+fun resolveAppIconPaletteId(settings: IknaSettings): String {
+    val target = if (settings.appIconId == APP_ICON_FOLLOW_PALETTE) {
+        settings.paletteId
+    } else {
+        settings.appIconId
+    }
+    return paletteSpec(target).id
+}
+
+/**
+ * Resolved colours for the runtime app icon (used by the desktop window/taskbar
+ * icon and settings preview). Follows custom colours when [APP_ICON_FOLLOW_PALETTE]
+ * is active alongside [ThemeMode.CUSTOM].
+ */
+fun resolveAppIconPalette(settings: IknaSettings): IknaPalette {
+    if (settings.appIconId == APP_ICON_FOLLOW_PALETTE && settings.theme == ThemeMode.CUSTOM) {
+        return customPaletteOf(settings)
+    }
+    return paletteSpec(resolveAppIconPaletteId(settings)).dark
+}
 
 /** The app's own palette. */
 val DefaultPaletteSpec: IknaPaletteSpec get() = paletteSpec(DEFAULT_PALETTE_ID)

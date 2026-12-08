@@ -489,6 +489,14 @@ fun SettingsScreen(
                                         onPick = { id -> scope.launch { container.settings.setPalette(id) } }
                                     )
                                 }
+                                IknaSettingsGroup(title = S.t("set.app_icon")) {
+                                    IknaAppIconPicker(
+                                        settings = settings,
+                                        columns = 4,
+                                        hint = S.t("set.app_icon_hint_android"),
+                                        onPick = { id -> scope.launch { container.settings.setAppIcon(id) } }
+                                    )
+                                }
                                 IknaSettingsGroup {
                                     Text(
                                         text = S.t("set.122"),

@@ -18,14 +18,15 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 // Wildcard on purpose: Window, WindowState, application and the rest of the
 // window vocabulary all live in this one package.
 import androidx.compose.ui.window.*
 import dev.ikna.data.prefs.FontStore
+import dev.ikna.data.prefs.IknaSettings
 import dev.ikna.ui.text.S
+import dev.ikna.ui.theme.resolveAppIconPalette
 import kotlinx.coroutines.runBlocking
 import java.awt.Desktop
 import java.awt.Dimension
@@ -471,6 +472,18 @@ fun main(args: Array<String>) {
     val customTitleBar = TitleBarClicks.useCustomTitleBar(System.getProperty("os.name"))
 
     application {
+        val windowSettings by container.settings.flow.collectAsState(initial = IknaSettings())
+        val appIconPalette = remember(
+            windowSettings.appIconId,
+            windowSettings.paletteId,
+            windowSettings.theme,
+            windowSettings.customBackground,
+            windowSettings.customInk,
+            windowSettings.customMuted,
+            windowSettings.customAccent
+        ) { resolveAppIconPalette(windowSettings) }
+        val appIconPainter = remember(appIconPalette) { renderDesktopWindowIconPainter(appIconPalette) }
+
         val windowState = rememberWindowState(
             size = geometry.size,
             position = geometry.position,
@@ -532,11 +545,9 @@ fun main(args: Array<String>) {
             },
             resizable = true,
             title = if (container.isDeveloperMode) "Ikna · DEV" else "Ikna",
-            // The icon on the window and in the taskbar of a running instance.
-            // Separate from the .ico jpackage puts on the executable: that one
-            // is what Windows shows before the application starts, this one is
-            // what it shows afterwards, and both have to be set to match.
-            icon = painterResource("icon.png"),
+            // Live window and taskbar icon: follows the chosen app-icon colour
+            // while Ikna is open (the packaged .ico remains the default Coffee mark).
+            icon = appIconPainter,
             state = windowState,
             onKeyEvent = { event -> handleWindowKey(event, ui, toggleFullscreen) }
         ) {
@@ -572,6 +583,9 @@ fun main(args: Array<String>) {
             // divide two hundred pixels between them, every caption wraps onto
             // three lines and every number moves. AWT holds the limit, so the
             // layout is never asked to draw itself smaller than it can be drawn.
+            LaunchedEffect(window, appIconPalette) {
+                window.iconImages = renderDesktopWindowIconImages(appIconPalette)
+            }
             LaunchedEffect(window) {
                 window.minimumSize = Dimension(
                     MIN_WINDOW_WIDTH,

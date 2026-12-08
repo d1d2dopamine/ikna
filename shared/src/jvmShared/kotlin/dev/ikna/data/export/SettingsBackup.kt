@@ -56,6 +56,7 @@ data class SettingsSnapshot(
     // the right answer for it: that build had exactly one dark scheme, and the
     // palette that carries it forward is the default one.
     val paletteId: String = DEFAULT_PALETTE_ID,
+    val appIconId: String? = null,
     val customBackground: Int = 0,
     val customInk: Int = 0,
     val customMuted: Int = 0,
@@ -124,6 +125,7 @@ object SettingsBackup {
         synthetic = synthetic,
         theme = settings.theme.name,
         paletteId = settings.paletteId,
+        appIconId = settings.appIconId,
         customBackground = settings.customBackground,
         customInk = settings.customInk,
         customMuted = settings.customMuted,
@@ -203,6 +205,7 @@ object SettingsBackup {
             accent = snapshot.customAccent
         )
         store.setPalette(snapshot.paletteId)
+        snapshot.appIconId?.takeIf { it.isNotBlank() }?.let { store.setAppIcon(it) }
         store.setTheme(theme)
         if (snapshot.autoLoad) store.setAutoLoad(true) else store.setManualLoad(snapshot.manualLoad)
         store.setLanguage(snapshot.language)

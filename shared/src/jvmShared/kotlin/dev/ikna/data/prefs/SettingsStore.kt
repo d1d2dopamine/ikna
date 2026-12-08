@@ -59,6 +59,10 @@ enum class IknaAppearanceVariant { ANGULAR, ROUNDED }
  * interface. The colours themselves are in ui/theme/Theme.kt.
  */
 const val DEFAULT_PALETTE_ID = "neutral"
+/** App-icon choice that automatically mirrors the active interface palette. */
+const val APP_ICON_FOLLOW_PALETTE = "auto"
+/** Default shipped app-icon palette (Coffee). */
+const val DEFAULT_APP_ICON_ID = DEFAULT_PALETTE_ID
 
 /**
  * The hand-set daily norm.
@@ -111,6 +115,11 @@ data class IknaSettings(
      * failing, the same way an unknown [ThemeMode] does.
      */
     val paletteId: String = DEFAULT_PALETTE_ID,
+    /**
+     * Which palette colours the app icon wears: a built-in palette id, or
+     * [APP_ICON_FOLLOW_PALETTE] to follow [paletteId] (and custom colours on desktop).
+     */
+    val appIconId: String = DEFAULT_APP_ICON_ID,
     /**
      * The four colours of the custom theme, as ARGB integers. Everything else in
      * the scheme — panels, rules, disabled states — is mixed from these, so there
@@ -327,6 +336,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val optimizer = stringPreferencesKey("localFsrsOptimizerV1")
         val theme = stringPreferencesKey("theme")
         val paletteId = stringPreferencesKey("paletteId")
+        val appIconId = stringPreferencesKey("appIconId")
         val customBackground = intPreferencesKey("customBackground")
         val customInk = intPreferencesKey("customInk")
         val customMuted = intPreferencesKey("customMuted")
@@ -396,6 +406,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             // An id no build knows is resolved by the theme, not here: this layer
             // stores what it was given and the palette lookup falls back.
             paletteId = p[Keys.paletteId] ?: defaults.paletteId,
+            appIconId = p[Keys.appIconId] ?: defaults.appIconId,
             customBackground = p[Keys.customBackground] ?: defaults.customBackground,
             customInk = p[Keys.customInk] ?: defaults.customInk,
             customMuted = p[Keys.customMuted] ?: defaults.customMuted,
@@ -470,6 +481,9 @@ class SettingsStore(private val store: DataStore<Preferences>) {
      * palette while on a custom scheme must not throw their four colours away.
      */
     suspend fun setPalette(id: String) = put { it[Keys.paletteId] = id }
+
+    /** Which palette colours the app icon wears, or [APP_ICON_FOLLOW_PALETTE]. */
+    suspend fun setAppIcon(id: String) = put { it[Keys.appIconId] = id }
 
     /**
      * All four at once, so the scheme can never be observed half-applied — a

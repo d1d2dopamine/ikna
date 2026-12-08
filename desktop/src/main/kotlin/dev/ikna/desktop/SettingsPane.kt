@@ -187,6 +187,15 @@ fun SettingsPane(
                                 )
                             }
 
+                            IknaSettingsGroup(title = S.t("set.app_icon")) {
+                                IknaAppIconPicker(
+                                    settings = settings,
+                                    columns = 6,
+                                    hint = S.t("set.app_icon_hint_desktop"),
+                                    onPick = { id -> save { container.settings.setAppIcon(id) } }
+                                )
+                            }
+
                             IknaSettingsGroup {
                                 Text(
                                     text = S.t("set.122"),
