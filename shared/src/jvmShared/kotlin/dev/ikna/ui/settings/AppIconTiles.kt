@@ -12,8 +12,9 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.APP_ICON_FOLLOW_PALETTE
 import dev.ikna.data.prefs.IknaSettings
 import dev.ikna.ui.text.S
+import dev.ikna.ui.theme.IknaChip
 import dev.ikna.ui.theme.IknaPalette
 import dev.ikna.ui.theme.IknaPalettes
 import dev.ikna.ui.theme.IknaSoundCue
@@ -48,12 +51,11 @@ import dev.ikna.ui.theme.LocalIknaMotionEnabled
 import dev.ikna.ui.theme.LocalIknaPalette
 import dev.ikna.ui.theme.LocalIknaSoundFeedback
 import dev.ikna.ui.theme.SignalFramePlacement
+import dev.ikna.ui.theme.iknaControlShape
 import dev.ikna.ui.theme.iknaFrameRadius
-import dev.ikna.ui.theme.iknaKnobShape
 import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.ui.theme.iknaPressScale
 import dev.ikna.ui.theme.iknaSignalFrame
-import dev.ikna.ui.theme.iknaTileShape
 import dev.ikna.ui.theme.resolveAppIconPalette
 import dev.ikna.ui.theme.resolveAppIconPaletteId
 
@@ -113,12 +115,10 @@ fun IknaAppIconGlyph(
 }
 
 /**
- * Shared app-icon colour picker rendered in Ikna's calm editorial grammar.
- *
- * Offers a "Match palette" mode plus all 12 built-in palettes so the launcher
- * icon (Android) or window/taskbar icon (Desktop) can either follow the active
- * theme or stay pinned to a favourite colour.
+ * Compact app-icon colour picker: live icon summary + "Match palette" toggle
+ * paired with a tight swatch strip of all 12 built-in icon palettes.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IknaAppIconPicker(
     settings: IknaSettings,
@@ -131,179 +131,122 @@ fun IknaAppIconPicker(
     val activeUiPalette = LocalIknaPalette.current
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
-    val shape = iknaTileShape()
-    val dotShape = iknaKnobShape()
-    val perRow = if (columns < 1) 1 else columns
+    val swatchShape = iknaControlShape()
 
     val matchSelected = settings.appIconId == APP_ICON_FOLLOW_PALETTE
     val resolvedId = resolveAppIconPaletteId(settings)
     val previewPalette: IknaPalette = resolveAppIconPalette(settings)
+    val selectedSpec = remember(resolvedId) { IknaPalettes.firstOrNull { it.id == resolvedId } }
+    val currentLabel = if (matchSelected) {
+        S.t("set.app_icon_match")
+    } else {
+        selectedSpec?.let { S.t(it.nameKey) } ?: S.t("set.app_icon_match")
+    }
 
     Column(
         modifier = modifier.selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(gap)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // First row: "Match palette" option with live preview of the resolved icon.
-        val matchInteraction = remember { MutableInteractionSource() }
-        val matchFocused by matchInteraction.collectIsFocusedAsState()
-        val matchHovered by matchInteraction.collectIsHoveredAsState()
-        val matchPressed by matchInteraction.collectIsPressedAsState()
-        val matchScale = iknaPressScale(matchPressed, motionEnabled, pressedScale = 0.985f)
-        val matchBorder = when {
-            matchSelected || matchFocused -> activeUiPalette.accent
-            matchHovered -> activeUiPalette.line
-            else -> activeUiPalette.line.copy(alpha = 0.55f)
-        }
-
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = matchScale
-                    scaleY = matchScale
-                }
-                .clip(shape)
-                .background(
-                    if (matchSelected) activeUiPalette.accent.copy(alpha = 0.10f)
-                    else activeUiPalette.background.copy(alpha = 0.55f)
-                )
-                .border(1.dp, matchBorder, shape)
-                .hoverable(matchInteraction)
-                .iknaPointerHand()
-                .semantics { this.selected = matchSelected }
-                .iknaSignalFrame(
-                    matchInteraction,
-                    cornerRadius = iknaFrameRadius(rounded = 12.dp, angular = 8.dp),
-                    placement = SignalFramePlacement.Outer
-                )
-                .clickable(
-                    interactionSource = matchInteraction,
-                    indication = null,
-                    role = Role.RadioButton,
-                    onClickLabel = S.t("set.app_icon_match"),
-                    onClick = {
-                        sound.play(IknaSoundCue.TAP)
-                        onPick(APP_ICON_FOLLOW_PALETTE)
-                    }
-                )
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             IknaAppIconGlyph(
                 background = previewPalette.background,
                 ink = previewPalette.ink,
                 accent = previewPalette.accent,
-                size = 28.dp
+                size = 32.dp
             )
-            Text(
-                text = S.t("set.app_icon_match"),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (matchSelected) FontWeight.SemiBold else FontWeight.Medium,
-                color = activeUiPalette.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            if (matchSelected) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(dotShape)
-                        .background(activeUiPalette.accent)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = currentLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = activeUiPalette.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = activeUiPalette.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            IknaChip(
+                label = S.t("set.app_icon_match"),
+                selected = matchSelected,
+                onClick = { onPick(APP_ICON_FOLLOW_PALETTE) }
+            )
         }
 
-        // Grid of all 12 built-in palettes as genuine miniature ikna icons.
-        IknaPalettes.chunked(perRow).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                row.forEach { spec ->
-                    val p = spec.dark
-                    val explicitlySelected = !matchSelected && spec.id == resolvedId
-                    val activeViaMatch = matchSelected && spec.id == resolvedId
-                    val tileInteraction = remember(spec.id) { MutableInteractionSource() }
-                    val tileFocused by tileInteraction.collectIsFocusedAsState()
-                    val tileHovered by tileInteraction.collectIsHoveredAsState()
-                    val tilePressed by tileInteraction.collectIsPressedAsState()
-                    val pressScale = iknaPressScale(tilePressed, motionEnabled, pressedScale = 0.96f)
-                    val borderColor = when {
-                        explicitlySelected || tileFocused -> p.accent
-                        activeViaMatch -> p.accent.copy(alpha = 0.45f)
-                        tileHovered -> activeUiPalette.line
-                        else -> activeUiPalette.line.copy(alpha = 0.45f)
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .graphicsLayer {
-                                scaleX = pressScale
-                                scaleY = pressScale
-                            }
-                            .clip(shape)
-                            .background(
-                                if (explicitlySelected) p.background
-                                else activeUiPalette.background.copy(alpha = 0.45f)
-                            )
-                            .border(1.dp, borderColor, shape)
-                            .hoverable(tileInteraction)
-                            .iknaPointerHand()
-                            .semantics { this.selected = explicitlySelected }
-                            .iknaSignalFrame(
-                                tileInteraction,
-                                cornerRadius = iknaFrameRadius(rounded = 12.dp, angular = 8.dp),
-                                placement = SignalFramePlacement.Outer
-                            )
-                            .clickable(
-                                interactionSource = tileInteraction,
-                                indication = null,
-                                role = Role.RadioButton,
-                                onClickLabel = S.t(spec.nameKey),
-                                onClick = {
-                                    sound.play(IknaSoundCue.TAP)
-                                    onPick(spec.id)
-                                }
-                            )
-                            .padding(horizontal = 6.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.TopEnd) {
-                            IknaAppIconGlyph(
-                                background = p.background,
-                                ink = p.ink,
-                                accent = p.accent,
-                                size = 34.dp
-                            )
-                            if (explicitlySelected) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(2.dp)
-                                        .size(6.dp)
-                                        .clip(dotShape)
-                                        .background(p.accent)
-                                )
-                            }
-                        }
-                        Text(
-                            text = S.t(spec.nameKey),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (explicitlySelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (explicitlySelected) p.ink else activeUiPalette.muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap)
+        ) {
+            IknaPalettes.forEach { spec ->
+                val p = spec.dark
+                val explicitlySelected = !matchSelected && spec.id == resolvedId
+                val label = S.t(spec.nameKey)
+                val tileInteraction = remember(spec.id) { MutableInteractionSource() }
+                val tileFocused by tileInteraction.collectIsFocusedAsState()
+                val tileHovered by tileInteraction.collectIsHoveredAsState()
+                val tilePressed by tileInteraction.collectIsPressedAsState()
+                val pressScale = iknaPressScale(tilePressed, motionEnabled, pressedScale = 0.94f)
+                val borderColor = when {
+                    explicitlySelected || tileFocused -> activeUiPalette.accent
+                    tileHovered -> activeUiPalette.line
+                    else -> Color.Transparent
                 }
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                val borderWidth = if (explicitlySelected || tileFocused) 1.5.dp else 1.dp
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }
+                        .clip(swatchShape)
+                        .background(
+                            if (explicitlySelected) activeUiPalette.accent.copy(alpha = 0.14f)
+                            else Color.Transparent
+                        )
+                        .border(borderWidth, borderColor, swatchShape)
+                        .hoverable(tileInteraction)
+                        .iknaPointerHand()
+                        .semantics {
+                            this.selected = explicitlySelected
+                            this.contentDescription = label
+                        }
+                        .iknaSignalFrame(
+                            tileInteraction,
+                            cornerRadius = iknaFrameRadius(rounded = 8.dp, angular = 0.dp),
+                            placement = SignalFramePlacement.Outer
+                        )
+                        .clickable(
+                            interactionSource = tileInteraction,
+                            indication = null,
+                            role = Role.RadioButton,
+                            onClickLabel = label,
+                            onClick = {
+                                sound.play(IknaSoundCue.TAP)
+                                onPick(spec.id)
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    IknaAppIconGlyph(
+                        background = p.background,
+                        ink = p.ink,
+                        accent = p.accent,
+                        size = 30.dp
+                    )
+                }
             }
         }
-
-        Text(
-            text = hint,
-            style = MaterialTheme.typography.labelMedium,
-            color = activeUiPalette.muted
-        )
     }
 }

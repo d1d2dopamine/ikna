@@ -582,12 +582,6 @@ fun SettingsScreen(
                                         onCheckedChange = { scope.launch { container.settings.setLeftHanded(it) } }
                                     )
                                     IknaSettingsToggleRow(
-                                        title = S.t("bar.dock_top"),
-                                        subtitle = null,
-                                        checked = settings.homeDockAtTop,
-                                        onCheckedChange = { scope.launch { container.settings.setHomeDockAtTop(it) } }
-                                    )
-                                    IknaSettingsToggleRow(
                                         title = S.t("bar.dock_full"),
                                         subtitle = null,
                                         checked = settings.homeDockFullWidth,

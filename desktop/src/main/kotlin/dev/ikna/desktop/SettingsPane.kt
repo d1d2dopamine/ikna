@@ -274,9 +274,6 @@ fun SettingsPane(
                                             ToggleRow(S.t("bar.compact_sidebar"), settings.desktopCompactSidebar, palette) {
                                                 save { container.settings.setDesktopCompactSidebar(it) }
                                             }
-                                            ToggleRow(S.t("bar.dock_top"), settings.homeDockAtTop, palette) {
-                                                save { container.settings.setHomeDockAtTop(it) }
-                                            }
                                             ToggleRow(S.t("bar.dock_full"), settings.homeDockFullWidth, palette) {
                                                 save { container.settings.setHomeDockFullWidth(it) }
                                             }
@@ -298,9 +295,6 @@ fun SettingsPane(
                                         IknaSettingsGroup {
                                             ToggleRow(S.t("bar.compact_sidebar"), settings.desktopCompactSidebar, palette) {
                                                 save { container.settings.setDesktopCompactSidebar(it) }
-                                            }
-                                            ToggleRow(S.t("bar.dock_top"), settings.homeDockAtTop, palette) {
-                                                save { container.settings.setHomeDockAtTop(it) }
                                             }
                                             ToggleRow(S.t("bar.dock_full"), settings.homeDockFullWidth, palette) {
                                                 save { container.settings.setHomeDockFullWidth(it) }

@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -248,6 +247,7 @@ internal fun DesktopDeckRow(
         ) else snap(),
         label = "desktop-deck-actions-alpha"
     )
+    val rowShape = iknaControlShape()
     val actionsBackdrop = rowTint.compositeOver(colors.background)
 
     Box(
@@ -255,11 +255,11 @@ internal fun DesktopDeckRow(
             .fillMaxWidth()
             .hoverable(interaction)
             .iknaPointerHand()
-            .clipToBounds()
-            .background(rowTint, iknaControlShape())
+            .clip(rowShape)
+            .background(rowTint, rowShape)
             .iknaSignalFrame(
                 interaction,
-                cornerRadius = iknaFrameRadius(rounded = 10.dp, angular = 8.dp),
+                cornerRadius = iknaFrameRadius(rounded = 8.dp, angular = 0.dp),
                 placement = SignalFramePlacement.Outer
             )
             .pointerInput(deck.id) {
@@ -349,20 +349,22 @@ internal fun DesktopDeckRow(
             }
         }
 
-        // Smoothly cross-fade quick actions over the trailing edge without shifting row bounds or text.
+        // Smoothly cross-fade quick actions over the trailing edge inside the clipped row shape.
         if (actionsAlpha > 0.01f) {
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
+                    .padding(vertical = 2.dp, horizontal = 2.dp)
                     .graphicsLayer { alpha = actionsAlpha }
+                    .clip(rowShape)
                     .background(
                         Brush.horizontalGradient(
                             0f to actionsBackdrop.copy(alpha = 0f),
-                            0.24f to actionsBackdrop,
+                            0.28f to actionsBackdrop,
                             1f to actionsBackdrop
                         )
                     )
-                    .padding(start = 18.dp, end = Space.xs),
+                    .padding(start = 20.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

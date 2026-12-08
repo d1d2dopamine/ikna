@@ -464,7 +464,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             } ?: defaults.appearanceVariant,
             fontName = p[Keys.fontName] ?: defaults.fontName,
             leftHanded = p[Keys.leftHanded] ?: defaults.leftHanded,
-            homeDockAtTop = p[Keys.homeDockAtTop] ?: defaults.homeDockAtTop,
+            homeDockAtTop = false,
             homeDockFullWidth = p[Keys.homeDockFullWidth] ?: defaults.homeDockFullWidth,
             desktopCompactSidebar = p[Keys.desktopCompactSidebar] ?: defaults.desktopCompactSidebar,
             deckBackground = DeckBackground.entries.firstOrNull { it.name == p[Keys.deckBackground] }
