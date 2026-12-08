@@ -3,6 +3,7 @@ package dev.ikna.ui.decks
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -29,9 +30,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected as semanticsSelected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -46,12 +53,18 @@ import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.BarHeight
 import dev.ikna.ui.theme.Edge
 import dev.ikna.ui.theme.IknaGlyph
+import dev.ikna.ui.theme.IknaGlyphIcon
 import dev.ikna.ui.theme.IknaIconButton
 import dev.ikna.ui.theme.IknaRule
+import dev.ikna.ui.theme.IknaSoundCue
 import dev.ikna.ui.theme.IknaWordmark
+import dev.ikna.ui.theme.LocalIknaControlColors
+import dev.ikna.ui.theme.LocalIknaSoundFeedback
 import dev.ikna.ui.theme.Space
 import dev.ikna.ui.theme.iknaControlShape
 import dev.ikna.ui.theme.iknaInspect
+import dev.ikna.ui.theme.iknaPointerHand
+import dev.ikna.ui.theme.iknaSignalFrame
 import dev.ikna.ui.theme.iknaTileShape
 import kotlinx.coroutines.delay
 
@@ -128,7 +141,8 @@ fun IknaHomeDock(
     fullWidth: Boolean,
     onNavigate: (HomeDestination) -> Unit,
     leading: (@Composable RowScope.() -> Unit)? = null,
-    trailing: (@Composable RowScope.() -> Unit)? = null
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    showLabels: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val rim = dev.ikna.ui.theme.iknaCardShape()
@@ -171,6 +185,7 @@ fun IknaHomeDock(
                         DockNavButton(
                             destination = destination,
                             active = active,
+                            showLabel = showLabels,
                             onNavigate = onNavigate
                         )
                     }
@@ -238,9 +253,66 @@ private class DockTooltipPositionProvider(
 private fun DockNavButton(
     destination: HomeDestination,
     active: Boolean,
+    showLabel: Boolean = false,
     onNavigate: (HomeDestination) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val controlColors = LocalIknaControlColors.current
+    val sound = LocalIknaSoundFeedback.current
+    val label = S.t(destination.labelKey)
+
+    if (showLabel) {
+        val interaction = remember(destination) { MutableInteractionSource() }
+        val hovered by interaction.collectIsHoveredAsState()
+        val shape = iknaControlShape()
+        val bg = when {
+            active -> colors.primary.copy(alpha = 0.14f)
+            hovered -> controlColors.hover.copy(alpha = 0.6f)
+            else -> Color.Transparent
+        }
+        val fg = if (active) colors.primary else colors.onSurfaceVariant
+        Row(
+            modifier = Modifier
+                .height(36.dp)
+                .clip(shape)
+                .background(bg, shape)
+                .hoverable(interaction)
+                .iknaPointerHand()
+                .iknaSignalFrame(interaction)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = label
+                    semanticsSelected = active
+                }
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Button
+                ) {
+                    sound.play(IknaSoundCue.TAP)
+                    onNavigate(destination)
+                }
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            IknaGlyphIcon(
+                glyph = destination.glyph,
+                color = fg,
+                size = 16.dp
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (active) colors.primary else colors.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        return
+    }
+
     val tooltipInteraction = remember(destination) { MutableInteractionSource() }
     val hovered by tooltipInteraction.collectIsHoveredAsState()
     var showTooltip by remember(destination) { mutableStateOf(false) }
@@ -252,7 +324,6 @@ private fun DockNavButton(
             showTooltip = false
         }
     }
-    val label = S.t(destination.labelKey)
     val density = LocalDensity.current
     val position = remember(density) {
         DockTooltipPositionProvider(

@@ -550,7 +550,7 @@ fun main(args: Array<String>) {
             // while Ikna is open (the packaged .ico remains the default Coffee mark).
             icon = appIconPainter,
             state = windowState,
-            onKeyEvent = { event -> handleWindowKey(event, ui, toggleFullscreen) }
+            onKeyEvent = { event -> handleWindowKey(event, ui, toggleFullscreen, closeWindow) }
         ) {
             androidx.compose.runtime.LaunchedEffect(container) {
                 container.deviceSync.setForeground(true)
@@ -707,23 +707,55 @@ fun openFolder(home: File) {
  * responds to -- space, the answer arrows and undo -- stays inside the session,
  * where it can be read next to the thing it acts on.
  */
-private fun handleWindowKey(event: KeyEvent, ui: DesktopUi, toggleFullscreen: () -> Unit): Boolean {
+private fun handleWindowKey(
+    event: KeyEvent,
+    ui: DesktopUi,
+    toggleFullscreen: () -> Unit,
+    closeWindow: () -> Unit
+): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
+    if (event.key == Key.Escape) {
+        if (ui.showShortcuts) {
+            ui.showShortcuts = false
+            return true
+        }
+        return when (ui.pane) {
+            Pane.SESSION -> false
+            Pane.ANKI, Pane.CATALOG -> { ui.show(Pane.ADD); true }
+            Pane.BACKUP -> { ui.show(Pane.SETTINGS); true }
+            else -> { ui.show(Pane.SESSION); true }
+        }
+    }
     if (event.key == Key.F11) {
         toggleFullscreen()
         return true
     }
     if (event.key == Key.F1) {
-        ui.showShortcuts = true
+        ui.showShortcuts = !ui.showShortcuts
         return true
     }
     if (!event.isCtrlPressed) return false
     return when (event.key) {
         Key.One -> { ui.show(Pane.SESSION); true }
-        Key.Two -> { ui.show(Pane.DECK); true }
+        Key.Two -> {
+            if (ui.openDeck == null && ui.sessionDeck != null) {
+                ui.openDeck = ui.sessionDeck
+            }
+            ui.show(Pane.DECK)
+            true
+        }
         Key.Three -> { ui.show(Pane.STATS); true }
         Key.Four -> { ui.show(Pane.SETTINGS); true }
         Key.Comma -> { ui.show(Pane.SETTINGS); true }
+        Key.B -> {
+            if (ui.pane == Pane.SESSION) {
+                ui.studyDecksCollapsed = !ui.studyDecksCollapsed
+            }
+            true
+        }
+        Key.K, Key.F -> { ui.show(Pane.SEARCH); true }
+        Key.N -> { ui.show(Pane.ADD); true }
+        Key.Q -> { closeWindow(); true }
         else -> false
     }
 }

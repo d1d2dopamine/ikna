@@ -421,6 +421,18 @@ private fun DesktopShell(
             else -> 300.dp
         }
 
+        val onToggleDeckActive: (DeckSummary) -> Unit = { deck ->
+            scope.launch {
+                runCatching {
+                    container.deckRepository.setActive(deck.id, !deck.isActive)
+                    container.learningRepository.invalidatePlan()
+                }.onFailure { error ->
+                    logLine("toggle deck active failed: " + error)
+                }
+                ui.refresh()
+            }
+        }
+
         if (wide) {
             val windowDock = settings.homeDockFullWidth && !settings.homeDockAtTop
             var sessionReportAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -443,7 +455,10 @@ private fun DesktopShell(
                     )
                     DesktopDeckSidebarViewport(sidebarWidth, listWidth) {
                         DecksColumn(settings, ui, decks, remaining, todaySummary, deckListState,
-                            offeredUpdate, { updateDialogOpen = true }, skipUpdate, showWordmark = expanded, dockInWindow = windowDock, wide = true)
+                            offeredUpdate, { updateDialogOpen = true }, skipUpdate,
+                            onBrowseDeck = { id -> ui.browse(id) },
+                            onToggleDeckActive = onToggleDeckActive,
+                            showWordmark = expanded, dockInWindow = windowDock, wide = true)
                     }
                     if (sidebarWidth > 0.dp) {
                         Box(
@@ -471,6 +486,7 @@ private fun DesktopShell(
                         selected = ui.pane.homeDestination(),
                         fullWidth = true,
                         onNavigate = ui::navigateHome,
+                        showLabels = maxWidth >= 1040.dp,
                         leading = {
                             if (ui.pane == Pane.SESSION) {
                                 IknaIconButton(
@@ -486,19 +502,31 @@ private fun DesktopShell(
                                 )
                             }
                         },
-                        trailing = if (reportAction != null) ({
-                            IknaTextButton(
-                                label = S.t("sess.044"),
-                                onClick = reportAction,
-                                color = palette.muted
-                            )
-                        }) else null
+                        trailing = when {
+                            reportAction != null -> ({
+                                IknaTextButton(
+                                    label = S.t("sess.044"),
+                                    onClick = reportAction,
+                                    color = palette.muted
+                                )
+                            })
+                            ui.pane == Pane.SESSION -> ({
+                                IknaTextButton(
+                                    label = "F1",
+                                    onClick = { ui.showShortcuts = true },
+                                    color = palette.muted
+                                )
+                            })
+                            else -> null
+                        }
                     )
                 }
             }
         } else if (ui.listOpen) {
             DecksColumn(settings, ui, decks, remaining, todaySummary, deckListState,
-                offeredUpdate, { updateDialogOpen = true }, skipUpdate)
+                offeredUpdate, { updateDialogOpen = true }, skipUpdate,
+                onBrowseDeck = { id -> ui.browse(id) },
+                onToggleDeckActive = onToggleDeckActive)
         } else {
             PaneContent(container, settings, palette, ui, decks, wide = false, onRestartRequested = onRestartRequested, decksLoaded = decksLoaded)
         }
@@ -660,6 +688,8 @@ private fun DecksColumn(
     update: DesktopUpdateRelease?,
     onOpenUpdate: () -> Unit,
     onSkipUpdate: () -> Unit,
+    onBrowseDeck: (String) -> Unit = {},
+    onToggleDeckActive: (DeckSummary) -> Unit = {},
     showWordmark: Boolean = true,
     dockInWindow: Boolean = false,
     wide: Boolean = false
@@ -670,6 +700,7 @@ private fun DecksColumn(
         Pane.BROWSE -> ui.browseDeck
         else -> null
     }
+    val scrollTodayWithList = wide && !settings.homeDockAtTop
 
     Box(Modifier.fillMaxSize().iknaInspect("DecksColumn")) {
         IknaHomeBackdrop(settings.deckBackground)
@@ -682,16 +713,26 @@ private fun DecksColumn(
             fullWidthDock = wide || settings.homeDockFullWidth,
             dockInWindow = dockInWindow,
             today = {
-                Column(Modifier.padding(horizontal = if (wide) Space.md else Edge)) {
-                    Spacer(Modifier.height(if (wide) Space.sm else Space.md))
-                    IknaTodayBlock(
-                        summary = todaySummary,
-                        perCardMs = settings.answerMs.takeIf { it > 0 }?.toLong(),
-                        compact = wide
-                    ) {
-                        ui.study(null)
+                if (!scrollTodayWithList) {
+                    Column(Modifier.padding(horizontal = if (wide) Space.md else Edge)) {
+                        Spacer(Modifier.height(if (wide) Space.sm else Space.md))
+                        if (wide && settings.desktopCompactSidebar) {
+                            DesktopCompactTodayBar(
+                                summary = todaySummary,
+                                perCardMs = settings.answerMs.takeIf { it > 0 }?.toLong(),
+                                onClick = { ui.study(null) }
+                            )
+                        } else {
+                            IknaTodayBlock(
+                                summary = todaySummary,
+                                perCardMs = settings.answerMs.takeIf { it > 0 }?.toLong(),
+                                compact = wide
+                            ) {
+                                ui.study(null)
+                            }
+                        }
+                        Spacer(Modifier.height(if (settings.homeDockAtTop) Space.xs else if (wide) Space.md else Space.xl))
                     }
-                    Spacer(Modifier.height(if (settings.homeDockAtTop) Space.xs else if (wide) Space.md else Space.xl))
                 }
             },
             onNavigate = ui::navigateHome
@@ -704,6 +745,29 @@ private fun DecksColumn(
                     .padding(horizontal = if (wide) Space.sm else Edge),
                 verticalArrangement = Arrangement.spacedBy(if (wide) Space.xs else Space.md)
             ) {
+                if (scrollTodayWithList) {
+                    item(key = "desktop-today") {
+                        Column(Modifier.padding(horizontal = Space.xs)) {
+                            Spacer(Modifier.height(Space.xs))
+                            if (settings.desktopCompactSidebar) {
+                                DesktopCompactTodayBar(
+                                    summary = todaySummary,
+                                    perCardMs = settings.answerMs.takeIf { it > 0 }?.toLong(),
+                                    onClick = { ui.study(null) }
+                                )
+                            } else {
+                                IknaTodayBlock(
+                                    summary = todaySummary,
+                                    perCardMs = settings.answerMs.takeIf { it > 0 }?.toLong(),
+                                    compact = true
+                                ) {
+                                    ui.study(null)
+                                }
+                            }
+                            Spacer(Modifier.height(Space.sm))
+                        }
+                    }
+                }
                 if (update != null) {
                     item(key = "desktop-update") {
                         DesktopUpdateBanner(
@@ -715,15 +779,28 @@ private fun DecksColumn(
                     }
                 }
                 items(decks, key = { it.id }) { deck ->
-                    IknaDeckRow(
-                        deck = deck,
-                        look = settings.lookFor(deck.id),
-                        dueToday = remaining[deck.id] ?: 0,
-                        onOpen = { ui.study(deck.id) },
-                        onManage = { ui.openDeckScreen(deck.id) },
-                        compact = wide,
-                        selected = wide && activeDeckId == deck.id
-                    )
+                    if (wide) {
+                        DesktopDeckRow(
+                            deck = deck,
+                            look = settings.lookFor(deck.id),
+                            dueToday = remaining[deck.id] ?: 0,
+                            selected = activeDeckId == deck.id,
+                            onOpen = { ui.study(deck.id) },
+                            onBrowse = { onBrowseDeck(deck.id) },
+                            onManage = { ui.openDeckScreen(deck.id) },
+                            onToggleActive = { onToggleDeckActive(deck) }
+                        )
+                    } else {
+                        IknaDeckRow(
+                            deck = deck,
+                            look = settings.lookFor(deck.id),
+                            dueToday = remaining[deck.id] ?: 0,
+                            onOpen = { ui.study(deck.id) },
+                            onManage = { ui.openDeckScreen(deck.id) },
+                            compact = false,
+                            selected = false
+                        )
+                    }
                 }
                 if (decks.isEmpty()) {
                     item {
@@ -1025,6 +1102,10 @@ private fun ShortcutsOverlay(
                 ShortcutLine("Ctrl + 2", S.t("deck.004"), palette)
                 ShortcutLine("Ctrl + 3", S.t("stats.001"), palette)
                 ShortcutLine("Ctrl + 4", S.t("set.012"), palette)
+                ShortcutLine("Ctrl + B", S.t("pc.026"), palette)
+                ShortcutLine("Ctrl + K", S.t("a11y.011"), palette)
+                ShortcutLine("Ctrl + N", S.t("a11y.004"), palette)
+                ShortcutLine("Esc", S.t("pc.027"), palette)
                 ShortcutLine("F11", S.t("pc.009"), palette)
                 ShortcutLine("Ctrl + Q", S.t("pc.008"), palette)
                 Spacer(Modifier.height(Space.sm))

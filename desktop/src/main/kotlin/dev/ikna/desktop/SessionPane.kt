@@ -614,6 +614,22 @@ private fun SessionPaneContent(
                     }
                 }
             }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+            ) {
+                IknaSessionUndoBar(
+                    undoVisible && !loading && !loadFailed && acceptsInput(),
+                    undoFailed && !loading && !loadFailed && acceptsInput(),
+                    wrongMarked && acceptsInput(),
+                    wrongSourceId,
+                    reportCopied,
+                    onUndo = undo,
+                    onDismiss = { undoVisible = false },
+                    onOpenSource = { id -> tatoebaSentenceUrl(id)?.let(::openInBrowser) }
+                )
+            }
         }
 
         val message = note
@@ -626,9 +642,6 @@ private fun SessionPaneContent(
             )
         }
 
-        IknaSessionUndoBar(undoVisible && !loading && !loadFailed && acceptsInput(), undoFailed && !loading && !loadFailed && acceptsInput(), wrongMarked && acceptsInput(), wrongSourceId, reportCopied,
-            onUndo = undo, onDismiss = { undoVisible = false },
-            onOpenSource = { id -> tatoebaSentenceUrl(id)?.let(::openInBrowser) })
         val unifiedFooter = dev.ikna.ui.theme.LocalIknaUnifiedFooter.current
         val canReport = current != null && revealed && !saving
         val triggerReport by androidx.compose.runtime.rememberUpdatedState<() -> Unit>({

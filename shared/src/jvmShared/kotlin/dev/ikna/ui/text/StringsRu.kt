@@ -587,6 +587,12 @@ val STRINGS_RU: Map<String, String> = mapOf(
 	"bar.001" to "Логотип ikna",
 	"bar.dock_top" to "Панель навигации сверху", "bar.003" to "Под левую руку",
     "bar.dock_full" to "Панель навигации на всю ширину",
+    "bar.compact_sidebar" to "Компактная панель колод",
+    "pc.026" to "Скрыть или показать панель колод",
+    "pc.027" to "Назад к карточкам",
+    "deck.ctx_pause" to "Поставить на паузу",
+    "deck.ctx_resume" to "Возобновить колоду",
+    "deck.ctx_paused" to "На паузе",
 
 	// The update window and the update section in settings.
 	"upd.001" to "ДОСТУПНО ОБНОВЛЕНИЕ",

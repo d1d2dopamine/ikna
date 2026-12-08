@@ -884,6 +884,12 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	// Под левую руку
 	"bar.dock_top" to "Navigation at the top", "bar.003" to "For the left hand",
     "bar.dock_full" to "Full-width navigation bar",
+    "bar.compact_sidebar" to "Compact deck sidebar",
+    "pc.026" to "Toggle deck sidebar",
+    "pc.027" to "Back to cards",
+    "deck.ctx_pause" to "Pause deck",
+    "deck.ctx_resume" to "Resume deck",
+    "deck.ctx_paused" to "Paused",
 	// Нижний бар зеркалится: плюс уходит в левый угол, остальные кнопки — вправо
 
 	// The update window and the update section in settings.

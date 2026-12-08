@@ -271,8 +271,8 @@ fun SettingsPane(
                                             }
                                         }
                                         IknaSettingsGroup(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                            ToggleRow(S.t("bar.003"), settings.leftHanded, palette) {
-                                                save { container.settings.setLeftHanded(it) }
+                                            ToggleRow(S.t("bar.compact_sidebar"), settings.desktopCompactSidebar, palette) {
+                                                save { container.settings.setDesktopCompactSidebar(it) }
                                             }
                                             ToggleRow(S.t("bar.dock_top"), settings.homeDockAtTop, palette) {
                                                 save { container.settings.setHomeDockAtTop(it) }
@@ -296,8 +296,8 @@ fun SettingsPane(
                                             }
                                         }
                                         IknaSettingsGroup {
-                                            ToggleRow(S.t("bar.003"), settings.leftHanded, palette) {
-                                                save { container.settings.setLeftHanded(it) }
+                                            ToggleRow(S.t("bar.compact_sidebar"), settings.desktopCompactSidebar, palette) {
+                                                save { container.settings.setDesktopCompactSidebar(it) }
                                             }
                                             ToggleRow(S.t("bar.dock_top"), settings.homeDockAtTop, palette) {
                                                 save { container.settings.setHomeDockAtTop(it) }

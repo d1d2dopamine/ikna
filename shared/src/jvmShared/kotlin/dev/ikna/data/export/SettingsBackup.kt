@@ -91,6 +91,7 @@ data class SettingsSnapshot(
     val leftHanded: Boolean = false,
     val homeDockAtTop: Boolean? = null,
     val homeDockFullWidth: Boolean? = null,
+    val desktopCompactSidebar: Boolean? = null,
     val deckBackground: String? = null,
     val deckBackgroundAnimation: Boolean? = null,
     // Deck icons and colours. They name decks by id, so a restore onto an install
@@ -149,6 +150,7 @@ object SettingsBackup {
         leftHanded = settings.leftHanded,
         homeDockAtTop = settings.homeDockAtTop,
         homeDockFullWidth = settings.homeDockFullWidth,
+        desktopCompactSidebar = settings.desktopCompactSidebar,
         deckBackground = settings.deckBackground.name,
         deckBackgroundAnimation = settings.deckBackgroundAnimation,
         deckLooks = settings.deckLooks,
@@ -234,6 +236,7 @@ object SettingsBackup {
         store.setLeftHanded(snapshot.leftHanded)
         snapshot.homeDockAtTop?.let { store.setHomeDockAtTop(it) }
         snapshot.homeDockFullWidth?.let { store.setHomeDockFullWidth(it) }
+        snapshot.desktopCompactSidebar?.let { store.setDesktopCompactSidebar(it) }
         dev.ikna.data.prefs.DeckBackground.entries.firstOrNull { it.name == snapshot.deckBackground }
             ?.let { store.setDeckBackground(it) }
         snapshot.deckBackgroundAnimation?.let { store.setDeckBackgroundAnimation(it) }

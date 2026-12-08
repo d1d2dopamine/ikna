@@ -884,6 +884,12 @@ val STRINGS_PL: Map<String, String> = mapOf(
 	// Под левую руку
 	"bar.dock_top" to "Nawigacja u góry", "bar.003" to "Pod lewą rękę",
     "bar.dock_full" to "Pasek nawigacji na całą szerokość",
+    "bar.compact_sidebar" to "Kompaktowy panel talii",
+    "pc.026" to "Pokaż lub ukryj panel talii",
+    "pc.027" to "Powrót do fiszek",
+    "deck.ctx_pause" to "Wstrzymaj talię",
+    "deck.ctx_resume" to "Wznów talię",
+    "deck.ctx_paused" to "Wstrzymana",
 	// Нижний бар зеркалится: плюс уходит в левый угол, остальные кнопки — вправо
 
 	// The update window and the update section in settings.
