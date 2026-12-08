@@ -9,6 +9,7 @@ import dev.ikna.data.pack.PackLoader
 import dev.ikna.data.pack.SeedFormat
 import dev.ikna.data.pack.SeedLineProblem
 import dev.ikna.data.pack.SeedLineWarning
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -114,13 +115,22 @@ class DeckRepository(
         val terms = localSearchTerms(raw) ?: return emptyList()
         val capped = limit.coerceIn(1, 80)
 
-        val indexed = runCatching {
-            chunkDao.searchFts(
-                match = terms.match,
-                prefix = terms.prefix,
-                limit = capped
-            )
-        }.getOrDefault(emptyList())
+        val match = terms.match
+        val indexed = if (match.isNotEmpty()) {
+            try {
+                chunkDao.searchFts(
+                    match = match,
+                    prefix = terms.prefix,
+                    limit = capped
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
+        } else {
+            emptyList()
+        }
         if (indexed.isNotEmpty()) return indexed
 
         return chunkDao.search(
@@ -130,24 +140,37 @@ class DeckRepository(
         )
     }
 
-    suspend fun hiddenCards(deckId: String, hiddenIds: Set<String>): List<dev.ikna.data.db.ChunkEntity> =
-        if (hiddenIds.isEmpty()) emptyList() else chunkDao.chunksForPack(deckId).filter { it.id in hiddenIds }
+    suspend fun hiddenCards(deckId: String, hiddenIds: Set<String>): List<dev.ikna.data.db.ChunkEntity> {
+        if (hiddenIds.isEmpty()) return emptyList()
+        val matchedIds = ArrayList<String>(hiddenIds.size)
+        for (batch in hiddenIds.toList().chunked(400)) {
+            matchedIds.addAll(chunkDao.matchingPackChunkIds(deckId, batch))
+        }
+        if (matchedIds.isEmpty()) return emptyList()
+        val out = ArrayList<dev.ikna.data.db.ChunkEntity>(matchedIds.size)
+        for (batch in matchedIds.chunked(400)) {
+            out.addAll(chunkDao.chunks(batch))
+        }
+        return out
+    }
 
     suspend fun setActive(id: String, active: Boolean) = chunkDao.setPackActive(id, active)
 
     /** One deck, for its own screen. Null once it has been deleted. */
-    suspend fun deck(id: String): DeckSummary? = chunkDao.pack(id)?.let { pack ->
-        DeckSummary(
-            id = pack.id,
-            title = pack.title ?: pack.id,
-            lang = pack.lang,
-            total = chunkDao.chunkCountFor(pack.id),
-            introduced = chunkDao.introducedCountFor(pack.id, pack.installedAt),
-            known = chunkDao.knownCountFor(pack.id, KNOWN_STABILITY_DAYS),
-            isActive = pack.isActive,
-            hasPhonetics = chunkDao.hasPhonetics(pack.id),
-            installedAt = pack.installedAt
-        )
+    suspend fun deck(id: String): DeckSummary? = database.inTransaction {
+        chunkDao.pack(id)?.let { pack ->
+            DeckSummary(
+                id = pack.id,
+                title = pack.title ?: pack.id,
+                lang = pack.lang,
+                total = chunkDao.chunkCountFor(pack.id),
+                introduced = chunkDao.introducedCountFor(pack.id, pack.installedAt),
+                known = chunkDao.knownCountFor(pack.id, KNOWN_STABILITY_DAYS),
+                isActive = pack.isActive,
+                hasPhonetics = chunkDao.hasPhonetics(pack.id),
+                installedAt = pack.installedAt
+            )
+        }
     }
 
     /**

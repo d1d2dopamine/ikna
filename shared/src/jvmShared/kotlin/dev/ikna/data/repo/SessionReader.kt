@@ -154,7 +154,7 @@ internal class SessionReader(
             } else null
         )
         if (pending.isEmpty()) return emptyMap<String, Int>() to summary
-        val memberships = chunkDao.membershipsFor(pending.map { it.chunkId }.distinct())
+        val memberships = readMemberships(pending.map { it.chunkId }.distinct())
             .groupBy { it.chunkId }
         val counts = linkedMapOf<String, Int>()
         for (card in pending) {
@@ -198,7 +198,7 @@ internal class SessionReader(
         val pending = readQueueCards(plan.ids)
             .filterNot { it.chunkId in hidden || it.key in answered }
         if (pending.isEmpty()) return emptyMap()
-        val memberships = chunkDao.membershipsFor(pending.map { it.chunkId }.distinct())
+        val memberships = readMemberships(pending.map { it.chunkId }.distinct())
             .groupBy { it.chunkId }
         val counts = linkedMapOf<String, Int>()
         for (card in pending) {
@@ -214,11 +214,28 @@ internal class SessionReader(
         val chunkIds = keys.asSequence().filter { it.endsWith(":0") }
             .map { it.removeSuffix(":0") }.distinct().toList()
         if (chunkIds.isEmpty()) return emptyList()
-        val cards = cardDao.classicQueueCardsForChunks(chunkIds).associateBy { it.key }
+        val cards = LinkedHashMap<String, ClassicQueueCard>(chunkIds.size)
+        for (batch in chunkIds.chunked(SESSION_MEMBERSHIP_QUERY_LIMIT)) {
+            for (card in cardDao.classicQueueCardsForChunks(batch)) {
+                cards[card.key] = card
+            }
+        }
         if (cards.isEmpty()) return emptyList()
 
-        val existing = chunkDao.existingChunkIds(cards.values.map { it.chunkId }).toHashSet()
+        val existing = HashSet<String>(cards.size)
+        for (batch in cards.values.map { it.chunkId }.distinct().chunked(SESSION_MEMBERSHIP_QUERY_LIMIT)) {
+            existing.addAll(chunkDao.existingChunkIds(batch))
+        }
         return keys.mapNotNull { key -> cards[key]?.takeIf { it.chunkId in existing } }
+    }
+
+    private suspend fun readMemberships(chunkIds: List<String>): List<dev.ikna.data.db.PackChunkEntity> {
+        if (chunkIds.size <= SESSION_MEMBERSHIP_QUERY_LIMIT) return chunkDao.membershipsFor(chunkIds)
+        val out = ArrayList<dev.ikna.data.db.PackChunkEntity>(chunkIds.size)
+        for (batch in chunkIds.chunked(SESSION_MEMBERSHIP_QUERY_LIMIT)) {
+            out.addAll(chunkDao.membershipsFor(batch))
+        }
+        return out
     }
 
     private suspend fun cardsInScope(cards: List<SessionCard>, deckId: String?): List<SessionCard> {

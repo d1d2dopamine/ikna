@@ -101,7 +101,10 @@ object Phonetics {
      */
     const val CACHE_LIMIT = 256
 
-    private val cache = HashMap<String, String>(128)
+    private val cache = object : LinkedHashMap<String, String>(CACHE_LIMIT * 4 / 3 + 1, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
+            size > CACHE_LIMIT
+    }
 
     /**
      * The line to draw under a phrase, or null when there is nothing to draw.
@@ -142,13 +145,7 @@ object Phonetics {
         val value = Respell.render(key)
 
         synchronized(cache) {
-            // Emptied rather than evicted one entry at a time. A least-recently
-            // used list would be the textbook answer and it is not worth its
-            // own bug surface here: the cost of being wrong is re-rendering the
-            // handful of cards currently on screen, and reaching this limit at
-            // all takes a session longer than anybody has.
-            if (cache.size >= CACHE_LIMIT) cache.clear()
-            cache[key] = value
+            cache.putIfAbsent(key, value)
         }
 
         return value.ifEmpty { null }

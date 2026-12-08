@@ -101,7 +101,10 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                         rhythm[bucket]++
                     }
                     val activeDays84d = dailyCounts.count { it > 0 }
-                    val activeDays30d = dailyCounts.drop(heatmapDays - 30).count { it > 0 }
+                    var activeDays30d = 0
+                    for (i in (heatmapDays - 30).coerceAtLeast(0) until heatmapDays) {
+                        if (dailyCounts[i] > 0) activeDays30d++
+                    }
 
                     val duration = studyDurationSummary(rows)
 
@@ -113,10 +116,15 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     var learning = 0
                     var stabilitySum = 0.0
                     var stabilityCount = 0
+                    var nextDueAt: Long? = null
                     val forecast = IntArray(7)
                     val tomorrowStart = todayStudyDate.plusDays(1).atTime(dayStartHour, 0).atZone(zone).toInstant().toEpochMilli()
                     val dayMs = 86_400_000L
                     for (c in classicCards) {
+                        if (!c.inAmnesty && c.dueAt > now) {
+                            val currentMin = nextDueAt
+                            if (currentMin == null || c.dueAt < currentMin) nextDueAt = c.dueAt
+                        }
                         if (!c.isNew && c.reps > 0) {
                             // Walk back over strictly worse entries so earlier ties keep their positions.
                             var position = practicedCards.size
@@ -235,7 +243,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     val firstRecorded = reviewDao.firstRecordedTargetCounts(weekStart, monthStart, now)
                     StudyStats(
                         period(7, weekStart, firstRecorded.week), period(30, monthStart, firstRecorded.month),
-                        zone.id, dayStartHour, db.cardDao().nextDueAt(now), insights
+                        zone.id, dayStartHour, nextDueAt, insights
                     )
                 }
             }

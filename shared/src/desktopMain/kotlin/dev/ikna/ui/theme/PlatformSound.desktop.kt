@@ -29,7 +29,7 @@ private object DesktopSoundEngine {
             IknaSoundCue.entries.forEach { put(it, synthesizeIknaCuePcm16Le(it)) }
         }
     }
-    private val lastTapAt = AtomicLong(0L)
+    private val lastTapAt = AtomicLong(Long.MIN_VALUE)
     // Keep only the latest pending cue so rapid clicks never build an echoing backlog.
     private val queue = LinkedBlockingQueue<IknaSoundCue>(1)
     private val workerActive = AtomicBoolean(false)
@@ -55,7 +55,7 @@ private object DesktopSoundEngine {
         val now = System.nanoTime()
         while (true) {
             val prev = lastTapAt.get()
-            if (now - prev < TAP_DEBOUNCE_NANOS) return false
+            if (prev != Long.MIN_VALUE && now - prev < TAP_DEBOUNCE_NANOS) return false
             if (lastTapAt.compareAndSet(prev, now)) return true
         }
     }

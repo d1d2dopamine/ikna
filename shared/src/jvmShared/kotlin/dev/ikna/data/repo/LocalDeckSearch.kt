@@ -26,6 +26,7 @@ data class LocalSearchTerms(
 
 /** Letters and digits in any script; everything else is a separator. */
 private val WORD = Regex("[\\p{L}\\p{N}]+")
+private val WHITESPACE = Regex("\\s+")
 
 /**
  * Builds the `MATCH` query, dropping anything that is not a word.
@@ -47,7 +48,7 @@ internal fun ftsMatch(text: String): String =
  * one-letter query from scanning a large collection for almost no information.
  */
 fun localSearchTerms(raw: String): LocalSearchTerms? {
-    val text = raw.trim().replace(Regex("\\s+"), " ").take(80)
+    val text = raw.trim().replace(WHITESPACE, " ").take(80)
     if (text.length < 2) return null
     val escaped = buildString(text.length) {
         for (char in text) {
