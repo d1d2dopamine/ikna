@@ -432,9 +432,11 @@ private fun SessionPaneContent(
         if (!loading && reportCard == null) runCatching { focus.requestFocus() }
     }
 
+    val topChromeInset = LocalDesktopTitleBarInset.current
     Column(
         Modifier
             .fillMaxSize()
+            .padding(top = topChromeInset)
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyUp) {
@@ -472,11 +474,9 @@ private fun SessionPaneContent(
         // Chrome, hint and card share one reading measure, so the session
         // composes around its phrase; the keyboard hint sits in the counter's
         // own row instead of drifting at a far edge.
-        val topChromeInset = LocalDesktopTitleBarInset.current
         if (!loading && !loadFailed && !invalidated && !sessionChanged && !inspecting) {
             Column(
                 Modifier
-                    .padding(top = topChromeInset)
                     .widthIn(max = 680.dp)
                     .fillMaxWidth()
                     .align(Alignment.CenterHorizontally)
@@ -521,7 +521,7 @@ private fun SessionPaneContent(
                 val swipeLine = (cardWidthPx * 0.08f).coerceIn(40f, 112f)
                 val upcoming = cards.getOrNull(index + 1)
                 val currentFirstInQueue = remember(cards, index, current.card.key) {
-                    current.isFirstContact && cards.take(index).none { it.card.key == current.card.key }
+                    current.isFirstContact && (0 until index).none { cards[it].card.key == current.card.key }
                 }
                 val currentLook = remember(settings, current.chunk.packId) {
                     settings.lookFor(current.chunk.packId)
@@ -534,7 +534,7 @@ private fun SessionPaneContent(
                 }
                 val upcomingFirstInQueue = remember(cards, index, upcoming?.card?.key) {
                     upcoming != null && upcoming.isFirstContact &&
-                        cards.take(index + 1).none { it.card.key == upcoming.card.key }
+                        (0 until (index + 1).coerceAtMost(cards.size)).none { cards[it].card.key == upcoming.card.key }
                 }
                 val upcomingLook = remember(settings, upcoming?.chunk?.packId) {
                     upcoming?.let { settings.lookFor(it.chunk.packId) }

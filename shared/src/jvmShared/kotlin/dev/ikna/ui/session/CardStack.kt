@@ -796,11 +796,13 @@ private fun BoxScope.SwipeGlow(progress: () -> Float, ready: () -> Boolean, anim
     )
 }
 
+private val SWIPE_INTENT_SIDES = booleanArrayOf(false, true)
+
 @Composable
 private fun BoxScope.SwipeIntent(progress: () -> Float, ready: () -> Boolean) {
     val palette = MaterialTheme.colorScheme
     val shape = iknaControlShape()
-    for (known in listOf(false, true)) {
+    for (known in SWIPE_INTENT_SIDES) {
         val color = if (known) palette.primary else palette.tertiary
         Text(
             text = S.t(if (known) "card.004" else "card.003"),

@@ -37,7 +37,7 @@ class FirstStudyContracts(unittest.TestCase):
                 self.assertIn('finish(FirstStudyDestination.CATALOGUE)', source)
                 self.assertIn('finish(if (failed) destination else FirstStudyDestination.SESSION)', source)
                 self.assertIn('if (busy) return', source)
-                self.assertEqual(2, source.count('enabled = !busy'))
+                self.assertEqual(4, source.count('enabled = !busy'))
                 finish = source[source.index('    fun finish('):source.index('    IknaScrollableColumn(')
                                 if '    IknaScrollableColumn(' in source else source.index('    Box(')]
                 self.assertLess(finish.index(prepare), finish.index('onDone(destination)'))

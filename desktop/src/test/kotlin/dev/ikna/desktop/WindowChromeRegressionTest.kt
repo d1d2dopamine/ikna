@@ -69,12 +69,18 @@ class WindowChromeRegressionTest {
     fun `session header clears custom title bar and centers inside reading measure`() {
         val bar = source("WindowTitleBar.kt")
         val pane = source("SessionPane.kt")
+        val chrome = source("PaneChrome.kt")
+        val browse = source("BrowsePane.kt")
         assertTrue(bar.contains("internal const val WINDOWS_TITLE_BAR_HEIGHT = 38"))
         assertTrue(bar.contains("LocalDesktopTitleBarInset"))
         assertTrue(pane.contains("LocalDesktopTitleBarInset.current"))
         assertTrue(pane.contains(".padding(top = topChromeInset)"))
         assertTrue(pane.contains(".widthIn(max = 680.dp)"))
         assertTrue(!pane.contains(".fillMaxWidth().widthIn(max = 680.dp)"))
+        assertTrue(chrome.contains("LocalDesktopTitleBarInset.current"))
+        assertTrue(chrome.contains("top = topChromeInset"))
+        assertTrue(browse.contains("LocalDesktopTitleBarInset.current"))
+        assertTrue(browse.contains(".padding(top = topChromeInset)"))
     }
 
     @Test

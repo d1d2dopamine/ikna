@@ -110,9 +110,10 @@ fun BrowsePane(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    val topChromeInset = LocalDesktopTitleBarInset.current
+    Column(Modifier.fillMaxSize().padding(top = topChromeInset)) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.CenterHorizontally)) {
-            IknaBrowseTopBar(plan?.deckTitle.orEmpty(), endPadding = 148.dp)
+            IknaBrowseTopBar(plan?.deckTitle.orEmpty())
             developerBlockers?.let { note ->
                 Text(
                     text = note,

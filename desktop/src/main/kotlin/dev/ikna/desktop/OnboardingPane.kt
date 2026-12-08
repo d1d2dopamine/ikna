@@ -246,7 +246,7 @@ fun DesktopOnboardingPane(
             },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 48.dp, end = 20.dp)
+                .padding(top = LocalDesktopTitleBarInset.current + 12.dp, end = 20.dp)
         )
     }
 }

@@ -161,6 +161,37 @@ fun SessionScreen(
 
                 card != null -> {
                     val upcoming = state.nextCard
+                    val currentFirstInQueue = remember(state.queue, state.index, card.card.key) {
+                        card.isFirstContact &&
+                            (0 until state.index.coerceAtMost(state.queue.size)).none { state.queue[it].card.key == card.card.key }
+                    }
+                    val currentLook = remember(settings, card.chunk.packId) {
+                        settings.lookFor(card.chunk.packId)
+                    }
+                    val currentMode = remember(settings, card.chunk.packId) {
+                        settings.phoneticsFor(card.chunk.packId)
+                    }
+                    val currentPromptTranscription = remember(card.promptIpa, card.chunk.lang, currentMode) {
+                        Phonetics.line(ipa = card.promptIpa, lang = card.chunk.lang, mode = currentMode)
+                    }
+                    val currentAnswerTranscription = remember(card.answerIpa, card.chunk.lang, currentMode) {
+                        Phonetics.line(ipa = card.answerIpa, lang = card.chunk.lang, mode = currentMode)
+                    }
+                    val upcomingFirstInQueue = remember(state.queue, state.index, upcoming?.card?.key) {
+                        upcoming != null && upcoming.isFirstContact &&
+                            (0 until (state.index + 1).coerceAtMost(state.queue.size)).none { state.queue[it].card.key == upcoming.card.key }
+                    }
+                    val upcomingLook = remember(settings, upcoming?.chunk?.packId) {
+                        upcoming?.let { settings.lookFor(it.chunk.packId) }
+                    }
+                    val upcomingMode = remember(settings, upcoming?.chunk?.packId) {
+                        upcoming?.let { settings.phoneticsFor(it.chunk.packId) }
+                    }
+                    val upcomingPromptTranscription = remember(upcoming?.promptIpa, upcoming?.chunk?.lang, upcomingMode) {
+                        if (upcoming != null && upcomingMode != null) {
+                            Phonetics.line(ipa = upcoming.promptIpa, lang = upcoming.chunk.lang, mode = upcomingMode)
+                        } else null
+                    }
                     SwipeableCard(
                         key = card.card.key + ":" + state.index,
                         revealed = state.revealed,
@@ -174,19 +205,15 @@ fun SessionScreen(
                         nextContent = upcoming?.let { next ->
                             {
                                 ChunkCard(
-                                    label = S.t(if (next.isFirstContact && state.queue.take(state.index + 1).none { it.card.key == next.card.key }) "card.new" else "card.review"),
+                                    label = S.t(if (upcomingFirstInQueue) "card.new" else "card.review"),
                                     language = next.chunk.lang.takeUnless { it == NO_LANG },
                                     deck = sessionDecks[next.chunk.packId],
-                                    look = settings.lookFor(next.chunk.packId),
+                                    look = upcomingLook ?: settings.lookFor(next.chunk.packId),
                                     prompt = next.prompt,
                                     answer = next.answer,
                                     promptTarget = next.promptTarget,
                                     answerTarget = next.answerTarget,
-                                    promptTranscription = Phonetics.line(
-                                        ipa = next.promptIpa,
-                                        lang = next.chunk.lang,
-                                        mode = settings.phoneticsFor(next.chunk.packId)
-                                    ),
+                                    promptTranscription = upcomingPromptTranscription,
                                     answerTranscription = null,
                                     hint = null,
                                     sourceLabel = null,
@@ -200,10 +227,10 @@ fun SessionScreen(
                         }
                     ) {
                     ChunkCard(
-                        label = S.t(if (card.isFirstContact && state.queue.take(state.index).none { it.card.key == card.card.key }) "card.new" else "card.review"),
+                        label = S.t(if (currentFirstInQueue) "card.new" else "card.review"),
                         language = card.chunk.lang.takeUnless { it == NO_LANG },
                         deck = sessionDecks[card.chunk.packId],
-                        look = settings.lookFor(card.chunk.packId),
+                        look = currentLook,
                         prompt = card.prompt,
                         answer = card.answer,
                         // Which part of the sentence the card is actually
@@ -222,16 +249,8 @@ fun SessionScreen(
                         // transcription, a language the pipeline cannot
                         // transcribe, and a deck switched off, so all three
                         // arrive at the card as the same thing: draw nothing.
-                        promptTranscription = Phonetics.line(
-                            ipa = card.promptIpa,
-                            lang = card.chunk.lang,
-                            mode = settings.phoneticsFor(card.chunk.packId)
-                        ),
-                        answerTranscription = Phonetics.line(
-                            ipa = card.answerIpa,
-                            lang = card.chunk.lang,
-                            mode = settings.phoneticsFor(card.chunk.packId)
-                        ),
+                        promptTranscription = currentPromptTranscription,
+                        answerTranscription = currentAnswerTranscription,
                         hint = null,
                         sourceLabel = card.sourceId?.let { S.t("src.001") + "Tatoeba #" + it },
                         onSource = card.sourceId?.let { id ->

@@ -24,10 +24,11 @@ fun DesktopPaneFrame(title: String, onBack: () -> Unit,
     backdropIntensity: Float = 0.72f,
     content: @Composable ColumnScope.() -> Unit) {
     val unifiedFooter = LocalIknaUnifiedFooter.current
+    val topChromeInset = LocalDesktopTitleBarInset.current
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clipToBounds()) {
         IknaBrandPatternBackdrop(intensity = backdropIntensity)
-        Column(Modifier.fillMaxSize().padding(bottom = if (unifiedFooter) 0.dp else BarHeight)) {
-            Row(Modifier.fillMaxWidth().height(BarHeight).padding(start = 40.dp, end = 148.dp),
+        Column(Modifier.fillMaxSize().padding(top = topChromeInset, bottom = if (unifiedFooter) 0.dp else BarHeight)) {
+            Row(Modifier.fillMaxWidth().height(BarHeight).padding(horizontal = 40.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (icon != null) {
