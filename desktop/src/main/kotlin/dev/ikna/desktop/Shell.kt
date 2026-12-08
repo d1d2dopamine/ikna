@@ -307,10 +307,7 @@ fun IknaDesktopApp(
                                 firstRunVisible = false
                             }
                         } else {
-                            CompositionLocalProvider(
-                                LocalDesktopQuitForUpdate provides onQuitForUpdate,
-                                LocalDesktopDeckBackground provides settings.deckBackground
-                            ) {
+                            CompositionLocalProvider(LocalDesktopQuitForUpdate provides onQuitForUpdate) {
                                 DesktopShell(container, settings, palette, ui, onRestartRequested)
                             }
                         }
@@ -877,11 +874,7 @@ private fun PaneContent(
             Pane.SESSION -> if (decksLoaded && decks.isEmpty()) {
                 val unifiedFooter = LocalIknaUnifiedFooter.current
                 Box(Modifier.fillMaxSize().background(palette.background).clipToBounds()) {
-                    if (settings.deckBackground == dev.ikna.data.prefs.DeckBackground.EMBLEM) {
-                        IknaBrandPatternBackdrop(intensity = 0.72f)
-                    } else {
-                        IknaHomeBackdrop(settings.deckBackground)
-                    }
+                    IknaBrandPatternBackdrop(intensity = 0.72f)
                     Column(Modifier.fillMaxSize()) {
                         Column(
                             modifier = Modifier

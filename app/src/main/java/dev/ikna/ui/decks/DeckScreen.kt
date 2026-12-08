@@ -207,10 +207,7 @@ fun DeckScreen(
                             IknaDeckProgress(
                                 introduced = current.introduced,
                                 total = current.total,
-                                color = dev.ikna.ui.theme.deckTintColor(
-                                    settings.lookFor(deckId).tint,
-                                    MaterialTheme.colorScheme.primary
-                                )
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.height(Space.xs))
                             IknaDeckActions(

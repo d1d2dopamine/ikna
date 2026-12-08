@@ -88,18 +88,24 @@ internal fun synthesizeIknaCuePcm16Le(cue: IknaSoundCue): ByteArray {
             cutoffHz = 1050.0
         )
         IknaSoundCue.REVEAL -> lowPass(
-            renderPaperReveal(durationMs = 36, gain = 0.13),
-            cutoffHz = 1250.0
+            renderWarmTap(
+                durationMs = 20,
+                startHz = 360.0,
+                endHz = 210.0,
+                gain = 0.145,
+                decay = 11.5
+            ),
+            cutoffHz = 900.0
         )
         IknaSoundCue.KNOW -> lowPass(
             renderWarmTap(
-                durationMs = 34,
-                startHz = 285.0,
-                endHz = 385.0,
-                gain = 0.18,
-                decay = 8.6
+                durationMs = 28,
+                startHz = 320.0,
+                endHz = 235.0,
+                gain = 0.155,
+                decay = 9.5
             ),
-            cutoffHz = 960.0
+            cutoffHz = 860.0
         )
         IknaSoundCue.DONT_KNOW -> lowPass(
             renderWarmTap(
@@ -112,15 +118,20 @@ internal fun synthesizeIknaCuePcm16Le(cue: IknaSoundCue): ByteArray {
             cutoffHz = 700.0
         )
         IknaSoundCue.COMPLETE -> lowPass(
-            renderMarimbaStep(
-                frequencies = doubleArrayOf(392.0, 493.88, 587.33),
-                strideMs = 56,
-                noteMs = 118,
-                gain = 0.14,
-                attackMs = 7.0,
-                decay = 5.4
+            renderWarmDoubleTap(
+                firstDurationMs = 24,
+                firstStartHz = 260.0,
+                firstEndHz = 195.0,
+                firstGain = 0.12,
+                firstDecay = 9.5,
+                strideMs = 52,
+                secondDurationMs = 46,
+                secondStartHz = 330.0,
+                secondEndHz = 250.0,
+                secondGain = 0.15,
+                secondDecay = 7.2
             ),
-            cutoffHz = 1280.0
+            cutoffHz = 820.0
         )
     }
     applyEdgeFades(samples)
@@ -150,24 +161,26 @@ private fun renderWarmTap(
     return out
 }
 
-private fun renderPaperReveal(durationMs: Int, gain: Double): DoubleArray {
-    val count = (IKNA_SOUND_SAMPLE_RATE * durationMs) / 1000
-    val out = DoubleArray(count)
-    val attack = (IKNA_SOUND_SAMPLE_RATE * 0.005).coerceAtLeast(1.0)
-    var phase = 0.0
-    var noiseState = 0x5EED_1234
-    for (i in 0 until count) {
-        val u = i.toDouble() / count.coerceAtLeast(1)
-        val hz = 310.0 + 85.0 * u
-        phase += 2.0 * PI * hz / IKNA_SOUND_SAMPLE_RATE
-        noiseState = noiseState xor (noiseState shl 13)
-        noiseState = noiseState xor (noiseState ushr 17)
-        noiseState = noiseState xor (noiseState shl 5)
-        val noise = ((noiseState and 0xFFFF) / 32768.0) - 1.0
-        val a = if (i < attack) 0.5 * (1.0 - cos(PI * i / attack)) else 1.0
-        val env = a * exp(-6.8 * u) * (1.0 - u)
-        out[i] = (0.78 * sin(phase) + 0.22 * noise) * env * gain
-    }
+private fun renderWarmDoubleTap(
+    firstDurationMs: Int,
+    firstStartHz: Double,
+    firstEndHz: Double,
+    firstGain: Double,
+    firstDecay: Double,
+    strideMs: Int,
+    secondDurationMs: Int,
+    secondStartHz: Double,
+    secondEndHz: Double,
+    secondGain: Double,
+    secondDecay: Double
+): DoubleArray {
+    val first = renderWarmTap(firstDurationMs, firstStartHz, firstEndHz, firstGain, firstDecay)
+    val second = renderWarmTap(secondDurationMs, secondStartHz, secondEndHz, secondGain, secondDecay)
+    val stride = (IKNA_SOUND_SAMPLE_RATE * strideMs) / 1000
+    val total = maxOf(first.size, stride + second.size)
+    val out = DoubleArray(total)
+    for (i in first.indices) out[i] += first[i]
+    for (i in second.indices) out[stride + i] += second[i]
     return out
 }
 

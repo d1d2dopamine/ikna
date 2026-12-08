@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -209,14 +210,6 @@ internal fun DesktopDeckRow(
     var menuOpen by remember(deck.id) { mutableStateOf(false) }
     var menuAnchorOffset by remember(deck.id) { mutableStateOf(IntOffset.Zero) }
 
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.988f else 1f,
-        animationSpec = if (motionEnabled) tween(
-            durationMillis = dev.ikna.ui.theme.Motion.controlChangeDurationMillis,
-            easing = LinearOutSlowInEasing
-        ) else snap(),
-        label = "desktop-deck-press"
-    )
     val rowTint by animateColorAsState(
         targetValue = when {
             pressed -> controlColors.pressed.copy(alpha = 0.72f)
@@ -247,47 +240,55 @@ internal fun DesktopDeckRow(
     val progressTail = if (deck.total > 0) " \u00B7 ${deck.introduced}/${deck.total}" else ""
     val langTag = deck.lang.takeIf { it.isNotBlank() && it != NO_LANG }?.uppercase()
     val showHoverActions = hovered || menuOpen
+    val actionsAlpha by animateFloatAsState(
+        targetValue = if (showHoverActions) 1f else 0f,
+        animationSpec = if (motionEnabled) tween(
+            durationMillis = dev.ikna.ui.theme.Motion.controlChangeDurationMillis,
+            easing = LinearOutSlowInEasing
+        ) else snap(),
+        label = "desktop-deck-actions-alpha"
+    )
+    val actionsBackdrop = rowTint.compositeOver(colors.background)
 
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
-                .hoverable(interaction)
-                .iknaPointerHand()
-                .clipToBounds()
-                .background(rowTint, iknaControlShape())
-                .iknaSignalFrame(
-                    interaction,
-                    cornerRadius = iknaFrameRadius(rounded = 10.dp, angular = 8.dp),
-                    placement = SignalFramePlacement.Outer
-                )
-                .pointerInput(deck.id) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                                val pos = event.changes.firstOrNull()?.position
-                                if (pos != null) {
-                                    menuAnchorOffset = IntOffset(pos.x.roundToInt(), pos.y.roundToInt())
-                                }
-                                event.changes.forEach { it.consume() }
-                                menuOpen = true
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .hoverable(interaction)
+            .iknaPointerHand()
+            .clipToBounds()
+            .background(rowTint, iknaControlShape())
+            .iknaSignalFrame(
+                interaction,
+                cornerRadius = iknaFrameRadius(rounded = 10.dp, angular = 8.dp),
+                placement = SignalFramePlacement.Outer
+            )
+            .pointerInput(deck.id) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                            val pos = event.changes.firstOrNull()?.position
+                            if (pos != null) {
+                                menuAnchorOffset = IntOffset(pos.x.roundToInt(), pos.y.roundToInt())
                             }
+                            event.changes.forEach { it.consume() }
+                            menuOpen = true
                         }
                     }
                 }
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    onClickLabel = S.t("today.start"),
-                    onClick = onOpen
-                )
-                .padding(start = Space.sm, end = Space.xs, top = 7.dp, bottom = 7.dp)
-                .iknaInspect("DesktopDeckRow[${deck.title}]"),
+            }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClickLabel = S.t("today.start"),
+                onClick = onOpen
+            )
+            .iknaInspect("DesktopDeckRow[${deck.title}]")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Space.sm, end = Space.sm, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -315,13 +316,14 @@ internal fun DesktopDeckRow(
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (selected || deck.isActive || owes) colors.onSurface else colors.onSurfaceVariant
                     )
-                    if (langTag != null && !showHoverActions) {
+                    if (langTag != null) {
                         Text(
                             text = langTag,
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant.copy(alpha = 0.72f),
                             maxLines = 1,
                             modifier = Modifier
+                                .graphicsLayer { alpha = (1f - actionsAlpha).coerceIn(0f, 1f) }
                                 .background(colors.surfaceVariant.copy(alpha = 0.7f), iknaCompactShape())
                                 .padding(horizontal = 5.dp, vertical = 1.dp)
                         )
@@ -345,29 +347,43 @@ internal fun DesktopDeckRow(
                     }
                 }
             }
-            if (showHoverActions) {
-                Spacer(Modifier.width(4.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IknaIconButton(
-                        glyph = IknaGlyph.BROWSE,
-                        onClick = onBrowse,
-                        size = 30.dp,
-                        glyphSize = 15.dp,
-                        color = colors.onSurfaceVariant,
-                        label = S.t("a11y.012")
+        }
+
+        // Smoothly cross-fade quick actions over the trailing edge without shifting row bounds or text.
+        if (actionsAlpha > 0.01f) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .graphicsLayer { alpha = actionsAlpha }
+                    .background(
+                        Brush.horizontalGradient(
+                            0f to actionsBackdrop.copy(alpha = 0f),
+                            0.24f to actionsBackdrop,
+                            1f to actionsBackdrop
+                        )
                     )
-                    IknaIconButton(
-                        glyph = IknaGlyph.GEAR,
-                        onClick = onManage,
-                        size = 30.dp,
-                        glyphSize = 15.dp,
-                        color = colors.onSurfaceVariant,
-                        label = S.t("a11y.010")
-                    )
-                }
+                    .padding(start = 18.dp, end = Space.xs),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IknaIconButton(
+                    glyph = IknaGlyph.BROWSE,
+                    onClick = onBrowse,
+                    enabled = showHoverActions,
+                    size = 28.dp,
+                    glyphSize = 15.dp,
+                    color = colors.onSurfaceVariant,
+                    label = S.t("a11y.012")
+                )
+                IknaIconButton(
+                    glyph = IknaGlyph.GEAR,
+                    onClick = onManage,
+                    enabled = showHoverActions,
+                    size = 28.dp,
+                    glyphSize = 15.dp,
+                    color = colors.onSurfaceVariant,
+                    label = S.t("a11y.010")
+                )
             }
         }
 

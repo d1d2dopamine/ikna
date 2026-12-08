@@ -568,6 +568,7 @@ private fun SessionPaneContent(
                             if (programmaticSwipe?.token == token) programmaticSwipe = null
                         },
                         threshold = swipeLine,
+                        editorial = settings.cardSurfaceStyle == dev.ikna.data.prefs.CardSurfaceStyle.EDITORIAL,
                         nextContent = upcoming?.let { next ->
                             {
                                 ChunkCard(

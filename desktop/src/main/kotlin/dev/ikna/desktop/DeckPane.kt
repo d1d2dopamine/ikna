@@ -201,11 +201,7 @@ fun DeckPane(
                     IknaDeckProgress(
                         introduced = current.introduced,
                         total = current.total,
-                        modifier = Modifier.fillMaxWidth(),
-                        color = dev.ikna.ui.theme.deckTintColor(
-                            settings.lookFor(deckId).tint,
-                            MaterialTheme.colorScheme.primary
-                        )
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(Space.xs))
                     IknaDeckActions(

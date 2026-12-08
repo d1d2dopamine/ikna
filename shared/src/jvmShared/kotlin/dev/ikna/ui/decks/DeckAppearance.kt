@@ -40,7 +40,6 @@ fun IknaDeckAppearance(
     val colors = MaterialTheme.colorScheme
     val muted = colors.onSurfaceVariant
     val tintColor = DeckTints.getOrNull(look.tint)
-    val accent = deckTintColor(look.tint, colors.primary)
     val previewFill = tintColor?.copy(alpha = 0.16f) ?: colors.surfaceVariant.copy(alpha = 0.35f)
     val previewBorder = tintColor?.copy(alpha = 0.72f) ?: colors.outline
     val previewInk = tintColor ?: colors.onBackground
@@ -110,7 +109,7 @@ fun IknaDeckAppearance(
                             .width(34.dp)
                             .height(5.dp)
                             .clip(innerShape)
-                            .background(accent.copy(alpha = 0.78f), innerShape)
+                            .background(colors.primary.copy(alpha = 0.78f), innerShape)
                     )
                     Box(
                         modifier = Modifier
@@ -125,7 +124,7 @@ fun IknaDeckAppearance(
                         .fillMaxWidth()
                         .height(14.dp)
                         .clip(innerShape)
-                        .background(accent.copy(alpha = 0.10f), innerShape)
+                        .background(colors.primary.copy(alpha = 0.08f), innerShape)
                 )
             }
         }

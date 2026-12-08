@@ -202,6 +202,7 @@ fun SessionScreen(
                         onReveal = vm::reveal,
                         signals = vm.reviewSignals,
                         onRate = { rating, signals -> vm.rate(rating, viaSwipe = signals.inputMethod == INPUT_SWIPE, signals = signals) },
+                        editorial = settings.cardSurfaceStyle == dev.ikna.data.prefs.CardSurfaceStyle.EDITORIAL,
                         nextContent = upcoming?.let { next ->
                             {
                                 ChunkCard(

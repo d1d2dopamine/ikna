@@ -41,7 +41,6 @@ import dev.ikna.domain.session.SessionCard
 import dev.ikna.ui.decks.IknaDeckMark
 import dev.ikna.ui.theme.Space
 import dev.ikna.ui.theme.SignalFramePlacement
-import dev.ikna.ui.theme.deckTintColor
 import dev.ikna.ui.theme.iknaCardShape
 import dev.ikna.ui.theme.iknaControlShape
 import dev.ikna.ui.theme.iknaFrameRadius
@@ -71,22 +70,21 @@ fun BrowseFeedCard(
     fontScale: CardFontScale = CardFontScale.NORMAL
 ) {
     val colors = MaterialTheme.colorScheme
-    val accent = deckTintColor(look.tint, colors.primary)
+    val cardShape = iknaCardShape()
+    val innerShape = iknaControlShape()
     val surface = when (surfaceStyle) {
         CardSurfaceStyle.QUIET -> lerp(colors.background, colors.surfaceVariant, 0.24f)
-        CardSurfaceStyle.PAPER -> lerp(colors.background, colors.surfaceVariant, 0.56f)
-        CardSurfaceStyle.EDITORIAL -> Color.Transparent
+        CardSurfaceStyle.PAPER -> lerp(colors.surfaceVariant, colors.onSurface, 0.08f)
+        CardSurfaceStyle.EDITORIAL -> colors.background
     }
     val borderModifier = when (surfaceStyle) {
-        CardSurfaceStyle.QUIET -> Modifier.border(Space.hair, colors.outlineVariant.copy(alpha = 0.45f), iknaCardShape())
-        CardSurfaceStyle.PAPER -> Modifier.border(1.dp, colors.outline.copy(alpha = 0.62f), iknaCardShape())
-        CardSurfaceStyle.EDITORIAL -> Modifier.border(Space.hair, colors.outlineVariant.copy(alpha = 0.22f), iknaCardShape())
+        CardSurfaceStyle.QUIET -> Modifier.border(Space.hair, colors.outlineVariant.copy(alpha = 0.40f), cardShape)
+        CardSurfaceStyle.PAPER -> Modifier.border(1.5.dp, colors.outline.copy(alpha = 0.78f), cardShape)
+        CardSurfaceStyle.EDITORIAL -> Modifier.border(Space.hair, colors.outlineVariant.copy(alpha = 0.20f), cardShape)
     }
     val centered = textAlign == CardTextAlign.CENTER
     val contentAlign = if (centered) TextAlign.Center else TextAlign.Start
     val scaleFactor = cardFontScaleFactor(fontScale)
-    val cardShape = iknaCardShape()
-    val innerShape = iknaControlShape()
     val sourceInteraction = remember { MutableInteractionSource() }
     val sourceFocused by sourceInteraction.collectIsFocusedAsState()
     Column(
@@ -117,7 +115,7 @@ fun BrowseFeedCard(
             Spacer(Modifier.height(Space.md))
         }
         Text(
-            text = browseMarked(card.prompt, card.promptTarget, accent),
+            text = browseMarked(card.prompt, card.promptTarget, colors.primary),
             style = scaledTextStyle(browsePromptStyle(card.prompt), scaleFactor),
             textAlign = contentAlign,
             color = colors.onBackground,
@@ -144,7 +142,7 @@ fun BrowseFeedCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(innerShape)
-                .background(accent.copy(alpha = 0.07f), innerShape)
+                .background(colors.primary.copy(alpha = 0.07f), innerShape)
                 .padding(horizontal = Space.md, vertical = Space.md)
         )
 
@@ -153,12 +151,12 @@ fun BrowseFeedCard(
             Text(
                 text = sourceLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = accent,
+                color = colors.primary,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier
                     .border(
                         Space.hair,
-                        if (sourceFocused) accent else Color.Transparent,
+                        if (sourceFocused) colors.primary else Color.Transparent,
                         iknaControlShape()
                     )
                     .hoverable(sourceInteraction)

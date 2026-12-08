@@ -72,8 +72,6 @@ import dev.ikna.data.prefs.CardFontScale
 import dev.ikna.data.prefs.CardSurfaceStyle
 import dev.ikna.data.prefs.CardTextAlign
 import dev.ikna.data.prefs.DeckLook
-import dev.ikna.data.prefs.NO_TINT
-import dev.ikna.ui.theme.deckTintColor
 import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.data.repo.DeckSummary
 import dev.ikna.domain.fsrs.Rating
@@ -141,6 +139,8 @@ fun SwipeableCard(
      * proportion to the card whatever size the window is.
      */
     threshold: Float = SWIPE_THRESHOLD,
+    /** Borderless editorial mode hides the backing card tint until a swipe begins. */
+    editorial: Boolean = false,
     /** Preview of the next card sitting directly underneath the active card in the deck stack. */
     nextContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
@@ -467,9 +467,12 @@ fun SwipeableCard(
                         translationY = (7.dp.toPx()) * (1f - leaving)
                     }
                         .clip(deckShape)
-                        .background(lerp(deckScheme.background, deckScheme.surfaceVariant, 0.24f))
+                        .background(
+                            if (editorial) deckScheme.background
+                            else lerp(deckScheme.background, deckScheme.surfaceVariant, 0.24f)
+                        )
                         .then(
-                            if (nextContent == null) {
+                            if (nextContent == null && !editorial) {
                                 Modifier.border(1.dp, deckScheme.outlineVariant.copy(alpha = 0.42f), deckShape)
                             } else Modifier
                         )
@@ -485,7 +488,7 @@ fun SwipeableCard(
                                         isQuickSwap.value -> quickSwap.value
                                         else -> (abs(shift()) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
                                     }
-                                    alpha = 0.68f + 0.32f * leaving
+                                    alpha = if (editorial) leaving else (0.68f + 0.32f * leaving)
                                 }
                         ) {
                             nextContent()
@@ -623,17 +626,17 @@ fun ChunkCard(
     modifier: Modifier = Modifier
 ) {
     val palette = MaterialTheme.colorScheme
-    val accent = deckTintColor(look.tint, palette.primary)
     val cardShape = iknaCardShape()
     val innerShape = iknaControlShape()
     val surface = when (surfaceStyle) {
-        CardSurfaceStyle.QUIET -> lerp(palette.background, palette.surfaceVariant, 0.34f)
-        CardSurfaceStyle.PAPER -> lerp(palette.background, palette.surfaceVariant, 0.62f)
-        CardSurfaceStyle.EDITORIAL -> Color.Transparent
+        CardSurfaceStyle.QUIET -> lerp(palette.background, palette.surfaceVariant, 0.26f)
+        CardSurfaceStyle.PAPER -> lerp(palette.surfaceVariant, palette.onSurface, 0.08f)
+        // Opaque window background so the borderless card cleanly covers the queued card beneath it.
+        CardSurfaceStyle.EDITORIAL -> palette.background
     }
     val borderModifier = when (surfaceStyle) {
-        CardSurfaceStyle.QUIET -> Modifier.border(1.dp, palette.outlineVariant.copy(alpha = 0.58f), cardShape)
-        CardSurfaceStyle.PAPER -> Modifier.border(1.dp, palette.outline.copy(alpha = 0.65f), cardShape)
+        CardSurfaceStyle.QUIET -> Modifier.border(1.dp, palette.outlineVariant.copy(alpha = 0.40f), cardShape)
+        CardSurfaceStyle.PAPER -> Modifier.border(1.5.dp, palette.outline.copy(alpha = 0.78f), cardShape)
         CardSurfaceStyle.EDITORIAL -> Modifier
     }
     val centered = textAlign == CardTextAlign.CENTER
@@ -682,24 +685,25 @@ fun ChunkCard(
                         Text(
                             text = language.uppercase(),
                             style = MaterialTheme.typography.labelMedium,
-                            color = accent,
+                            color = palette.primary,
                             modifier = Modifier
-                                .background(accent.copy(alpha = 0.10f), innerShape)
+                                .background(palette.primary.copy(alpha = 0.10f), innerShape)
                                 .padding(horizontal = Space.sm, vertical = Space.xs)
                         )
                     }
                     Text(
                         text = label.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (look.tint != NO_TINT) accent.copy(alpha = 0.85f) else palette.onSurfaceVariant
+                        color = palette.onSurfaceVariant
                     )
                 }
             }
 
             Spacer(Modifier.height(promptTopLead))
 
-            val promptMarked = remember(prompt, promptTarget, accent) {
-                marked(prompt, promptTarget, accent)
+            val primaryColor = palette.primary
+            val promptMarked = remember(prompt, promptTarget, primaryColor) {
+                marked(prompt, promptTarget, primaryColor)
             }
             Text(
                 text = promptMarked,
@@ -735,12 +739,12 @@ fun ChunkCard(
                             alpha = answerAlpha.value
                             translationY = (1f - answerAlpha.value) * 3.dp.toPx()
                         }
-                        .background(accent.copy(alpha = 0.07f), innerShape)
+                        .background(palette.primary.copy(alpha = 0.07f), innerShape)
                         .padding(Space.md),
                     horizontalAlignment = columnAlign
                 ) {
-                    val answerMarked = remember(answer, answerTarget, accent) {
-                        marked(answer, answerTarget, accent)
+                    val answerMarked = remember(answer, answerTarget, primaryColor) {
+                        marked(answer, answerTarget, primaryColor)
                     }
                     Text(
                         text = answerMarked,
@@ -774,7 +778,7 @@ fun ChunkCard(
                         Text(
                             text = sourceLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = accent,
+                            color = palette.primary,
                             textDecoration = TextDecoration.Underline,
                             modifier = Modifier
                                 .iknaPointerHand()
