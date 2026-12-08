@@ -7,6 +7,6 @@ export const PROMO_CONFIG = {
   taglineLicense: "FREE & OPEN SOURCE",
   repoSlug: "d1d2dopamine/ikna",
   musicCredit: "Music: Fakemink & Cranes — do you paint (instrumental)",
-  bgmFile: "audio/bgm.mp3",
+  bgmFile: "audio/bgm_master.mp3",
   mediaDir: "media",
 } as const;

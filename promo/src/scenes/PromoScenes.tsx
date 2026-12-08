@@ -24,7 +24,7 @@ import {
 } from "../components/Look";
 import { ProductFrame, SceneTransition } from "../components/Stage3D";
 import { PROMO_CONFIG } from "../config";
-import { FPS, SHOTS, localBeat } from "../timeline";
+import { SHOTS, localBeat } from "../timeline";
 
 const smooth = Easing.bezier(0.22, 1, 0.36, 1);
 
@@ -37,11 +37,11 @@ export const SceneIntroAndStudy: React.FC = () => {
   const { fps } = useVideoConfig();
   const dur = SHOTS.s1_intro_study.to - SHOTS.s1_intro_study.from;
 
-  const onbStart = localBeat(SHOTS.s1_intro_study.from, 5);    // 2.96s
-  const title2Start = localBeat(SHOTS.s1_intro_study.from, 9); // 4.99s
-  const cardStart = localBeat(SHOTS.s1_intro_study.from, 12);  // 6.52s
+  const onbStart = localBeat(SHOTS.s1_intro_study.from, 4);      // 2.45s
+  const title2Start = localBeat(SHOTS.s1_intro_study.from, 12);  // 6.52s (4.07s calm live onboarding flow: Slide 2 -> 3 -> 4 -> Start)
+  const cardStart = localBeat(SHOTS.s1_intro_study.from, 14.5);  // 7.79s
 
-  // 3D Accent #1: clean establishing entrance of "This is ikna." onboarding
+  // 3D Accent #1: clean establishing entrance of LIVE onboarding flow (Slide 2 -> NEXT -> Slide 3 -> NEXT -> Slide 4 -> START)
   const onbIn = spring({
     frame: Math.max(0, frame - onbStart),
     fps,
@@ -51,8 +51,8 @@ export const SceneIntroAndStudy: React.FC = () => {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const onbRotX = interpolate(onbIn, [0, 1], [14, 2]);
-  const onbRotY = interpolate(frame, [onbStart, title2Start], [-10, 4], {
+  const onbRotX = interpolate(onbIn, [0, 1], [11, 1.5]);
+  const onbRotY = interpolate(frame, [onbStart, title2Start], [-7, 3], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: smooth,
@@ -83,41 +83,41 @@ export const SceneIntroAndStudy: React.FC = () => {
         staggerFrames={18}
       />
 
-      {/* 3D Accent #1: Establishing "This is ikna." onboarding (beats 5..9) */}
+      {/* 3D Accent #1: LIVE onboarding walkthrough (Slide 2 -> 3 -> 4 -> START, beats 4..12) */}
       {frame >= onbStart && frame <= title2Start + 10 && (
         <Sequence from={onbStart} durationInFrames={title2Start - onbStart + 10} layout="none">
           <ProductFrame
-            width={1680}
+            width={1760}
             rotateX={onbRotX}
             rotateY={onbRotY}
-            translateZ={interpolate(onbIn, [0, 1], [-180, 0])}
+            translateZ={interpolate(onbIn, [0, 1], [-150, 0])}
             scale={interpolate(onbIn, [0, 1], [0.92, 1.0])}
-            zoom={interpolate(frame, [onbStart, title2Start], [1.0, 1.08], {
+            zoom={interpolate(frame, [onbStart, title2Start], [1.1, 1.15], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             })}
             opacity={onbIn * onbOut}
           >
             <OffthreadVideo
-              src={staticFile(`${PROMO_CONFIG.mediaDir}/onb_intro.mp4`)}
-              playbackRate={1.0}
+              src={staticFile(`${PROMO_CONFIG.mediaDir}/onb_flow.mp4`)}
+              playbackRate={0.87}
               style={{ width: 1920, height: 1080 }}
             />
           </ProductFrame>
         </Sequence>
       )}
 
-      {/* Clean Intertitle before Card Close-up (beats 9..12) */}
+      {/* Clean Intertitle before Card Close-up (beats 12..14.5) */}
       <EditorialIntertitle
         line1="One card."
         line2="Full focus."
         fontSize={94}
         startFrame={title2Start}
         endFrame={cardStart}
-        staggerFrames={10}
+        staggerFrames={8}
       />
 
-      {/* Flat 0-deg Close-up of real Study Card 1 (beats 12..21) */}
+      {/* Flat 0-deg Close-up of real Study Card 1 (German -> English, beats 14.5..21) */}
       {frame >= cardStart && (
         <Sequence from={cardStart} durationInFrames={dur - cardStart} layout="none">
           <ProductFrame
@@ -134,7 +134,7 @@ export const SceneIntroAndStudy: React.FC = () => {
           >
             <OffthreadVideo
               src={staticFile(`${PROMO_CONFIG.mediaDir}/study_card1.mp4`)}
-              playbackRate={0.71}
+              playbackRate={0.96}
               style={{ width: 1920, height: 1080 }}
             />
           </ProductFrame>
@@ -242,16 +242,22 @@ export const SceneFlowAndDone: React.FC = () => {
 };
 
 /* ============================================================================
- * ACT 3 · 12 CALM PALETTES — INTERTITLE -> 3D ACCENT #2 (CLEAN CLOSE-UP ORBIT)
+ * ACT 3 · 12 CALM PALETTES — INTERTITLE -> 3D ACCENT #2 (LIVE 60FPS WALKTHROUGH)
  * (18.97s -> 28.38s, beats 37..55)
  * ========================================================================== */
-const PALETTES = [
-  { name: "COFFEE", file: `${PROMO_CONFIG.mediaDir}/pal_coffee.png`, accent: "#D97757" },
-  { name: "ROSE", file: `${PROMO_CONFIG.mediaDir}/pal_rose.png`, accent: "#D4708C" },
-  { name: "FROST", file: `${PROMO_CONFIG.mediaDir}/pal_frost.png`, accent: "#6BA4D9" },
-  { name: "ULTRAVIOLET", file: `${PROMO_CONFIG.mediaDir}/pal_ultraviolet.png`, accent: "#9D78E0" },
-  { name: "EMBER", file: `${PROMO_CONFIG.mediaDir}/pal_ember.png`, accent: "#E0864B" },
-  { name: "MOSS", file: `${PROMO_CONFIG.mediaDir}/pal_moss.png`, accent: "#8BAE66" },
+const LIVE_PALETTE_ACCENTS = [
+  { atFrame: 0, accent: "#D97757" },   // COFFEE
+  { atFrame: 35, accent: "#D4708C" },  // ROSE
+  { atFrame: 66, accent: "#7B8FB2" },  // INK
+  { atFrame: 103, accent: "#7D9B76" }, // LIBRARY
+  { atFrame: 148, accent: "#6BA4D9" }, // FROST
+  { atFrame: 189, accent: "#9D78E0" }, // ULTRAVIOLET
+  { atFrame: 230, accent: "#5FA8B2" }, // LAGOON
+  { atFrame: 269, accent: "#6CC07F" }, // PHOSPHOR
+  { atFrame: 302, accent: "#E0864B" }, // EMBER
+  { atFrame: 342, accent: "#B57BB5" }, // PLUM
+  { atFrame: 384, accent: "#A3A3A3" }, // ZERO
+  { atFrame: 421, accent: "#8BAE66" }, // MOSS
 ] as const;
 
 export const SceneThemesV4: React.FC = () => {
@@ -260,12 +266,13 @@ export const SceneThemesV4: React.FC = () => {
   const dur = SHOTS.s3_themes.to - SHOTS.s3_themes.from;
 
   const titleStart = localBeat(SHOTS.s3_themes.from, 37);
-  const showStart = localBeat(SHOTS.s3_themes.from, 40); // 1.53s intertitle -> palette showcase!
+  const showStart = localBeat(SHOTS.s3_themes.from, 40); // 1.53s intertitle -> live 12-palette walkthrough!
 
-  const stepFrames = Math.round(2.5 * 0.5085 * FPS); // ~76 frames (1.27s) per palette
   const rel = Math.max(0, frame - showStart);
-  const idx = Math.min(PALETTES.length - 1, Math.floor(rel / stepFrames));
-  const current = PALETTES[idx];
+  let activeAccent: string = TOKENS.accent;
+  for (const p of LIVE_PALETTE_ACCENTS) {
+    if (rel >= p.atFrame) activeAccent = p.accent;
+  }
 
   const showIn = spring({
     frame: Math.max(0, frame - showStart),
@@ -273,12 +280,12 @@ export const SceneThemesV4: React.FC = () => {
     config: { damping: 200, stiffness: 105 },
   });
 
-  // 3D Accent #2: gentle, classy editorial sweep across large zoomed Look panel
-  const rotY = interpolate(frame, [showStart, dur], [-9, 8], {
+  // 3D Accent #2: gentle, classy editorial sweep across LIVE 60fps Look palette switching
+  const rotY = interpolate(frame, [showStart, dur], [-8, 7], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const rotX = interpolate(frame, [showStart, dur], [4.5, 0], {
+  const rotX = interpolate(frame, [showStart, dur], [4, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -286,7 +293,7 @@ export const SceneThemesV4: React.FC = () => {
   return (
     <SceneTransition durationInFrames={dur} fadeIn={true} fadeOut={true}>
       <StudioBackdrop
-        lightColor={frame >= showStart ? current.accent : TOKENS.accent}
+        lightColor={frame >= showStart ? activeAccent : TOKENS.accent}
         lightOpacity={frame >= showStart ? 0.25 : 0.18}
         lightX={52}
         lightY={45}
@@ -302,26 +309,29 @@ export const SceneThemesV4: React.FC = () => {
         staggerFrames={8}
       />
 
-      {/* 3D Accent #2: Huge zoomed Look grid (beats 40..55) — zero captions, zero corner badges! */}
+      {/* 3D Accent #2: LIVE 60fps 12-palette switching from Showcase capture (beats 40..55) */}
       {frame >= showStart && (
-        <ProductFrame
-          width={1720}
-          rotateX={rotX}
-          rotateY={rotY}
-          scale={interpolate(showIn, [0, 1], [0.95, 1.0])}
-          zoom={1.34}
-          focusX={0.635}
-          focusY={0.43}
-          opacity={interpolate(frame, [showStart, showStart + 12], [0, 1], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          })}
-        >
-          <Img
-            src={staticFile(current.file)}
-            style={{ width: 1920, height: 1080, display: "block" }}
-          />
-        </ProductFrame>
+        <Sequence from={showStart} durationInFrames={dur - showStart} layout="none">
+          <ProductFrame
+            width={1720}
+            rotateX={rotX}
+            rotateY={rotY}
+            scale={interpolate(showIn, [0, 1], [0.95, 1.0])}
+            zoom={1.34}
+            focusX={0.635}
+            focusY={0.43}
+            opacity={interpolate(frame, [showStart, showStart + 12], [0, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })}
+          >
+            <OffthreadVideo
+              src={staticFile(`${PROMO_CONFIG.mediaDir}/palettes_live.mp4`)}
+              playbackRate={1.47}
+              style={{ width: 1920, height: 1080 }}
+            />
+          </ProductFrame>
+        </Sequence>
       )}
     </SceneTransition>
   );
@@ -376,7 +386,7 @@ export const SceneCatalogueV4: React.FC = () => {
             scale={interpolate(pickIn, [0, 1], [0.96, 1.0])}
             zoom={1.36}
             focusX={0.625}
-            focusY={0.46}
+            focusY={0.44}
             opacity={interpolate(frame, [pickStart, pickStart + 10], [0, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
@@ -384,14 +394,14 @@ export const SceneCatalogueV4: React.FC = () => {
           >
             <OffthreadVideo
               src={staticFile(`${PROMO_CONFIG.mediaDir}/cat_pick.mp4`)}
-              playbackRate={1.25}
+              playbackRate={1.15}
               style={{ width: 1920, height: 1080 }}
             />
           </ProductFrame>
         </Sequence>
       )}
 
-      {/* Flat 0-deg Close-up: instant "Done. Cards in the deck: 1440" (beats 61..64) */}
+      {/* Flat 0-deg Close-up: instant "Done. Cards in the deck: 3000" (beats 61..64) */}
       {frame >= doneStart && (
         <Sequence from={doneStart} durationInFrames={dur - doneStart} layout="none">
           <ProductFrame
@@ -402,7 +412,7 @@ export const SceneCatalogueV4: React.FC = () => {
               extrapolateRight: "clamp",
             })}
             focusX={0.625}
-            focusY={0.415}
+            focusY={0.422}
           >
             <OffthreadVideo
               src={staticFile(`${PROMO_CONFIG.mediaDir}/cat_done.mp4`)}
@@ -426,7 +436,7 @@ export const SceneProfileV4: React.FC = () => {
   const dur = SHOTS.s5_profile.to - SHOTS.s5_profile.from;
 
   const titleStart = localBeat(SHOTS.s5_profile.from, 64);
-  const profStart = localBeat(SHOTS.s5_profile.from, 67); // 1.53s intertitle -> 4.07s live Profile + Analytics!
+  const profStart = localBeat(SHOTS.s5_profile.from, 66.5); // 1.27s intertitle -> 4.32s calm live Profile + Analytics!
 
   const profIn = spring({
     frame: Math.max(0, frame - profStart),
@@ -438,7 +448,7 @@ export const SceneProfileV4: React.FC = () => {
     <SceneTransition durationInFrames={dur} fadeIn={true} fadeOut={true}>
       <StudioBackdrop lightColor={TOKENS.accent} lightOpacity={0.2} lightY={44} />
 
-      {/* Clean Intertitle (beats 64..67) */}
+      {/* Clean Intertitle (beats 64..66.5) */}
       <EditorialIntertitle
         line1="Honest progress."
         line2="No streaks."
@@ -448,18 +458,19 @@ export const SceneProfileV4: React.FC = () => {
         staggerFrames={8}
       />
 
-      {/* Flat 0-deg Close-up of d1d2dopamine Profile -> Analytics (beats 67..75) */}
+      {/* Flat 0-deg Full-Workspace Close-up of populated Showcase Profile -> Analytics (beats 66.5..75) */}
       {frame >= profStart && (
         <Sequence from={profStart} durationInFrames={dur - profStart} layout="none">
           <ProductFrame
-            width={1780}
+            width={1460}
+            height={1010}
             scale={interpolate(profIn, [0, 1], [0.96, 1.0])}
-            zoom={interpolate(frame, [profStart, dur], [1.35, 1.38], {
+            zoom={interpolate(frame, [profStart, dur], [1.09, 1.13], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             })}
-            focusX={0.628}
-            focusY={0.438}
+            focusX={0.629}
+            focusY={0.448}
             opacity={interpolate(frame, [profStart, profStart + 12], [0, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
@@ -467,7 +478,7 @@ export const SceneProfileV4: React.FC = () => {
           >
             <OffthreadVideo
               src={staticFile(`${PROMO_CONFIG.mediaDir}/profile_live.mp4`)}
-              playbackRate={1.15}
+              playbackRate={0.78}
               style={{ width: 1920, height: 1080 }}
             />
           </ProductFrame>
@@ -520,7 +531,7 @@ const PILLARS: PillarSlide[] = [
     hero: "No accounts.",
     heroColor: TOKENS.ink,
     heroSize: 112,
-    sub: "No ads. No streaks.",
+    sub: "No ads. No tracking.",
     subColor: TOKENS.accent,
     subSize: 102,
   },
