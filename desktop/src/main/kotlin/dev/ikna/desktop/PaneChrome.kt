@@ -18,6 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 
+import dev.ikna.data.prefs.DeckBackground
+
+internal val LocalDesktopDeckBackground = staticCompositionLocalOf { DeckBackground.TONAL }
+
 @Composable
 fun DesktopPaneFrame(title: String, onBack: () -> Unit,
     titleStyle: TextStyle = MaterialTheme.typography.headlineSmall,
@@ -26,8 +30,13 @@ fun DesktopPaneFrame(title: String, onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit) {
     val unifiedFooter = LocalIknaUnifiedFooter.current
     val topChromeInset = LocalDesktopTitleBarInset.current
+    val deckBackground = LocalDesktopDeckBackground.current
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clipToBounds()) {
-        IknaBrandPatternBackdrop(intensity = backdropIntensity)
+        if (deckBackground == DeckBackground.EMBLEM) {
+            IknaBrandPatternBackdrop(intensity = backdropIntensity)
+        } else {
+            IknaHomeBackdrop(deckBackground)
+        }
         Column(Modifier.fillMaxSize().padding(top = topChromeInset, bottom = if (unifiedFooter) 0.dp else BarHeight)) {
             Row(Modifier.fillMaxWidth().height(BarHeight).padding(horizontal = 40.dp),
                 verticalAlignment = Alignment.CenterVertically,

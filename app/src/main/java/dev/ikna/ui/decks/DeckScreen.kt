@@ -207,7 +207,10 @@ fun DeckScreen(
                             IknaDeckProgress(
                                 introduced = current.introduced,
                                 total = current.total,
-                                color = MaterialTheme.colorScheme.primary
+                                color = dev.ikna.ui.theme.deckTintColor(
+                                    settings.lookFor(deckId).tint,
+                                    MaterialTheme.colorScheme.primary
+                                )
                             )
                             Spacer(Modifier.height(Space.xs))
                             IknaDeckActions(
@@ -363,7 +366,8 @@ fun DeckScreen(
                         IknaSettingsGroup {
                             IknaDeckAppearance(
                                 look = settings.lookFor(deckId),
-                                defaultMonogram = monogramOf(current.lang, current.title)
+                                defaultMonogram = monogramOf(current.lang, current.title),
+                                deck = current
                             ) { label, tint ->
                                 scope.launch { container.settings.setDeckLook(deckId, label, tint) }
                             }

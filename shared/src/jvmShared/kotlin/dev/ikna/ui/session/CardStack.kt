@@ -63,10 +63,17 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import dev.ikna.data.prefs.CardFontScale
+import dev.ikna.data.prefs.CardSurfaceStyle
+import dev.ikna.data.prefs.CardTextAlign
 import dev.ikna.data.prefs.DeckLook
+import dev.ikna.data.prefs.NO_TINT
+import dev.ikna.ui.theme.deckTintColor
 import dev.ikna.ui.theme.iknaPointerHand
 import dev.ikna.data.repo.DeckSummary
 import dev.ikna.domain.fsrs.Rating
@@ -607,14 +614,32 @@ fun ChunkCard(
     onSource: (() -> Unit)? = null,
     revealed: Boolean,
     animations: Boolean = LocalIknaMotionEnabled.current,
+    surfaceStyle: CardSurfaceStyle = CardSurfaceStyle.QUIET,
+    textAlign: CardTextAlign = CardTextAlign.START,
+    fontScale: CardFontScale = CardFontScale.NORMAL,
+    minimalChrome: Boolean = false,
     onTap: () -> Unit,
     tapEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     val palette = MaterialTheme.colorScheme
+    val accent = deckTintColor(look.tint, palette.primary)
     val cardShape = iknaCardShape()
     val innerShape = iknaControlShape()
-    val surface = lerp(palette.background, palette.surfaceVariant, 0.34f)
+    val surface = when (surfaceStyle) {
+        CardSurfaceStyle.QUIET -> lerp(palette.background, palette.surfaceVariant, 0.34f)
+        CardSurfaceStyle.PAPER -> lerp(palette.background, palette.surfaceVariant, 0.62f)
+        CardSurfaceStyle.EDITORIAL -> Color.Transparent
+    }
+    val borderModifier = when (surfaceStyle) {
+        CardSurfaceStyle.QUIET -> Modifier.border(1.dp, palette.outlineVariant.copy(alpha = 0.58f), cardShape)
+        CardSurfaceStyle.PAPER -> Modifier.border(1.dp, palette.outline.copy(alpha = 0.65f), cardShape)
+        CardSurfaceStyle.EDITORIAL -> Modifier
+    }
+    val centered = textAlign == CardTextAlign.CENTER
+    val contentAlign = if (centered) TextAlign.Center else TextAlign.Start
+    val columnAlign = if (centered) Alignment.CenterHorizontally else Alignment.Start
+    val scaleFactor = cardFontScaleFactor(fontScale)
     val answerAlpha = animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
         animationSpec = if (animations) tween(110, easing = LinearOutSlowInEasing) else snap(),
@@ -625,7 +650,7 @@ fun ChunkCard(
         modifier = modifier
             .clip(cardShape)
             .background(surface)
-            .border(1.dp, palette.outlineVariant.copy(alpha = 0.58f), cardShape)
+            .then(borderModifier)
             .then(if (tapEnabled) Modifier.iknaPointerHand() else Modifier)
             .clickable(
                 enabled = tapEnabled,
@@ -645,40 +670,43 @@ fun ChunkCard(
                 .padding(vertical = Space.lg),
             scrollKey = prompt
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (deck != null) {
-                    IknaDeckMark(deck, owes = false, look = look, compact = true)
-                } else if (language != null) {
+            if (!minimalChrome) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (centered) Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally) else Arrangement.spacedBy(Space.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (deck != null) {
+                        IknaDeckMark(deck, owes = false, look = look, compact = true)
+                    } else if (language != null) {
+                        Text(
+                            text = language.uppercase(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = accent,
+                            modifier = Modifier
+                                .background(accent.copy(alpha = 0.10f), innerShape)
+                                .padding(horizontal = Space.sm, vertical = Space.xs)
+                        )
+                    }
                     Text(
-                        text = language.uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.primary,
-                        modifier = Modifier
-                            .background(palette.primary.copy(alpha = 0.10f), innerShape)
-                            .padding(horizontal = Space.sm, vertical = Space.xs)
+                        text = label.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (look.tint != NO_TINT) accent.copy(alpha = 0.85f) else palette.onSurfaceVariant
                     )
                 }
-                Text(
-                    text = label.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.onSurfaceVariant
-                )
             }
 
             Spacer(Modifier.height(promptTopLead))
 
-            val primaryColor = MaterialTheme.colorScheme.primary
-            val promptMarked = remember(prompt, promptTarget, primaryColor) {
-                marked(prompt, promptTarget, primaryColor)
+            val promptMarked = remember(prompt, promptTarget, accent) {
+                marked(prompt, promptTarget, accent)
             }
             Text(
                 text = promptMarked,
-                style = promptStyle(prompt),
-                color = MaterialTheme.colorScheme.onBackground
+                style = scaledTextStyle(promptStyle(prompt), scaleFactor),
+                textAlign = contentAlign,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.fillMaxWidth()
             )
 
             // Pronunciation sits directly under the words it belongs to, in the
@@ -689,8 +717,10 @@ fun ChunkCard(
                 Spacer(Modifier.height(Space.sm))
                 Text(
                     text = promptTranscription,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = scaledTextStyle(MaterialTheme.typography.bodyMedium, scaleFactor),
+                    textAlign = contentAlign,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
@@ -705,23 +735,28 @@ fun ChunkCard(
                             alpha = answerAlpha.value
                             translationY = (1f - answerAlpha.value) * 3.dp.toPx()
                         }
-                        .background(palette.primary.copy(alpha = 0.07f), innerShape)
-                        .padding(Space.md)
+                        .background(accent.copy(alpha = 0.07f), innerShape)
+                        .padding(Space.md),
+                    horizontalAlignment = columnAlign
                 ) {
-                    val answerMarked = remember(answer, answerTarget, primaryColor) {
-                        marked(answer, answerTarget, primaryColor)
+                    val answerMarked = remember(answer, answerTarget, accent) {
+                        marked(answer, answerTarget, accent)
                     }
                     Text(
                         text = answerMarked,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground
+                        style = scaledTextStyle(MaterialTheme.typography.headlineSmall, scaleFactor),
+                        textAlign = contentAlign,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     if (!answerTranscription.isNullOrBlank()) {
                         Spacer(Modifier.height(Space.sm))
                         Text(
                             text = answerTranscription,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = scaledTextStyle(MaterialTheme.typography.bodyMedium, scaleFactor),
+                            textAlign = contentAlign,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                     if (!hint.isNullOrBlank()) {
@@ -729,7 +764,9 @@ fun ChunkCard(
                         Text(
                             text = hint,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            textAlign = contentAlign,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                     if (!sourceLabel.isNullOrBlank() && onSource != null) {
@@ -737,7 +774,7 @@ fun ChunkCard(
                         Text(
                             text = sourceLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = accent,
                             textDecoration = TextDecoration.Underline,
                             modifier = Modifier
                                 .iknaPointerHand()
@@ -834,6 +871,20 @@ private fun promptStyle(prompt: String): TextStyle = when {
     prompt.length <= 20 -> MaterialTheme.typography.displayMedium
     prompt.length <= 42 -> MaterialTheme.typography.displaySmall
     else -> MaterialTheme.typography.headlineMedium
+}
+
+internal fun cardFontScaleFactor(scale: CardFontScale): Float = when (scale) {
+    CardFontScale.COMPACT -> 0.88f
+    CardFontScale.NORMAL -> 1.0f
+    CardFontScale.LARGE -> 1.15f
+}
+
+internal fun scaledTextStyle(style: TextStyle, factor: Float): TextStyle {
+    if (factor == 1.0f) return style
+    return style.copy(
+        fontSize = if (style.fontSize.isSpecified) style.fontSize * factor else style.fontSize,
+        lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * factor else style.lineHeight
+    )
 }
 
 /**

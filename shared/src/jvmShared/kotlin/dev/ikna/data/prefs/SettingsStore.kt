@@ -107,6 +107,15 @@ private const val DEFAULT_CUSTOM_ACCENT = 0xFFD97757
 
 enum class DeckBackground { CLASSIC, TONAL, SOLID, GLOW, GRID, EMBLEM, DOTS, DIAGONAL, WAVES }
 
+/** How a study or browse card surface is drawn. */
+enum class CardSurfaceStyle { QUIET, PAPER, EDITORIAL }
+
+/** Horizontal alignment of the prompt and answer on cards. */
+enum class CardTextAlign { START, CENTER }
+
+/** Relative typography scale for card text. */
+enum class CardFontScale { COMPACT, NORMAL, LARGE }
+
 data class IknaSettings(
     val theme: ThemeMode = ThemeMode.DARK,
     /**
@@ -214,6 +223,10 @@ data class IknaSettings(
     val desktopCompactSidebar: Boolean = false,
     val deckBackground: DeckBackground = DeckBackground.TONAL,
     val deckBackgroundAnimation: Boolean = false,
+    val cardSurfaceStyle: CardSurfaceStyle = CardSurfaceStyle.QUIET,
+    val cardTextAlign: CardTextAlign = CardTextAlign.START,
+    val cardFontScale: CardFontScale = CardFontScale.NORMAL,
+    val cardMinimalChrome: Boolean = false,
     /**
      * How each deck's square looks: a label and a colour, stored as
      * "packId=label|tint" pairs joined by semicolons.
@@ -370,6 +383,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val desktopCompactSidebar = booleanPreferencesKey("desktopCompactSidebar")
         val deckBackground = stringPreferencesKey("deckBackground")
         val deckBackgroundAnimation = booleanPreferencesKey("deckBackgroundAnimation")
+        val cardSurfaceStyle = stringPreferencesKey("cardSurfaceStyle")
+        val cardTextAlign = stringPreferencesKey("cardTextAlign")
+        val cardFontScale = stringPreferencesKey("cardFontScale")
+        val cardMinimalChrome = booleanPreferencesKey("cardMinimalChrome")
         val deckLooks = stringPreferencesKey("deckLooks")
         val deckPhonetics = stringPreferencesKey("deckPhonetics")
         val suppressed = stringPreferencesKey("suppressed")
@@ -453,6 +470,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             deckBackground = DeckBackground.entries.firstOrNull { it.name == p[Keys.deckBackground] }
                 ?: defaults.deckBackground,
             deckBackgroundAnimation = p[Keys.deckBackgroundAnimation] ?: defaults.deckBackgroundAnimation,
+            cardSurfaceStyle = CardSurfaceStyle.entries.firstOrNull { it.name == p[Keys.cardSurfaceStyle] }
+                ?: defaults.cardSurfaceStyle,
+            cardTextAlign = CardTextAlign.entries.firstOrNull { it.name == p[Keys.cardTextAlign] }
+                ?: defaults.cardTextAlign,
+            cardFontScale = CardFontScale.entries.firstOrNull { it.name == p[Keys.cardFontScale] }
+                ?: defaults.cardFontScale,
+            cardMinimalChrome = p[Keys.cardMinimalChrome] ?: defaults.cardMinimalChrome,
             deckLooks = p[Keys.deckLooks] ?: defaults.deckLooks,
             deckPhonetics = p[Keys.deckPhonetics] ?: defaults.deckPhonetics,
             suppressed = p[Keys.suppressed] ?: defaults.suppressed,
@@ -545,6 +569,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     suspend fun setDesktopCompactSidebar(on: Boolean) = put { it[Keys.desktopCompactSidebar] = on }
     suspend fun setDeckBackground(background: DeckBackground) = put { it[Keys.deckBackground] = background.name }
     suspend fun setDeckBackgroundAnimation(on: Boolean) = put { it[Keys.deckBackgroundAnimation] = on }
+    suspend fun setCardSurfaceStyle(style: CardSurfaceStyle) = put { it[Keys.cardSurfaceStyle] = style.name }
+    suspend fun setCardTextAlign(align: CardTextAlign) = put { it[Keys.cardTextAlign] = align.name }
+    suspend fun setCardFontScale(scale: CardFontScale) = put { it[Keys.cardFontScale] = scale.name }
+    suspend fun setCardMinimalChrome(on: Boolean) = put { it[Keys.cardMinimalChrome] = on }
 
     /** Every deck's look at once. Used by a restore. */
     suspend fun setDeckLooks(value: String) = put { it[Keys.deckLooks] = value }

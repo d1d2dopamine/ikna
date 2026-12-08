@@ -310,6 +310,19 @@ fun SettingsPane(
                                 }
                             }
 
+                            IknaSettingsGroup(title = S.t("card.look_title")) {
+                                IknaCardAppearanceSettings(
+                                    surfaceStyle = settings.cardSurfaceStyle,
+                                    textAlign = settings.cardTextAlign,
+                                    fontScale = settings.cardFontScale,
+                                    minimalChrome = settings.cardMinimalChrome,
+                                    onSurfaceStyle = { style -> save { container.settings.setCardSurfaceStyle(style) } },
+                                    onTextAlign = { align -> save { container.settings.setCardTextAlign(align) } },
+                                    onFontScale = { scale -> save { container.settings.setCardFontScale(scale) } },
+                                    onMinimalChrome = { minimal -> save { container.settings.setCardMinimalChrome(minimal) } }
+                                )
+                            }
+
                             IknaSettingsGroup {
                                 dev.ikna.ui.decks.IknaDeckBackgroundSettings(
                                     background = settings.deckBackground,

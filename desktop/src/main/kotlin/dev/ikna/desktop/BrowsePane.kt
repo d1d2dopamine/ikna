@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.catalog.tatoebaSentenceUrl
 import dev.ikna.data.prefs.IknaSettings
+import dev.ikna.data.prefs.lookFor
 import dev.ikna.data.prefs.phoneticsFor
 import dev.ikna.domain.phonetics.Phonetics
 import dev.ikna.domain.session.BrowsePlan
@@ -170,6 +171,10 @@ fun BrowsePane(
                                 onSource = card.sourceId?.let { id ->
                                     { tatoebaSentenceUrl(id)?.let(::openInBrowser); Unit }
                                 },
+                                look = settings.lookFor(card.chunk.packId),
+                                surfaceStyle = settings.cardSurfaceStyle,
+                                textAlign = settings.cardTextAlign,
+                                fontScale = settings.cardFontScale,
                                 modifier = Modifier
                                     .widthIn(max = 640.dp)
                                     .fillMaxWidth()

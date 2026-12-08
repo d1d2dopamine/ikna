@@ -219,6 +219,10 @@ fun SessionScreen(
                                     sourceLabel = null,
                                     onSource = null,
                                     revealed = false,
+                                    surfaceStyle = settings.cardSurfaceStyle,
+                                    textAlign = settings.cardTextAlign,
+                                    fontScale = settings.cardFontScale,
+                                    minimalChrome = settings.cardMinimalChrome,
                                     onTap = {},
                                     tapEnabled = false,
                                     modifier = Modifier.fillMaxSize()
@@ -257,6 +261,10 @@ fun SessionScreen(
                             { openTatoeba(context, id) }
                         },
                         revealed = state.revealed,
+                        surfaceStyle = settings.cardSurfaceStyle,
+                        textAlign = settings.cardTextAlign,
+                        fontScale = settings.cardFontScale,
+                        minimalChrome = settings.cardMinimalChrome,
                         onTap = { vm.reveal(INPUT_SWIPE) },
                         tapEnabled = !state.revealed,
                         modifier = Modifier.fillMaxSize()

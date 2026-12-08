@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -20,9 +21,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.DeckLook
 import dev.ikna.data.prefs.NO_TINT
+import dev.ikna.data.repo.DeckSummary
 import dev.ikna.ui.text.S
 import dev.ikna.ui.theme.*
 
@@ -31,11 +34,13 @@ import dev.ikna.ui.theme.*
 fun IknaDeckAppearance(
     look: DeckLook,
     defaultMonogram: String = "",
+    deck: DeckSummary? = null,
     onChange: (String, Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val muted = colors.onSurfaceVariant
     val tintColor = DeckTints.getOrNull(look.tint)
+    val accent = deckTintColor(look.tint, colors.primary)
     val previewFill = tintColor?.copy(alpha = 0.16f) ?: colors.surfaceVariant.copy(alpha = 0.35f)
     val previewBorder = tintColor?.copy(alpha = 0.72f) ?: colors.outline
     val previewInk = tintColor ?: colors.onBackground
@@ -54,6 +59,78 @@ fun IknaDeckAppearance(
         color = muted
     )
     Spacer(Modifier.height(Space.md))
+
+    if (deck != null) {
+        val cardShape = iknaCardShape()
+        val innerShape = iknaControlShape()
+        val cardFill = lerp(colors.background, colors.surfaceVariant, 0.34f)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.md)
+        ) {
+            IknaDeckMark(deck = deck, owes = true, look = look, compact = false)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(cardShape)
+                    .background(cardFill, cardShape)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.58f), cardShape)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IknaDeckMark(deck = deck, owes = false, look = look, compact = true)
+                    Text(
+                        text = deck.title,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .height(5.dp)
+                            .clip(innerShape)
+                            .background(colors.onSurface.copy(alpha = 0.24f), innerShape)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(34.dp)
+                            .height(5.dp)
+                            .clip(innerShape)
+                            .background(accent.copy(alpha = 0.78f), innerShape)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(28.dp)
+                            .height(5.dp)
+                            .clip(innerShape)
+                            .background(colors.onSurface.copy(alpha = 0.18f), innerShape)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(14.dp)
+                        .clip(innerShape)
+                        .background(accent.copy(alpha = 0.10f), innerShape)
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.md))
+    }
 
     // Two characters, typed, rather than a grid of emoji.
     // Shows a live tinted preview and falls back visually to the deck's derived monogram.

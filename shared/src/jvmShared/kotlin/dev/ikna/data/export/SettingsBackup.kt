@@ -94,6 +94,10 @@ data class SettingsSnapshot(
     val desktopCompactSidebar: Boolean? = null,
     val deckBackground: String? = null,
     val deckBackgroundAnimation: Boolean? = null,
+    val cardSurfaceStyle: String? = null,
+    val cardTextAlign: String? = null,
+    val cardFontScale: String? = null,
+    val cardMinimalChrome: Boolean? = null,
     // Deck icons and colours. They name decks by id, so a restore onto an install
     // without those decks simply carries a line nothing reads -- which is right:
     // importing the deck again gives it its square back.
@@ -153,6 +157,10 @@ object SettingsBackup {
         desktopCompactSidebar = settings.desktopCompactSidebar,
         deckBackground = settings.deckBackground.name,
         deckBackgroundAnimation = settings.deckBackgroundAnimation,
+        cardSurfaceStyle = settings.cardSurfaceStyle.name,
+        cardTextAlign = settings.cardTextAlign.name,
+        cardFontScale = settings.cardFontScale.name,
+        cardMinimalChrome = settings.cardMinimalChrome,
         deckLooks = settings.deckLooks,
         deckPhonetics = settings.deckPhonetics,
         suppressed = settings.suppressed,
@@ -240,6 +248,13 @@ object SettingsBackup {
         dev.ikna.data.prefs.DeckBackground.entries.firstOrNull { it.name == snapshot.deckBackground }
             ?.let { store.setDeckBackground(it) }
         snapshot.deckBackgroundAnimation?.let { store.setDeckBackgroundAnimation(it) }
+        dev.ikna.data.prefs.CardSurfaceStyle.entries.firstOrNull { it.name == snapshot.cardSurfaceStyle }
+            ?.let { store.setCardSurfaceStyle(it) }
+        dev.ikna.data.prefs.CardTextAlign.entries.firstOrNull { it.name == snapshot.cardTextAlign }
+            ?.let { store.setCardTextAlign(it) }
+        dev.ikna.data.prefs.CardFontScale.entries.firstOrNull { it.name == snapshot.cardFontScale }
+            ?.let { store.setCardFontScale(it) }
+        snapshot.cardMinimalChrome?.let { store.setCardMinimalChrome(it) }
         store.setDeckLooks(snapshot.deckLooks)
         store.setDeckPhonetics(snapshot.deckPhonetics)
         store.setSuppressed(snapshot.suppressed)

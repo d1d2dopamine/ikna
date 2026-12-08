@@ -890,6 +890,19 @@ val STRINGS_EN: Map<String, String> = mapOf(
     "deck.ctx_pause" to "Pause deck",
     "deck.ctx_resume" to "Resume deck",
     "deck.ctx_paused" to "Paused",
+    "card.look_title" to "Cards",
+    "card.look_surface" to "Card surface",
+    "card.look_quiet" to "Quiet",
+    "card.look_paper" to "Paper",
+    "card.look_editorial" to "Borderless",
+    "card.look_align" to "Text alignment",
+    "card.look_align_start" to "Left",
+    "card.look_align_center" to "Centered",
+    "card.look_size" to "Text size",
+    "card.look_size_compact" to "Compact",
+    "card.look_size_normal" to "Normal",
+    "card.look_size_large" to "Large",
+    "card.look_minimal" to "Hide card header during study",
 	// Нижний бар зеркалится: плюс уходит в левый угол, остальные кнопки — вправо
 
 	// The update window and the update section in settings.

@@ -585,6 +585,10 @@ private fun SessionPaneContent(
                                     sourceLabel = null,
                                     onSource = null,
                                     revealed = false,
+                                    surfaceStyle = settings.cardSurfaceStyle,
+                                    textAlign = settings.cardTextAlign,
+                                    fontScale = settings.cardFontScale,
+                                    minimalChrome = settings.cardMinimalChrome,
                                     onTap = {},
                                     tapEnabled = false,
                                     modifier = Modifier.fillMaxSize()
@@ -607,6 +611,10 @@ private fun SessionPaneContent(
                             sourceLabel = current.sourceId?.let { S.t("src.001") + "Tatoeba #" + it },
                             onSource = current.sourceId?.let { id -> { tatoebaSentenceUrl(id)?.let(::openInBrowser); Unit } },
                             revealed = revealed,
+                            surfaceStyle = settings.cardSurfaceStyle,
+                            textAlign = settings.cardTextAlign,
+                            fontScale = settings.cardFontScale,
+                            minimalChrome = settings.cardMinimalChrome,
                             onTap = { reveal(INPUT_SWIPE) },
                             tapEnabled = !revealed,
                             modifier = Modifier.fillMaxSize()

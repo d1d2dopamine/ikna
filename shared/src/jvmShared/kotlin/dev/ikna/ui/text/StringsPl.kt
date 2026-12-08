@@ -890,6 +890,19 @@ val STRINGS_PL: Map<String, String> = mapOf(
     "deck.ctx_pause" to "Wstrzymaj talię",
     "deck.ctx_resume" to "Wznów talię",
     "deck.ctx_paused" to "Wstrzymana",
+    "card.look_title" to "Fiszki",
+    "card.look_surface" to "Powierzchnia fiszki",
+    "card.look_quiet" to "Spokojna",
+    "card.look_paper" to "Papier",
+    "card.look_editorial" to "Bez ramki",
+    "card.look_align" to "Wyrównanie tekstu",
+    "card.look_align_start" to "Do lewej",
+    "card.look_align_center" to "Wyśrodkowany",
+    "card.look_size" to "Rozmiar tekstu",
+    "card.look_size_compact" to "Kompaktowy",
+    "card.look_size_normal" to "Normalny",
+    "card.look_size_large" to "Duży",
+    "card.look_minimal" to "Ukryj nagłówek fiszki podczas nauki",
 	// Нижний бар зеркалится: плюс уходит в левый угол, остальные кнопки — вправо
 
 	// The update window and the update section in settings.

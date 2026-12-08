@@ -594,6 +594,18 @@ fun SettingsScreen(
                                         onCheckedChange = { scope.launch { container.settings.setHomeDockFullWidth(it) } }
                                     )
                                 }
+                                IknaSettingsGroup(title = S.t("card.look_title")) {
+                                    IknaCardAppearanceSettings(
+                                        surfaceStyle = settings.cardSurfaceStyle,
+                                        textAlign = settings.cardTextAlign,
+                                        fontScale = settings.cardFontScale,
+                                        minimalChrome = settings.cardMinimalChrome,
+                                        onSurfaceStyle = { style -> scope.launch { container.settings.setCardSurfaceStyle(style) } },
+                                        onTextAlign = { align -> scope.launch { container.settings.setCardTextAlign(align) } },
+                                        onFontScale = { scale -> scope.launch { container.settings.setCardFontScale(scale) } },
+                                        onMinimalChrome = { minimal -> scope.launch { container.settings.setCardMinimalChrome(minimal) } }
+                                    )
+                                }
                                 IknaSettingsGroup {
                                     dev.ikna.ui.decks.IknaDeckBackgroundSettings(
                                         background = settings.deckBackground,

@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.ikna.AppContainer
 import dev.ikna.data.catalog.tatoebaSentenceUrl
 import dev.ikna.data.prefs.IknaSettings
+import dev.ikna.data.prefs.lookFor
 import dev.ikna.data.prefs.phoneticsFor
 import dev.ikna.domain.phonetics.Phonetics
 import dev.ikna.ui.text.S
@@ -146,6 +147,10 @@ fun BrowseScreen(
                                 onSource = card.sourceId?.let { id ->
                                     { openBrowseSource(context, id) }
                                 },
+                                look = settings.lookFor(card.chunk.packId),
+                                surfaceStyle = settings.cardSurfaceStyle,
+                                textAlign = settings.cardTextAlign,
+                                fontScale = settings.cardFontScale,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = 640.dp)

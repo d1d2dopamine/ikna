@@ -201,7 +201,11 @@ fun DeckPane(
                     IknaDeckProgress(
                         introduced = current.introduced,
                         total = current.total,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        color = dev.ikna.ui.theme.deckTintColor(
+                            settings.lookFor(deckId).tint,
+                            MaterialTheme.colorScheme.primary
+                        )
                     )
                     Spacer(Modifier.height(Space.xs))
                     IknaDeckActions(
@@ -336,7 +340,8 @@ fun DeckPane(
                 IknaSettingsGroup {
                     IknaDeckAppearance(
                         look = settings.lookFor(deckId),
-                        defaultMonogram = dev.ikna.ui.decks.monogramOf(current.lang, current.title)
+                        defaultMonogram = dev.ikna.ui.decks.monogramOf(current.lang, current.title),
+                        deck = current
                     ) { label, tint ->
                         scope.launch { container.settings.setDeckLook(deckId, label, tint) }
                     }
