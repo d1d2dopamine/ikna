@@ -2,8 +2,9 @@
 """Build the NSIS bitmaps and standalone pixel icon from ikna artwork.
 
 The installer does not maintain a second logo. It uses the same two transparent
-wordmark masks as Compose: the letterforms are tinted with the default Ink
-palette's ink colour and the rounded cap above the i is tinted with its accent.
+wordmark masks as Compose: the letterforms are tinted with the default Coffee
+palette's dark espresso ink and the rounded cap above the i is tinted with its
+terracotta accent.
 
 Outputs:
   desktop/installer/sidebar.bmp  164 x 314, welcome and finish pages
@@ -36,10 +37,10 @@ APP_ICON = ROOT / "docs/assets/brand/ikna-app-icon-rounded.png"
 VERTICAL_BANNER = ROOT / "docs/assets/brand/ikna-banner-vertical.png"
 OUT = ROOT / "desktop/installer"
 DOCS = ROOT / "docs"
-BACKGROUND = (0xD0, 0xD3, 0xD9)
-INK = (0x0E, 0x15, 0x26)
-MUTED = (0x48, 0x51, 0x62)
-ACCENT = (0x93, 0x2D, 0x19)
+BACKGROUND = (0xEA, 0xE5, 0xDC)
+INK = (0x1E, 0x1D, 0x1A)
+MUTED = (0x78, 0x71, 0x67)
+ACCENT = (0xD9, 0x77, 0x57)
 PIXEL_CELLS = {
     (0, 0), (1, 0), (2, 0), (4, 0), (5, 0),
     (0, 1), (2, 1), (3, 1), (5, 1),
@@ -163,7 +164,7 @@ def main() -> None:
     if changed:
         sys.exit("installer artwork is stale: " + ", ".join(changed))
     if args.check:
-        print("NSIS artwork matches the shared ikna wordmark and Ink palette")
+        print("NSIS artwork matches the shared ikna wordmark and Coffee palette")
 
 
 if __name__ == "__main__":

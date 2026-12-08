@@ -1,6 +1,6 @@
 # Ikna brand assets
 
-These files come from the supplied Ikna brand pack.
+These files are the Coffee-palette brand masters for Ikna (`#1E1D1A` / `#E6E1D6` / `#D97757`).
 
 | Asset | Where to use it |
 | --- | --- |
@@ -18,10 +18,11 @@ The Android adaptive icon uses a solid plate and a transparent mark inside the
 launcher's mask. The in-app wordmark uses separate tint masks for its letters and
 accent. Windows ICO embeds seven resolutions derived from the rounded master.
 
-To regenerate the packaged assets after changing a master, run these commands
-with Pillow installed.
+To regenerate the banners, Coffee icon masters, and packaged assets after changing
+a master, run these commands with Pillow and numpy installed.
 
 ```bash
+python3 tools/make-brand-banners.py
 python3 tools/make-brand-assets.py
 python3 tools/make-desktop-icon.py
 python3 tools/make-installer-art.py

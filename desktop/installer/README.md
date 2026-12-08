@@ -18,7 +18,7 @@ step.
 
 The visible pages use native NSIS controls for keyboard, DPI and screen-reader
 support. `sidebar.bmp` and `header.bmp` are generated from the same wordmark and
-default Ink palette as the application by `tools/make-installer-art.py`.
+default Coffee palette as the application by `tools/make-installer-art.py`.
 
 ## Silent use
 
