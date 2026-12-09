@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 press
+
+See [docs/RELEASE-NOTES-0.16.0.md](docs/RELEASE-NOTES-0.16.0.md) for the full release summary.
+
+- Switch the default palette to Coffee, refresh app icons, banners, and Windows installer art, add selectable Android/Desktop app icon colors, and add card appearance customization with live deck preview and a real-next-card stack.
+- Rework desktop navigation dock, deck sidebar, tooltips, keyboard shortcuts, and fullscreen title bar clearance; fix deck row hover flashes, prompt jump on reveal, and memory maturity donut layout; add scroll-to-top button and earned-only profile badges.
+- Follow the Windows user locale automatically, add an onboarding language picker, and simplify Developer Mode to a single Showcase toggle with realistic sample decks.
+- Fix desktop phantom click loops and Android `AudioTrack` idle underruns, stop double stats loads, debounce deck renames, memoize session/catalog/stats UI, and batch `SessionReader` SQL `IN` queries.
+
 ## 0.15.0 press
 
 See [docs/RELEASE-NOTES-0.15.0.md](docs/RELEASE-NOTES-0.15.0.md) for the full release summary.
