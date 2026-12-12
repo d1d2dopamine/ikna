@@ -5,6 +5,10 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Palette changes.** The patterned background and its preview reuse their
+  image buffers as colours change. Contrast checks reuse exact sRGB channel
+  values. See [Android checks](docs/ANDROID-MOBILE-CHECKS.md) for what was
+  measured on the host and what still needs a phone.
 - **Home and decks.** Android reads today's queue and the counts beside each
   deck together. The count excludes missing cards without loading their text.
   In a desktop Room fixture with 801 cards, opening Home read 801 card rows

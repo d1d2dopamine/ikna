@@ -25,8 +25,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas as DrawCanvas
 import androidx.compose.ui.graphics.Color
@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.DeckBackground
 import dev.ikna.data.prefs.IknaAppearanceVariant
@@ -128,11 +129,58 @@ internal fun brandPatternCellColors(
 }
 
 /**
- * Tilted, repeating Ikna pixel-emblem background pattern inspired by the brand banner.
- * Pre-renders one seamless 2-row tile into an [ImageBitmap] and fills the viewport with
- * a single [ShaderBrush] draw call while reading [phaseState] exclusively in the draw
- * phase (zero recompositions per frame).
+ * One raster buffer per backdrop. Repaint it only from the draw pass, so a
+ * cancelled composition cannot change the image that is still on screen.
  */
+private class BrandPatternTile(density: Density) {
+    private val cellPx = with(density) { 7.dp.toPx() }
+    val pitchX = with(density) { 112.dp.toPx() }.roundToInt().coerceAtLeast(1)
+    val pitchY = with(density) { 104.dp.toPx() }.roundToInt().coerceAtLeast(1)
+    private val bitmap = ImageBitmap(pitchX, pitchY * 2)
+    private val canvas = DrawCanvas(bitmap)
+    private val inkPaint = Paint().apply { isAntiAlias = false }
+    private val accentPaint = Paint().apply { isAntiAlias = false }
+    private var brush: ShaderBrush? = null
+    private var lastInk = Color.Unspecified
+    private var lastAccent = Color.Unspecified
+
+    fun brushFor(ink: Color, accent: Color): ShaderBrush {
+        val cached = brush
+        if (cached != null && ink == lastInk && accent == lastAccent) return cached
+
+        // Opaque cells overwrite the exact same pixels. Translucent custom
+        // colours must start from a clean tile rather than blend with old ink.
+        if (ink.alpha < 1f || accent.alpha < 1f) {
+            val clear = Paint().apply { blendMode = BlendMode.Clear }
+            canvas.drawRect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat(), clear)
+        }
+        inkPaint.color = ink
+        accentPaint.color = accent
+        drawEmblemAt(0f, 0f)
+        drawEmblemAt(pitchX * 0.5f, pitchY.toFloat())
+        return ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated)).also {
+            brush = it
+            lastInk = ink
+            lastAccent = accent
+        }
+    }
+
+    private fun drawEmblemAt(ox: Float, oy: Float) {
+        for (r in IKNA_PIXEL_EMBLEM.indices) {
+            val patternRow = IKNA_PIXEL_EMBLEM[r]
+            val top = oy + r * cellPx
+            val bottom = top + cellPx + 0.5f
+            for (c in patternRow.indices) {
+                val ch = patternRow[c]
+                if (ch == '.') continue
+                val left = ox + c * cellPx
+                canvas.drawRect(left, top, left + cellPx + 0.5f, bottom, if (ch == 'A') accentPaint else inkPaint)
+            }
+        }
+    }
+}
+
+/** Draw the repeating emblem in one pass. Only the draw phase reads the animation clock. */
 @Composable
 fun IknaBrandPatternBackdrop(
     modifier: Modifier = Modifier,
@@ -145,40 +193,7 @@ fun IknaBrandPatternBackdrop(
     val (inkCell, accentCell) = brandPatternCellColors(
         colors.background, colors.onSurface, colors.primary, intensity
     )
-    val tileSpec = remember(inkCell, accentCell, density) {
-        val cellPx = with(density) { 7.dp.toPx() }
-        val pitchX = with(density) { 112.dp.toPx() }.roundToInt().coerceAtLeast(1)
-        val pitchY = with(density) { 104.dp.toPx() }.roundToInt().coerceAtLeast(1)
-        val tileW = pitchX
-        val tileH = pitchY * 2
-        val bitmap = ImageBitmap(tileW, tileH)
-        val canvas = DrawCanvas(bitmap)
-        val inkPaint = Paint().apply { color = inkCell; isAntiAlias = false }
-        val accentPaint = Paint().apply { color = accentCell; isAntiAlias = false }
-        fun drawEmblemAt(ox: Float, oy: Float) {
-            for (r in IKNA_PIXEL_EMBLEM.indices) {
-                val patternRow = IKNA_PIXEL_EMBLEM[r]
-                val top = oy + r * cellPx
-                val bottom = top + cellPx + 0.5f
-                for (c in patternRow.indices) {
-                    val ch = patternRow[c]
-                    if (ch == '.') continue
-                    val left = ox + c * cellPx
-                    canvas.drawRect(
-                        Rect(left, top, left + cellPx + 0.5f, bottom),
-                        if (ch == 'A') accentPaint else inkPaint
-                    )
-                }
-            }
-        }
-        drawEmblemAt(0f, 0f)
-        drawEmblemAt(pitchX * 0.5f, pitchY.toFloat())
-        Triple(
-            ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated)),
-            pitchX.toFloat(),
-            pitchY.toFloat()
-        )
-    }
+    val tile = remember(density.density) { BrandPatternTile(density) }
     val rootOriginState = remember { mutableStateOf(Offset.Zero) }
     Canvas(
         modifier = modifier
@@ -189,7 +204,9 @@ fun IknaBrandPatternBackdrop(
                 if (pos != rootOriginState.value) rootOriginState.value = pos
             }
     ) {
-        val (tileBrush, pitchX, pitchY) = tileSpec
+        val tileBrush = tile.brushFor(inkCell, accentCell)
+        val pitchX = tile.pitchX.toFloat()
+        val pitchY = tile.pitchY.toFloat()
         val phase = phaseState.value
         val driftX = if (animated) phase * (pitchX * 0.5f) else 0f
         val driftY = if (animated) phase * pitchY else 0f

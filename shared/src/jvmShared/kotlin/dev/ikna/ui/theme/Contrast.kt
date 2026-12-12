@@ -1,6 +1,7 @@
 package dev.ikna.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.toArgb
 import java.util.Locale
 import kotlin.math.pow
@@ -16,15 +17,26 @@ import kotlin.math.pow
  * setting, which is how you end up with white status icons on a white screen.
  */
 
+private fun linearChannel(value: Float): Double {
+    val c = value.toDouble()
+    return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+}
+
+// Palette transitions check contrast against several surfaces at every frame.
+// Use the same Compose channel values as before, not a rounded approximation.
+private val linearSrgb = DoubleArray(256) { linearChannel(Color(red = it, green = 0, blue = 0).red) }
+
 /** WCAG 2.1 relative luminance, 0 (black) to 1 (white). */
 fun relativeLuminance(color: Color): Double {
-    fun channel(value: Float): Double {
-        val c = value.toDouble()
-        return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    if (color.colorSpace == ColorSpaces.Srgb) {
+        val argb = color.toArgb()
+        return 0.2126 * linearSrgb[(argb ushr 16) and 255] +
+            0.7152 * linearSrgb[(argb ushr 8) and 255] +
+            0.0722 * linearSrgb[argb and 255]
     }
-    return 0.2126 * channel(color.red) +
-        0.7152 * channel(color.green) +
-        0.0722 * channel(color.blue)
+    return 0.2126 * linearChannel(color.red) +
+        0.7152 * linearChannel(color.green) +
+        0.0722 * linearChannel(color.blue)
 }
 
 /** WCAG contrast ratio: 1.0 for two identical colours, 21.0 for black on white. */

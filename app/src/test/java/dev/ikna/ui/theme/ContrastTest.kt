@@ -1,6 +1,8 @@
 package dev.ikna.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,6 +19,25 @@ class ContrastTest {
 
     private val white = Color(0xFFFFFFFF)
     private val black = Color(0xFF000000)
+
+    @Test
+    fun everySrgbChannelAndWideGamutInputKeepTheOriginalLuminance() {
+        fun channel(value: Float): Double {
+            val c = value.toDouble()
+            return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        }
+        fun checkColor(color: Color) {
+            val expected = 0.2126 * channel(color.red) +
+                0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
+            assertEquals(expected, relativeLuminance(color), 0.0)
+        }
+        for (byte in 0..255) {
+            checkColor(Color(byte, 0, 0))
+            checkColor(Color(0, byte, 0))
+            checkColor(Color(0, 0, byte))
+        }
+        checkColor(Color(0.13f, 0.42f, 0.75f, colorSpace = ColorSpaces.DisplayP3))
+    }
 
     @Test
     fun `black on white is the maximum ratio`() {
