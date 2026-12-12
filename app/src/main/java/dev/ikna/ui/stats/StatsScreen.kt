@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import dev.ikna.data.repo.StatsExportFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 import androidx.compose.foundation.layout.Arrangement
@@ -64,32 +66,22 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
     var exportingPng by remember { mutableStateOf(false) }
     var pngStatus by remember { mutableStateOf<String?>(null) }
     var snapshot by remember { mutableStateOf<StudyStats?>(null) }
+    // Serialize picks, removals and presets so a slow decode cannot overwrite a later choice.
+    val imageChanges = remember { Mutex() }
+    fun changeImage(action: suspend () -> Unit) {
+        scope.launch { imageChanges.withLock { action() } }
+    }
     val pickAvatar = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val savedPath = withContext(Dispatchers.IO) {
-                runCatching {
-                    val decoded = decodeSampledBitmap(context, uri, reqWidth = 512, reqHeight = 512)
-                        ?: return@runCatching null
-                    val side = minOf(decoded.width, decoded.height)
-                    val sx = (decoded.width - side) / 2
-                    val sy = (decoded.height - side) / 2
-                    val square = android.graphics.Bitmap.createBitmap(decoded, sx, sy, side, side)
-                    val scaled = android.graphics.Bitmap.createScaledBitmap(square, 256, 256, true)
-                    if (square !== decoded) decoded.recycle()
-                    if (scaled !== square) square.recycle()
-                    val dir = java.io.File(context.filesDir, "avatars").apply { mkdirs() }
-                    dir.listFiles()?.forEach { it.delete() }
-                    val outFile = java.io.File(dir, "avatar-${System.currentTimeMillis()}.png")
-                    outFile.outputStream().use { scaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 95, it) }
-                    scaled.recycle()
-                    outFile.absolutePath
-                }.getOrNull()
-            }
-            if (!savedPath.isNullOrBlank()) {
-                container.settings.setProfileAvatar(savedPath)
+        changeImage {
+            saveProfileImage(
+                context.filesDir, ProfileImageKind.AVATAR,
+                previousPath = { container.settings.current().profileAvatar },
+                publish = container.settings::setProfileAvatar
+            ) { output ->
+                encodeProfileImage(ProfileImageKind.AVATAR, output) { context.contentResolver.openInputStream(uri) }
             }
         }
     }
@@ -97,36 +89,13 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val savedPath = withContext(Dispatchers.IO) {
-                runCatching {
-                    val decoded = decodeSampledBitmap(context, uri, reqWidth = 1600, reqHeight = 1600)
-                        ?: return@runCatching null
-                    val targetW = 1200
-                    val targetH = 360
-                    val targetRatio = targetW.toDouble() / targetH.toDouble()
-                    val srcRatio = decoded.width.toDouble() / decoded.height.toDouble()
-                    val (cropW, cropH) = if (srcRatio > targetRatio) {
-                        (decoded.height * targetRatio).toInt().coerceAtLeast(1) to decoded.height
-                    } else {
-                        decoded.width to (decoded.width / targetRatio).toInt().coerceAtLeast(1)
-                    }
-                    val sx = ((decoded.width - cropW) / 2).coerceAtLeast(0)
-                    val sy = ((decoded.height - cropH) / 2).coerceAtLeast(0)
-                    val cropped = android.graphics.Bitmap.createBitmap(decoded, sx, sy, cropW, cropH)
-                    val scaled = android.graphics.Bitmap.createScaledBitmap(cropped, targetW, targetH, true)
-                    if (cropped !== decoded) decoded.recycle()
-                    if (scaled !== cropped) cropped.recycle()
-                    val dir = java.io.File(context.filesDir, "banners").apply { mkdirs() }
-                    dir.listFiles()?.forEach { it.delete() }
-                    val outFile = java.io.File(dir, "banner-${System.currentTimeMillis()}.png")
-                    outFile.outputStream().use { scaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, it) }
-                    scaled.recycle()
-                    outFile.absolutePath
-                }.getOrNull()
-            }
-            if (!savedPath.isNullOrBlank()) {
-                container.settings.setProfileBanner(savedPath)
+        changeImage {
+            saveProfileImage(
+                context.filesDir, ProfileImageKind.BANNER,
+                previousPath = { container.settings.current().profileBanner },
+                publish = container.settings::setProfileBanner
+            ) { output ->
+                encodeProfileImage(ProfileImageKind.BANNER, output) { context.contentResolver.openInputStream(uri) }
             }
         }
     }
@@ -242,7 +211,7 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
                 },
                 onPickAvatar = { pickAvatar.launch("image/*") },
                 onRemoveAvatar = {
-                    scope.launch {
+                    changeImage {
                         withContext(Dispatchers.IO) {
                             runCatching { java.io.File(context.filesDir, "avatars").deleteRecursively() }
                         }
@@ -251,7 +220,7 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
                 },
                 onPickBanner = { pickBanner.launch("image/*") },
                 onRemoveBanner = {
-                    scope.launch {
+                    changeImage {
                         withContext(Dispatchers.IO) {
                             runCatching { java.io.File(context.filesDir, "banners").deleteRecursively() }
                         }
@@ -259,7 +228,7 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
                     }
                 },
                 onSelectBannerPreset = { presetId ->
-                    scope.launch {
+                    changeImage {
                         container.settings.setProfileBanner("preset:$presetId")
                     }
                 },
@@ -326,29 +295,5 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
         IknaBottomBar(modifier = Modifier.align(Alignment.BottomCenter)) {
             IknaIconButton(glyph = IknaGlyph.BACK, onClick = onBack, label = S.t("a11y.001"))
         }
-    }
-}
-
-/** Two-pass sampled bitmap decode to prevent OOM when importing high-megapixel phone photos. */
-private fun decodeSampledBitmap(
-    context: android.content.Context,
-    uri: android.net.Uri,
-    reqWidth: Int,
-    reqHeight: Int
-): android.graphics.Bitmap? {
-    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    context.contentResolver.openInputStream(uri)?.use {
-        android.graphics.BitmapFactory.decodeStream(it, null, bounds)
-    } ?: return null
-    val srcW = bounds.outWidth
-    val srcH = bounds.outHeight
-    if (srcW <= 0 || srcH <= 0) return null
-    var sample = 1
-    while (srcW / (sample * 2) >= reqWidth && srcH / (sample * 2) >= reqHeight) {
-        sample *= 2
-    }
-    val decodeOpts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
-    return context.contentResolver.openInputStream(uri)?.use {
-        android.graphics.BitmapFactory.decodeStream(it, null, decodeOpts)
     }
 }
