@@ -290,9 +290,11 @@ internal fun BoxScope.SignalFrameOverlay(coordinator: SignalFrameCoordinator) {
             cap = StrokeCap.Round
         )
         coordinator.outerEntries().forEach { entry ->
-            val bounds = entry.boundsInRoot ?: return@forEach
             val alpha = entry.alphaState?.value ?: 0f
-            if (alpha <= 0f || bounds.width <= 0f || bounds.height <= 0f) return@forEach
+            // Hidden frames should not observe bounds that change on every scroll.
+            if (alpha <= 0f) return@forEach
+            val bounds = entry.boundsInRoot ?: return@forEach
+            if (bounds.width <= 0f || bounds.height <= 0f) return@forEach
 
             val left = bounds.left - overlayOriginInRoot.x - edge
             val top = bounds.top - overlayOriginInRoot.y - edge
