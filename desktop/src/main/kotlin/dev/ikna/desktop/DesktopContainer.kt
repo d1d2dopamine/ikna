@@ -108,7 +108,10 @@ class DesktopContainer(
         components = componentRepository,
         scheduler = scheduler,
         selector = ChunkSelector(),
-        baseConfig = config
+        baseConfig = config,
+        catalogueStartSeed = {
+            if (isDeveloperMode) null else settings.catalogueStartSeed(activeDatabaseFile.name)
+        }
     )
 
     val sessionChanges = dev.ikna.domain.session.CommittedSessionChanges()

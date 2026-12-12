@@ -54,7 +54,8 @@ class LearningRepository(
     private val components: ComponentRepository,
     private val scheduler: Scheduler,
     private val selector: ChunkSelector,
-    private val baseConfig: GovernorConfig
+    private val baseConfig: GovernorConfig,
+    private val catalogueStartSeed: suspend () -> Long? = { null }
 ) {
 
     /** Non-null cutoff enables append-and-replay undo, excluding archived reset history. */
@@ -382,6 +383,7 @@ class LearningRepository(
             if (!stored.auto) dailyTargetOverride = stored.manual
         }
         val hidden = suppressedNow()
+        val startSeed = catalogueStartSeed()
 
         return db.inTransaction {
             dailyPlanService.loadAndNormalize(day)?.let { return@inTransaction it }
@@ -390,7 +392,7 @@ class LearningRepository(
             // capacity reflects the last two weeks of real behaviour.
             if (autoLoad) dailyTargetOverride = autoTarget()
 
-            dailyPlanService.assemble(day, now, hidden)
+            dailyPlanService.assemble(day, now, hidden, startSeed)
         }
     }
 

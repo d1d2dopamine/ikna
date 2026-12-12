@@ -23,6 +23,10 @@ build. The public catalogue is still v1.
   downloads, conflicting identifiers and missing credits. A failed replacement
   keeps the installed deck. One-card decks remain valid.
   [`67ea620`](https://github.com/d1d2dopamine/ikna/commit/67ea6201da1a37efb55fcf6024a5b5418a16b4c0), [`f6d1f8b`](https://github.com/d1d2dopamine/ikna/commit/f6d1f8ba4bd1208c16a03cfd2c1d0d03a44cfe7b), [`2cf407d`](https://github.com/d1d2dopamine/ikna/commit/2cf407df94db721f37315dd90f75af125f91c641)
+- **First cards in a v2 deck.** Two people can start with different cards.
+  Ikna picks up to six from the first twelve of the same difficulty in
+  that deck. Reopening the app keeps today's plan. Reviews and decks you
+  already started stay in order. [How we checked](docs/PLAN-0.12.md#different-first-cards-in-a-new-v2-deck-work-branch-2026-12-12)
 - **Checks.** A work-branch push runs fast checks. A commit marked
   `[test-apk]` additionally runs the Android build and selected JVM tests.
   Only an APK signed by that job's temporary debug key may be uploaded.

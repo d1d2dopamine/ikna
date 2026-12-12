@@ -63,7 +63,8 @@ jobs:
             :shared:desktopTest :shared:testDebugUnitTest :app:testDebugUnitTest \
             :app:assembleDebug :desktop:test \
             --tests 'dev.ikna.desktop.EngineCoreAuditIntegrationTest' \
-            --tests 'dev.ikna.desktop.CatalogImportIntegrationTest'
+            --tests 'dev.ikna.desktop.CatalogImportIntegrationTest' \
+            --tests 'dev.ikna.desktop.CatalogueStartIntegrationTest'
       - name: Verify the APK uses this runner's debug certificate
         shell: bash
         run: |

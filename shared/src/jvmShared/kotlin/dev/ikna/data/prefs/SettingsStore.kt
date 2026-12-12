@@ -330,6 +330,8 @@ data class IknaSettings(
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
+    suspend fun catalogueStartSeed(profile: String): Long? = store.catalogueStartSeed(profile)
+
     @Volatile var onOptimizerReset: (() -> Unit)? = null
     val optimizerRaw: Flow<String?> = store.data.map { it[Keys.optimizer] }
     suspend fun updateOptimizer(update: (dev.ikna.domain.optimizer.StoredOptimizer) -> dev.ikna.domain.optimizer.StoredOptimizer): dev.ikna.domain.optimizer.StoredOptimizer {

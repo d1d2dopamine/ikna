@@ -164,6 +164,16 @@ interface ChunkDao {
     @Query("SELECT * FROM pack_chunks WHERE chunkId IN (:chunkIds)")
     suspend fun membershipsFor(chunkIds: List<String>): List<PackChunkEntity>
 
+    // Includes shared targets and retained history, even if a deck was updated
+    // or an earlier card is no longer scheduled.
+    @Query(
+        "SELECT p.id FROM packs p WHERE p.id IN (:packIds) AND p.isActive = 1 " +
+            "AND NOT EXISTS (SELECT 1 FROM pack_chunks pc WHERE pc.packId = p.id AND (" +
+            "EXISTS (SELECT 1 FROM cards c WHERE c.chunkId = pc.chunkId) OR " +
+            "EXISTS (SELECT 1 FROM reviews r WHERE r.chunkId = pc.chunkId)))"
+    )
+    suspend fun unstartedPacks(packIds: List<String>): List<String>
+
     @Query("SELECT * FROM chunk_contexts WHERE chunkId = :chunkId ORDER BY packId, freqRank, contextId")
     suspend fun contextsFor(chunkId: String): List<ChunkContextEntity>
 

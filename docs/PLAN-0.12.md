@@ -77,21 +77,34 @@ size limits and target identities. The digest binds a file to its index, not
 the index to a publisher. Final content acceptance, provenance and an approved
 index-last rollout remain separate gates.
 
-### Planned: different first cards for a new v2 deck (2026-12-12)
+### Different first cards in a new v2 deck (work branch, 2026-12-12)
 
-The daily plan, not the screen, chooses the first cards. Keep its existing
-budget and the positions reserved for reviews and other decks. For a new
-downloaded v2 deck, pick up to six from the first twelve eligible targets
-of the same difficulty in that deck and level. Use a random value stored
-only in the local profile and the stable deck id. Do not mix in harder
-targets to reach twelve or change hand-made decks, v1, or an existing plan.
+Home, the widget or the study screen can create the daily plan. Whichever
+gets there first keeps the normal review order and the daily budget. Only
+the first six eligible new-card slots can vary. For each slot, the pool is
+the first twelve eligible targets in the same downloaded v2 deck and level
+with the same component prior (known share, unknown content count and weak
+lemmas). Frequency can yield inside that pool. A short pool stays short.
+The normal selector still fills any other slots.
 
-Acceptance: compare two fixed seeds on the same twelve real-format target
-ids, check pools of 1, 5, 6 and 12, and reopen the saved plan. Count each
-target once. Existing reviews must keep their order and state, and a deck
-already started must not reshuffle after an update. Two learners can still
-draw the same cards, especially from a small deck.
+Each local profile slot gets a random value stored in its preferences, not
+in settings backups or the sync profile. That value, the deck id and target id
+determine the order. The selection falls back to the original ranking when
+the preference cannot be stored. A saved plan is authoritative. A deck with
+scheduled cards or retained answers is not a new deck, even after an update.
+Shared targets stay put. Manual decks, v1, developer mode and earned extra
+cards keep their previous behavior. No database migration or deck rewrite.
 
+[CatalogueStartIntegrationTest](../desktop/src/test/kotlin/dev/ikna/desktop/CatalogueStartIntegrationTest.kt)
+imports synthetic rows with ids from the v2 builder into disposable Room
+databases. For twelve equal candidates, test seeds 11 and 99 select ranks
+`11, 12, 9, 4, 10, 1` and `6, 9, 7, 2, 5, 3`. Both are ordinary draws,
+not a promise of unique starts. The suite also checks pools of 1, 5, 6
+and 14, lower and higher budgets, mixed difficulty, due reviews, shared
+and hidden targets, a deck update and reopening the database.
+[CatalogueStartSeedTest](../shared/src/jvmSharedTest/kotlin/dev/ikna/data/prefs/CatalogueStartSeedTest.kt)
+checks concurrent first reads, separate local slots, reopening DataStore,
+storage failure and cancellation. The public index remains v1.
 ### Historical evidence and decisions
 
 Source review on 2026-10-05, updated with the owner's successful Everyday report

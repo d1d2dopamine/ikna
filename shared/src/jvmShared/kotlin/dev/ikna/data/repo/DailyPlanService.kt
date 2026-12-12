@@ -22,7 +22,7 @@ internal class DailyPlanService(
 ) {
     suspend fun loadAndNormalize(day: String): DailyPlanEntity? = store.loadAndNormalize(day)
 
-    suspend fun assemble(day: String, now: Long, hidden: Set<String>): DailyPlanEntity {
+    suspend fun assemble(day: String, now: Long, hidden: Set<String>, startSeed: Long?): DailyPlanEntity {
         // Overdue cards leave the visible queue. They are not forgiven, only
         // hidden: FSRS still recomputes their stability from real elapsed time.
         cardDao.moveOverdueToAmnesty(now - config().amnestyAfterDays * DAY_MS)
@@ -34,7 +34,7 @@ internal class DailyPlanService(
 
         val (authorised, roomNew) = governor.authoriseAndRecord(day, now, signals, decision)
 
-        val picked = introduction.pickForDailyPlan(authorised, roomNew, now, hidden)
+        val picked = introduction.pickForDailyPlan(authorised, roomNew, now, hidden, startSeed)
 
         val cutoff = activeHistoryCutoff()
         val alreadyAnswered = reviewDao.answeredKeysSinceAfter(startOfDay(now), cutoff).toSet()

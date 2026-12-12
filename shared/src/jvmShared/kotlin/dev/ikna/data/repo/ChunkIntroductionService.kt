@@ -31,10 +31,13 @@ internal class ChunkIntroductionService(
         decision: GovernorDecision,
         roomNew: Int,
         now: Long,
-        hidden: Set<String>
+        hidden: Set<String>,
+        startSeed: Long?
     ): List<CardEntity> {
         // New chunks are introduced at most up to today's remaining budget.
-        val introduced = if (roomNew > 0) introduce(roomNew, now, hidden = hidden) else emptyList()
+        val introduced = if (roomNew > 0) {
+            introduce(roomNew, now, hidden = hidden, startSeed = startSeed)
+        } else emptyList()
 
         val picked = SessionBuilder(cardDao, chunkDao, config).pickForDay(decision, now, introduced, suppressedChunkIds = hidden)
             .filterNot { it.chunkId in hidden }
@@ -54,7 +57,8 @@ internal class ChunkIntroductionService(
         count: Int,
         now: Long,
         packId: String? = null,
-        hidden: Set<String>? = null
+        hidden: Set<String>? = null,
+        startSeed: Long? = null
     ): List<CardEntity> {
         val suppressed = hidden ?: suppressedNow()
         val candidates = (
@@ -76,7 +80,13 @@ internal class ChunkIntroductionService(
             unknownContentTokens = 1,
             weakLemmas = emptyList()
         )
-        val chosen = selector.select(language, tokens, comps, now, count - fromSubject.size)
+        val slots = count - fromSubject.size
+        val chosen = if (startSeed != null && slots > 0 && language.any { it.isCatalogueV2Target() }) {
+            // Rank the same eligible pool before truncation, so the first six
+            // can differ in membership, not merely in display order.
+            val ranked = selector.select(language, tokens, comps, now, language.size)
+            chunkDao.catalogueStart(ranked, slots, startSeed)
+        } else selector.select(language, tokens, comps, now, slots)
         val cards = fromSubject.map { chunk ->
             scheduler.introduce(chunk.id, level = 0, componentPrior = subjectPrior, now = now)
         } + chosen.map { sc ->
