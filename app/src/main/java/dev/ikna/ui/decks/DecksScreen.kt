@@ -37,6 +37,9 @@ import dev.ikna.ui.theme.IknaWideButton
 import dev.ikna.ui.theme.Space
 import dev.ikna.data.repo.TodayStudySummary
 import dev.ikna.widget.TodayWidget
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Data that belongs to the Home back-stack entry, not to one composition of it.
@@ -58,15 +61,39 @@ class DecksHomeState {
 
     suspend fun reload(container: AppContainer) {
         val nextDecks = container.deckRepository.decks()
-        val nextToday = runCatching {
-            container.learningRepository.remainingByDeck()
-        }.getOrDefault(emptyMap())
-        val nextTodaySummary = runCatching {
-            container.learningRepository.todayStudySummary()
-        }.getOrDefault(TodayStudySummary())
+        val (nextToday, nextTodaySummary) = readHomeToday(
+            overview = { container.learningRepository.todayOverview() },
+            byDeck = { container.learningRepository.remainingByDeck() },
+            summary = { container.learningRepository.todayStudySummary() }
+        )
+        currentCoroutineContext().ensureActive()
         decks = nextDecks
         today = nextToday
         todaySummary = nextTodaySummary
+    }
+}
+
+/** A successful refresh uses one plan. A failed membership query must not hide Today. */
+internal suspend inline fun readHomeToday(
+    overview: () -> Pair<Map<String, Int>, TodayStudySummary>,
+    byDeck: () -> Map<String, Int>,
+    summary: () -> TodayStudySummary
+): Pair<Map<String, Int>, TodayStudySummary> {
+    readCounter(overview)?.let { return it }
+    // Keep the two original fallbacks independent, in their original order.
+    val counts = readCounter(byDeck).orEmpty()
+    val total = readCounter(summary) ?: TodayStudySummary()
+    return counts to total
+}
+
+private suspend inline fun <T> readCounter(read: () -> T): T? {
+    currentCoroutineContext().ensureActive()
+    return try {
+        read()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 }
 
