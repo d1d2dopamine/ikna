@@ -19,6 +19,7 @@ jobs:
         shell: bash
         run: |
           python3 -B tools/check_text.py
+          python3 -B tools/ci/test_ikna_downloads.py
           python3 -B tools/catalog/test_build_catalogue_v2.py
           python3 -B tools/check_localization.py
           python3 -B tools/check_design_parity.py

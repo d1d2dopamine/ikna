@@ -65,6 +65,31 @@ cannot contain one: `v0.1.0-proof`. The `release` workflow refuses to publish if
 the tag and the build file disagree, so the About line in the app and the file on
 the release page cannot drift apart.
 
+## Website download names
+
+The five buttons on the [site](https://github.com/d1d2dopamine/d1d2dopamine.github.io/blob/c4e15c21b3112ce0ac0adf9cf4c45980de4066df/scripts/ikna-downloads.txt)
+use stable basenames, not a version number. Before each platform publishes,
+[the check](../tools/ci/check_ikna_downloads.py) reads that job's actual
+`out/` directory and compares the files selected for upload with
+[`ikna-downloads.txt`](../tools/ci/ikna-downloads.txt). A missing, extra,
+empty or misnamed download stops that job. Android, Windows and Linux
+publish independently: another platform may already have uploaded its
+files. This is a name check, not a check of the binary's version or signature.
+
+Run the matching command from the repo root after packaging:
+
+```text
+python3 -B tools/ci/check_ikna_downloads.py android out
+python -B tools/ci/check_ikna_downloads.py windows out
+python3 -B tools/ci/check_ikna_downloads.py linux out
+```
+
+To rename a download, update the packaging path, upload pattern if needed,
+site links and both manifests together. Keep the two lists byte-identical:
+sorted ASCII basenames with one LF after each name. The site stores its
+copy in `scripts/ikna-downloads.txt`. Neither check fetches the other repo.
+Run `python3 -B tools/ci/test_ikna_downloads.py` for offline fixtures.
+
 ## 0.10.0 press
 
 - `versionName`: `0.10.0 press`

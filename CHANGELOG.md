@@ -9,6 +9,7 @@ build. The public catalogue is still v1.
   image buffers as colours change. Contrast checks reuse exact sRGB channel
   values. See [Android checks](docs/ANDROID-MOBILE-CHECKS.md) for what was
   measured on the host and what still needs a phone.
+  [`b12f4c4`](https://github.com/d1d2dopamine/ikna/commit/b12f4c4ec607f23463de788816dfd3826c480203) · [Quick checks](https://github.com/d1d2dopamine/ikna/actions/runs/48959214937)
 - **Home and decks.** Android reads today's queue and the counts beside each
   deck together. The count excludes missing cards without loading their text.
   In a desktop Room fixture with 801 cards, opening Home read 801 card rows
@@ -31,6 +32,10 @@ build. The public catalogue is still v1.
   Ikna picks up to six from the first twelve of the same difficulty in
   that deck. Reopening the app keeps today's plan. Reviews and decks you
   already started stay in order. [How we checked](docs/PLAN-0.12.md#different-first-cards-in-a-new-v2-deck-work-branch-2026-12-12)
+  [`64e1cb5`](https://github.com/d1d2dopamine/ikna/commit/64e1cb5ffd1487c66f8b9b317b2dd1504ca74ca9) · [Quick checks](https://github.com/d1d2dopamine/ikna/actions/runs/48958940218)
+- **Release downloads.** Before uploading, each platform checks its built
+  filenames against the [website list](docs/VERSIONS.md#website-download-names).
+  A mismatch stops that platform only. No release was triggered.
 - **Checks.** A work-branch push runs fast checks. A commit marked
   `[test-apk]` additionally runs the Android build and selected JVM tests.
   Only an APK signed by that job's temporary debug key may be uploaded.

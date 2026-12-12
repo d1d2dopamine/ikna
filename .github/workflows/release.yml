@@ -116,6 +116,9 @@ jobs:
             keytool -printcert -jarfile "$apk" | grep -E 'Owner|SHA256' || true
           done
 
+      - name: Check Android download names against the site
+        run: python3 -B tools/ci/check_ikna_downloads.py android out
+
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
@@ -189,6 +192,9 @@ jobs:
       - name: Silent installer and removal smoke test
         shell: pwsh
         run: ./tools/nsis/test-installer.ps1 -Installer "out/*-windows-x64-setup.exe"
+
+      - name: Check Windows download names against the site
+        run: python -B tools/ci/check_ikna_downloads.py windows out
 
       - name: Publish
         uses: softprops/action-gh-release@v2
@@ -268,6 +274,9 @@ jobs:
             echo "-------------------------"
           fi
           exit $code
+
+      - name: Check Linux download names against the site
+        run: python3 -B tools/ci/check_ikna_downloads.py linux out
 
       - name: Publish
         uses: softprops/action-gh-release@v2

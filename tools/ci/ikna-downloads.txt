@@ -1,0 +1,5 @@
+ikna-android-arm64.apk
+ikna-android-legacy32.apk
+ikna-linux-x86_64.AppImage
+ikna-windows-x64-portable.zip
+ikna-windows-x64-setup.exe
