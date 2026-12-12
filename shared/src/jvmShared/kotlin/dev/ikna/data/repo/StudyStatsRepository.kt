@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 private const val RECENT_LEARNED_LIMIT = 4
 private val recentLearnedOrder = compareByDescending<ProfileCardRow> { it.stability >= 21.0 }
@@ -80,18 +79,22 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     // Rich factual profile insights from existing local cards, packs, and 84d journal.
                     val localNow = Instant.ofEpochMilli(now).atZone(zone)
                     val todayStudyDate = if (localNow.hour < dayStartHour) localNow.toLocalDate().minusDays(1) else localNow.toLocalDate()
-                    val firstHeatmapDate = todayStudyDate.minusDays((heatmapDays - 1).toLong())
+                    val firstHeatmapDay = todayStudyDate.toEpochDay() - (heatmapDays - 1)
+                    val rules = zone.rules
                     val rhythm = IntArray(4)
                     val dailyCounts = IntArray(heatmapDays)
                     for (r in rows84) {
                         if (r.undoOf != null || r.rating !in 1..4) continue
-                        val zdt = Instant.ofEpochMilli(r.ts).atZone(zone)
-                        val hour = zdt.hour
-                        val d = if (hour < dayStartHour) zdt.toLocalDate().minusDays(1) else zdt.toLocalDate()
-                        val idx = ChronoUnit.DAYS.between(firstHeatmapDate, d).toInt()
+                        // Apply the offset at each answer, not today's: a local hour may repeat or be skipped.
+                        val instant = Instant.ofEpochMilli(r.ts)
+                        val localSecond = instant.epochSecond + rules.getOffset(instant).totalSeconds
+                        val localHour = Math.floorDiv(localSecond, 3_600L)
+                        val studyDay = Math.floorDiv(localHour - dayStartHour, 24L)
+                        val idx = (studyDay - firstHeatmapDay).toInt()
                         if (idx in 0 until heatmapDays) dailyCounts[idx]++
 
                         // Rhythm uses clock hours independently of the study-day boundary.
+                        val hour = Math.floorMod(localHour, 24L).toInt()
                         val bucket = when (hour) {
                             in 5..11 -> 0
                             in 12..17 -> 1

@@ -162,6 +162,23 @@ class StudyStatsRepositoryTest {
         } finally { db.close(); home.deleteRecursively() }
     }
 
+    @Test fun halfHourClockChangeKeepsBothRepeatedTimesBeforeTheStudyBoundary() = runBlocking {
+        val home = Files.createTempDirectory("ikna-dev-stats-half-hour-").toFile()
+        val db = openIknaDatabase(home.resolve("disposable.db"))
+        try {
+            // Lord Howe falls back from 02:00 to 01:30 local at 15:00 UTC.
+            val times = listOf("14:59:59.999", "15:00:00", "15:29:59.999", "15:30:00", "18:30:00")
+            db.reviewDao().insertAll(times.mapIndexed { index, time ->
+                row("half-hour-$index", 0).copy(ts = Instant.parse("2026-04-04T${time}Z").toEpochMilli())
+            })
+            val insights = StudyStatsRepository(db, dayStartHour = 2).load(
+                Instant.parse("2026-04-04T20:00:00Z").toEpochMilli(), ZoneId.of("Australia/Lord_Howe")
+            ).insights
+            assertEquals(listOf(3, 2), insights.dailyActivity84d.takeLast(2))
+            assertEquals(listOf(1, 0, 0, 4), insights.rhythmBuckets)
+        } finally { db.close(); home.deleteRecursively() }
+    }
+
     @Test fun projectedJournalKeepsExportOrderAndProfileValues() = runBlocking {
         val home = Files.createTempDirectory("ikna-dev-stats-projected-journal-").toFile()
         val db = openIknaDatabase(home.resolve("disposable.db"))
