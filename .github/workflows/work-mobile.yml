@@ -57,6 +57,8 @@ jobs:
       - name: Run unit tests and assemble a debug APK
         shell: bash
         run: |
+          export ANDROID_USER_HOME="$RUNNER_TEMP/ikna-android"
+          mkdir -m 700 "$ANDROID_USER_HOME"
           gradle --no-daemon --stacktrace -Pikna.unsigned=true \
             :shared:desktopTest :shared:testDebugUnitTest :app:testDebugUnitTest \
             :app:assembleDebug :desktop:test \
@@ -67,11 +69,22 @@ jobs:
         run: |
           shopt -s nullglob
           apks=(app/build/outputs/apk/debug/*.apk)
-          test "${#apks[@]}" -eq 1
+          [[ ${#apks[@]} == 1 ]] || { echo "::error::Expected one debug APK, got ${#apks[@]}"; exit 1; }
+          store="$RUNNER_TEMP/ikna-android/debug.keystore"
+          [[ -s "$store" ]] || { echo "::error::No temporary Android debug keystore"; exit 1; }
+          keytool -exportcert -keystore "$store" -alias androiddebugkey -storepass android \
+            -file "$RUNNER_TEMP/expected.der"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          cert=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" \
-            -alias androiddebugkey -storepass android | sha256sum | cut -d ' ' -f1)
-          "$signer" verify --print-certs "${apks[0]}" | grep -Fx "Signer #1 certificate SHA-256 digest: $cert"
+          [[ -x "$signer" ]] || { echo "::error::Missing Android SDK apksigner"; exit 1; }
+          "$signer" verify --print-certs --print-certs-pem "${apks[0]}" > "$RUNNER_TEMP/verified.pem"
+          [[ $(grep -c '^-----BEGIN CERTIFICATE-----$' "$RUNNER_TEMP/verified.pem") == 1 ]] || {
+            echo "::error::Expected exactly one verified APK certificate"; exit 1;
+          }
+          openssl x509 -in "$RUNNER_TEMP/verified.pem" -outform DER -out "$RUNNER_TEMP/actual.der"
+          cmp -s "$RUNNER_TEMP/expected.der" "$RUNNER_TEMP/actual.der" || {
+            echo "::error::APK certificate differs from this job's debug key"; exit 1;
+          }
+          echo "Verified this job's temporary debug certificate."
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ikna-fresh-install-debug-${{ github.sha }}
