@@ -248,7 +248,7 @@ fun IknaCatalogDeckRow(
 		label = "catalog-deck-hover"
 	)
 	val rowShape = iknaControlShape()
-	val size = catalogSize(deck.sizeBytes)
+	val size = remember(deck.sizeBytes) { catalogSize(deck.sizeBytes) }
 	val contexts = if (deck.contextCount > deck.chunkCount) {
 		"  \u00B7  " + deck.contextCount + " " + S.t("cat.055")
 	} else ""

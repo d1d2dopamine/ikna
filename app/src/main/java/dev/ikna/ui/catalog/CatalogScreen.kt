@@ -475,18 +475,21 @@ fun CatalogScreen(
 					} else {
 						itemsIndexed(decks, key = { _, deck -> "deck:${deck.id}" }, contentType = { _, _ -> "deck" }) { idx, deck ->
 							Column(Modifier.fillMaxWidth()) {
+								val packId = remember(deck.id) { catalogPackId(deck.id) }
+								// Only the downloading row should observe byte updates.
+								val busy = busyId == deck.id
 								IknaCatalogDeckRow(
 									deck = deck,
 									resultNote = notes[deck.id],
 									planRefreshFailed = planRefreshFailures[deck.id] == true,
 									onRetryPlan = { scope.launch { refreshStudyPlan(deck.id) } },
 									open = openId == deck.id,
-									installed = installed.contains(catalogPackId(deck.id)),
-									busy = busyId == deck.id,
-									blocked = (busyId != null && busyId != deck.id) || previewLoading,
-									importing = importing && busyId == deck.id,
-									fraction = progressFractionOf(readBytes, totalBytes),
-									percent = progressPercentOf(readBytes, totalBytes),
+									installed = packId in installed,
+									busy = busy,
+									blocked = (busyId != null && !busy) || previewLoading,
+									importing = busy && importing,
+									fraction = if (busy) progressFractionOf(readBytes, totalBytes) else 0f,
+									percent = if (busy) progressPercentOf(readBytes, totalBytes) else 0,
 									previewLoading = previewLoading && previewId == deck.id,
 									previewFailed = previewFailed && previewId == deck.id,
 									previewCards = if (previewId == deck.id) previewCards else emptyList(),

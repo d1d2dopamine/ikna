@@ -300,13 +300,15 @@ fun CatalogPane(
                 itemsIndexed(decks, key = { _, deck -> "deck:${deck.id}" }, contentType = { _, _ -> "deck" }) { idx, deck ->
                     Column(Modifier.fillMaxWidth()) {
                         val packId = packIdOf(deck)
+                        val busy = busyDeck == packId
+                        val rowProgress = if (busy) progress else 0f
                         Spacer(Modifier.height(Space.xs))
                         IknaCatalogDeckRow(deck = deck, resultNote = notes[packId],
                             planRefreshFailed = planRefreshFailures[packId] == true,
                             onRetryPlan = { scope.launch { refreshStudyPlan(packId) } }, open = openDeckId == packId,
-                            installed = packId in installed, busy = busyDeck == packId,
-                            blocked = busyDeck != null, importing = busyDeck == packId && progress >= 1f,
-                            fraction = progress, percent = (progress * 100).toInt(),
+                            installed = packId in installed, busy = busy,
+                            blocked = busyDeck != null, importing = busy && rowProgress >= 1f,
+                            fraction = rowProgress, percent = (rowProgress * 100).toInt(),
                             previewLoading = previewLoading && previewFor == packId,
                             previewFailed = !previewLoading && previewFor == packId && preview.isEmpty(),
                             previewCards = if (previewFor == packId) preview else emptyList(),
