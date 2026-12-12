@@ -54,7 +54,10 @@ fun StatsPane(
     var reload by remember { mutableStateOf(0) }
     var selectedTab by remember { mutableStateOf(ProfileTab.OVERVIEW) }
     var showJournalDetails by remember { mutableStateOf(false) }
-    val changeToken by container.studyStatsRepository.observeChanges().collectAsState(initial = null)
+    // Keep both database observers alive across tab, export and profile edits.
+    val changeToken by remember(container.studyStatsRepository) {
+        container.studyStatsRepository.observeChanges()
+    }.collectAsState(initial = null)
     val syncGeneration by container.sessionChanges.generation.collectAsState()
     LaunchedEffect(reload, changeToken, syncGeneration) {
         if (changeToken == null) return@LaunchedEffect
