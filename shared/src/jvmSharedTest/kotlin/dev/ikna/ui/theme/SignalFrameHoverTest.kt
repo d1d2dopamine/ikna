@@ -3,8 +3,10 @@ package dev.ikna.ui.theme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class SignalFrameHoverTest {
     private val row = Any()
@@ -103,6 +105,27 @@ class SignalFrameHoverTest {
         assertSame(button, state.owner)
         state.setBounds(button, SignalFrameHoverBounds(0f, 0f, 0f, 0f))
         assertSame(small, state.owner)
+    }
+
+    @Test
+    fun clippedAndSuppressedTargetsKeepTrackingUntilExitOrDetach() {
+        val state = state()
+        assertFalse(state.tracks(row))
+        state.move(row, 5f, 5f)
+        state.move(small, 5f, 5f)
+        assertSame(small, state.owner)
+        assertTrue(state.tracks(row))
+        state.setBounds(small, SignalFrameHoverBounds(0f, 0f, 0f, 0f))
+        assertTrue(state.tracks(small))
+        assertSame(row, state.owner)
+        state.setBounds(small, SignalFrameHoverBounds(0f, 0f, 10f, 10f))
+        assertSame(small, state.owner)
+        state.exit(small)
+        assertFalse(state.tracks(small))
+        assertSame(row, state.owner)
+        state.detach(row)
+        assertFalse(state.tracks(row))
+        assertNull(state.owner)
     }
 
     @Test

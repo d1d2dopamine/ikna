@@ -84,6 +84,8 @@ internal class SignalFrameCoordinator {
         chooseHoverOwner()
     }
 
+    fun tracksPointer(id: Any): Boolean = hover.tracks(id)
+
     fun setHoverBounds(id: Any, bounds: Rect) {
         hover.setBounds(id, SignalFrameHoverBounds(bounds.left, bounds.top, bounds.right, bounds.bottom))
         chooseHoverOwner()
@@ -163,12 +165,16 @@ private class SignalFramePointerNode(
         this.coordinator = coordinator
         this.frameId = frameId
         this.enabled = enabled
-        coordinates?.takeIf { isAttached && it.isAttached }?.let { updateBounds(it) }
+        if (coordinator.tracksPointer(frameId)) {
+            coordinates?.takeIf { isAttached && it.isAttached }?.let { updateBounds(it) }
+        }
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         this.coordinates = coordinates
-        updateBounds(coordinates)
+        // Touch-only scrolling never needs clipped mouse hit bounds. Keep
+        // tracking all entered regions, even if a nested target currently wins.
+        if (coordinator.tracksPointer(frameId)) updateBounds(coordinates)
     }
 
     private fun updateBounds(coordinates: LayoutCoordinates) {
@@ -192,6 +198,7 @@ private class SignalFramePointerNode(
             position.y >= 0f && position.y < bounds.height) {
             // Move also repairs hover if Enter was cancelled/lost during a
             // modifier update. Do not consume input or emit duplicate interactions.
+            if (!coordinator.tracksPointer(frameId)) updateBounds(layout)
             coordinator.movePointer(frameId, layout.localToRoot(position))
         } else {
             coordinator.exitPointer(frameId)

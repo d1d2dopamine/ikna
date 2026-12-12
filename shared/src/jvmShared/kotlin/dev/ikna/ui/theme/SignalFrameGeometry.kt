@@ -20,14 +20,17 @@ internal fun signalFrameIntervalsDp(widthDp: Float, heightDp: Float): FloatArray
 }
 
 /** Smallest hovered target owns feedback; newest entry breaks equal-area ties. */
-internal fun chooseSignalFrameHoverOwner(
+internal inline fun chooseSignalFrameHoverOwner(
     hovered: Map<Any, Long>,
-    areas: Map<Any, Float>
+    areas: Map<Any, Float>,
+    eligible: (Any) -> Boolean = { true }
 ): Any? {
+    if (hovered.isEmpty()) return null
     var best: Any? = null
     var bestArea = Float.MAX_VALUE
     var bestSequence = Long.MIN_VALUE
     for ((id, sequence) in hovered) {
+        if (!eligible(id)) continue
         val area = areas[id] ?: Float.MAX_VALUE
         if (area < bestArea || (area == bestArea && sequence > bestSequence)) {
             best = id
@@ -63,10 +66,11 @@ internal class SignalFrameHoverState {
     private var pointerY = Float.NaN
 
     val owner: Any?
-        get() = chooseSignalFrameHoverOwner(
-            hovered.filterKeys { bounds[it]?.contains(pointerX, pointerY) == true },
-            areas
-        )
+        get() = chooseSignalFrameHoverOwner(hovered, areas) {
+            bounds[it]?.contains(pointerX, pointerY) == true
+        }
+
+    fun tracks(id: Any): Boolean = hovered.containsKey(id)
 
     fun setArea(id: Any, area: Float) {
         if (area > 0f) areas[id] = area
