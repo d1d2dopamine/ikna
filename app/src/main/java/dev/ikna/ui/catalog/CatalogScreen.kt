@@ -137,7 +137,7 @@ fun CatalogScreen(
 	suspend fun refreshInstalled() {
 		installed = withContext(Dispatchers.IO) {
 			try {
-				container.deckRepository.decks().map { it.id }.toSet()
+				container.deckRepository.installedDeckIds()
 			} catch (cancelled: CancellationException) {
 				throw cancelled
 			} catch (_: Exception) {

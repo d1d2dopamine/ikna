@@ -45,6 +45,12 @@ artifact predates the catalogue row, local start order and palette changes.
   a buffer per backdrop eliminated those subsequent `ImageBitmap` calls.
   That is about 12 MiB of **cumulative pixel allocation** at four bytes per
   pixel, not retained memory, a GPU allocation count or a measured FPS gain.
+- **Catalogue, host Room/SQLite:** with 25 synthetic decks, 24,000 cards and
+  26,400 memberships, the median installed-badge lookup took 27.9 ms with the
+  full statistics query and 1.2 ms with the deck list alone (11 alternating
+  pairs after warm-up). This is one local query on the host, not network
+  time or total screen loading time. `DeckListIntegrationTest` checks empty,
+  disabled, shared and removed decks.
 - **Android tab layout on the Compose host:** `SettingsPaletteTest` compares
   the selected tab with an immediate-colour reference while a palette change
   is interrupted. In a separate 60/120 Hz host trace, the active icon reached

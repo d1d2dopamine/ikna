@@ -83,6 +83,9 @@ class DeckRepository(
 ) {
     private val chunkDao: ChunkDao = database.chunkDao()
 
+    // Catalogue badges only need membership, including inactive and empty decks.
+    suspend fun installedDeckIds(): Set<String> = chunkDao.packs().mapTo(mutableSetOf()) { it.id }
+
     // The full list does not need the per-deck phonetics check used by deck().
     suspend fun decks(): List<DeckSummary> = chunkDao.decksWithCounts(KNOWN_STABILITY_DAYS).map { row ->
         val pack = row.pack

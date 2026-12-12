@@ -24,6 +24,7 @@ class DeckListIntegrationTest {
             val dao = database.chunkDao()
             val repo = DeckRepository(database, PackLoader(ClasspathAssets, dao))
             assertTrue(repo.decks().isEmpty())
+            assertTrue(repo.installedDeckIds().isEmpty())
             dao.upsertPack(PackEntity("z-early", 1, "en", 9, 100))
             dao.upsertPack(PackEntity("a-empty", 1, "pl", 9, 100, title = "Empty", isActive = false))
             dao.upsertPack(PackEntity("later", 1, "en", 9, 200))
@@ -51,6 +52,10 @@ class DeckListIntegrationTest {
             assertEquals(listOf(2, 0, 1), baseline.map { it.introduced })
             assertEquals(listOf(2, 0, 2), baseline.map { it.known })
             assertEquals(baseline, repo.decks())
+            assertEquals(baseline.map { it.id }.toSet(), repo.installedDeckIds())
+
+            repo.delete("later")
+            assertEquals(setOf("z-early", "a-empty"), repo.installedDeckIds())
         } finally {
             database.close()
             home.deleteRecursively()

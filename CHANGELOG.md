@@ -5,9 +5,13 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Opening the catalogue.** Android and desktop now check the list of
+  installed decks without counting the cards in each one. Disabled or empty
+  decks still show as installed.
 - **Android Settings.** The active tab icon and text now change colour with
   the palette, instead of catching up after the background. Selecting a
   category still uses its own animation. Desktop keeps its original behaviour.
+  [`d160368`](https://github.com/d1d2dopamine/ikna/commit/d160368ef93c87d00604f9cf990dba3b6fbea087) · [Test run](https://github.com/d1d2dopamine/ikna/actions/runs/48959608112)
 - **Palette changes.** The patterned background and its preview reuse their
   image buffers as colours change. Contrast checks reuse exact sRGB channel
   values. See [Android checks](docs/ANDROID-MOBILE-CHECKS.md) for what was
