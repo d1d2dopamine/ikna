@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased · mobile work branch
+
+These changes are on `work/ikna-mobile-audit-20261212`, not in a published
+build. The public catalogue is still v1.
+
+- **Home and decks.** Android reads today's queue and the counts beside each
+  deck together. The count excludes missing cards without loading their text.
+  In a desktop Room fixture with 801 cards, opening Home read 801 card rows
+  instead of 1,602. This is a query count, not a phone speed measurement.
+  [`be28ac0`](https://github.com/d1d2dopamine/ikna/commit/be28ac04c22e4ab7a0db6e2813b9da38d3645c8f), [`622640f`](https://github.com/d1d2dopamine/ikna/commit/622640fd250a493e8d4655f94d3446dea01fb48a)
+- **Profile.** Android keeps the old avatar or cover if a replacement fails.
+  Statistics no longer restart their database watches when an unrelated
+  control updates. Recall and calendar totals use fewer temporary objects.
+  [`4945b23`](https://github.com/d1d2dopamine/ikna/commit/4945b236b16b1c81437f62d37dc91ccbf8c29cd0), [`309fe7a`](https://github.com/d1d2dopamine/ikna/commit/309fe7af47a1897ca72b77b881d5fe743701baf0), [`1f742ce`](https://github.com/d1d2dopamine/ikna/commit/1f742cea710176939b81586a45893956b56c245d), [`febfa25`](https://github.com/d1d2dopamine/ikna/commit/febfa25142aa7da772eecde96b11bba99e913164)
+- **Touch and scrolling.** Press animations read their current value while
+  drawing. Touch-only scrolling skips mouse hit tests, and hidden borders
+  skip position tracking.
+  [`82e8b08`](https://github.com/d1d2dopamine/ikna/commit/82e8b0843bebfea38482fbc18abb43ad2909f610), [`89e659d`](https://github.com/d1d2dopamine/ikna/commit/89e659d9ea48283053270f6384907bfddd80dfc1), [`f70dc57`](https://github.com/d1d2dopamine/ikna/commit/f70dc57a52618ce9dcfbe0ea5abb3f7d671bcba1), [`e19d78e`](https://github.com/d1d2dopamine/ikna/commit/e19d78ed22b1e80d94f5e93ad0504003208cb358)
+- **Catalogue.** Only the downloading row follows byte progress. The v2
+  builder records a file fingerprint. The reader rejects damaged or partial
+  downloads, conflicting identifiers and missing credits. A failed replacement
+  keeps the installed deck. One-card decks remain valid.
+  [`67ea620`](https://github.com/d1d2dopamine/ikna/commit/67ea6201da1a37efb55fcf6024a5b5418a16b4c0), [`f6d1f8b`](https://github.com/d1d2dopamine/ikna/commit/f6d1f8ba4bd1208c16a03cfd2c1d0d03a44cfe7b), [`2cf407d`](https://github.com/d1d2dopamine/ikna/commit/2cf407df94db721f37315dd90f75af125f91c641)
+- **Checks.** A work-branch push runs fast checks. A commit marked
+  `[test-apk]` additionally runs the Android build and selected JVM tests.
+  Only an APK signed by that job's temporary debug key may be uploaded.
+  It cannot update a production installation. No release is published.
+  [`199b82b`](https://github.com/d1d2dopamine/ikna/commit/199b82b3a4f6f1013dfbb8db9fe63a99032cc165), [`9a56c26`](https://github.com/d1d2dopamine/ikna/commit/9a56c26667f0fe780dccdd028aee8e6d8f604267)
+
+[Catalogue checks](docs/PLAN-0.12.md#catalogue-v2-lane--50) ·
+[Builder check](https://github.com/d1d2dopamine/ikna/actions/runs/48956237433) ·
+[Index change checks](https://github.com/d1d2dopamine/ikna/actions/runs/48956885897) ·
+[Download row checks](https://github.com/d1d2dopamine/ikna/actions/runs/48957368739)
+
 ## 0.16.0 press
 
 See [docs/RELEASE-NOTES-0.16.0.md](docs/RELEASE-NOTES-0.16.0.md) for the full release summary.

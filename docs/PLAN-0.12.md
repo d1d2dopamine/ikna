@@ -77,6 +77,21 @@ size limits and target identities. The digest binds a file to its index, not
 the index to a publisher. Final content acceptance, provenance and an approved
 index-last rollout remain separate gates.
 
+### Planned: different first cards for a new v2 deck (2026-12-12)
+
+The daily plan, not the screen, chooses the first cards. Keep its existing
+budget and the positions reserved for reviews and other decks. For a new
+downloaded v2 deck, pick up to six from the first twelve eligible targets
+of the same difficulty in that deck and level. Use a random value stored
+only in the local profile and the stable deck id. Do not mix in harder
+targets to reach twelve or change hand-made decks, v1, or an existing plan.
+
+Acceptance: compare two fixed seeds on the same twelve real-format target
+ids, check pools of 1, 5, 6 and 12, and reopen the saved plan. Count each
+target once. Existing reviews must keep their order and state, and a deck
+already started must not reshuffle after an update. Two learners can still
+draw the same cards, especially from a small deck.
+
 ### Historical evidence and decisions
 
 Source review on 2026-10-05, updated with the owner's successful Everyday report
