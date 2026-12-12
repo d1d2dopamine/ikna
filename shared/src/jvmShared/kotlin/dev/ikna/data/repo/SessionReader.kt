@@ -214,19 +214,14 @@ internal class SessionReader(
         val chunkIds = keys.asSequence().filter { it.endsWith(":0") }
             .map { it.removeSuffix(":0") }.distinct().toList()
         if (chunkIds.isEmpty()) return emptyList()
-        val cards = LinkedHashMap<String, ClassicQueueCard>(chunkIds.size)
+        val cards = HashMap<String, ClassicQueueCard>(chunkIds.size)
         for (batch in chunkIds.chunked(SESSION_MEMBERSHIP_QUERY_LIMIT)) {
             for (card in cardDao.classicQueueCardsForChunks(batch)) {
                 cards[card.key] = card
             }
         }
         if (cards.isEmpty()) return emptyList()
-
-        val existing = HashSet<String>(cards.size)
-        for (batch in cards.values.map { it.chunkId }.distinct().chunked(SESSION_MEMBERSHIP_QUERY_LIMIT)) {
-            existing.addAll(chunkDao.existingChunkIds(batch))
-        }
-        return keys.mapNotNull { key -> cards[key]?.takeIf { it.chunkId in existing } }
+        return keys.mapNotNull { cards[it] }
     }
 
     private suspend fun readMemberships(chunkIds: List<String>): List<dev.ikna.data.db.PackChunkEntity> {

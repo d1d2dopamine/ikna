@@ -176,9 +176,6 @@ interface ChunkDao {
     @Query("SELECT * FROM chunks WHERE id IN (:ids)")
     suspend fun chunks(ids: List<String>): List<ChunkEntity>
 
-    @Query("SELECT id FROM chunks WHERE id IN (:ids)")
-    suspend fun existingChunkIds(ids: List<String>): List<String>
-
     /**
      * Local concordance over installed content, by scan.
      *
@@ -339,11 +336,12 @@ interface ChunkDao {
     suspend fun knownCountFor(packId: String, minStability: Double): Int
 
     /**
-     * Count each membership once. A retired schedule can still establish that
-     * the learner answered this target after the deck was installed.
+     * The (packId, chunkId) key already guarantees one row per membership.
+     * Count it directly instead of deduplicating the joined schedules a second time.
+     * A retired schedule can still establish a post-install answer.
      */
     @Query(
-        "SELECT p.*, COUNT(DISTINCT pc.chunkId) AS total, " +
+        "SELECT p.*, (SELECT COUNT(*) FROM pack_chunks WHERE packId = p.id) AS total, " +
             "COUNT(DISTINCT CASE WHEN c.lastReviewAt >= p.installedAt THEN pc.chunkId END) AS introduced, " +
             "COUNT(CASE WHEN c.level = 0 AND c.stability >= :minStability THEN 1 END) AS known " +
             "FROM packs p LEFT JOIN pack_chunks pc ON pc.packId = p.id " +
@@ -410,8 +408,11 @@ interface CardDao {
     @Query("SELECT * FROM cards WHERE level = 0 AND chunkId IN (:chunkIds)")
     suspend fun classicCardsForChunks(chunkIds: List<String>): List<CardEntity>
 
+    /** Count a scheduled question only if its target still exists, without fetching the text. */
     @Query(
-        "SELECT chunkId, isNew, reps FROM cards WHERE level = 0 AND chunkId IN (:chunkIds)"
+        "SELECT c.chunkId, c.isNew, c.reps FROM cards c " +
+            "WHERE c.level = 0 AND c.chunkId IN (:chunkIds) " +
+            "AND EXISTS (SELECT 1 FROM chunks WHERE id = c.chunkId)"
     )
     suspend fun classicQueueCardsForChunks(chunkIds: List<String>): List<ClassicQueueCard>
 
