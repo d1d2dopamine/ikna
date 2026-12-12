@@ -80,6 +80,48 @@ fun catalogDeckUrl(fileName: String): String? {
 }
 
 /**
+ * The two hosts use a deck id both as a list key and as a durable local pack id.
+ * Do not pick a winner when the index would map two rows to the same pack.
+ */
+internal fun CatalogIndex.canInstallDecks(): Boolean {
+    if (decks.isEmpty()) return false
+    val legacy = version == 1 && catalogueVersion == 1
+    val packs = HashSet<String>()
+    for (deck in decks) {
+        if (deck.id.isBlank() || deck.id.length > 120) return false
+        val packId = catalogPackId(deck.id)
+        if (!packs.add(packId)) return false
+        if (!legacy && packId != "catalog-${deck.id}") return false
+    }
+    if (legacy) return true
+    if (version < 2 || catalogueVersion < 2) return false
+    if (targetIdentity?.version != 2 || targetIdentity.method != "nfkc-casefold-exact") return false
+
+    val collectionIds = HashSet<String>()
+    for (collection in collections) {
+        if (collection.id.isBlank() || !collectionIds.add(collection.id)) return false
+    }
+    val sourceIds = HashSet<String>()
+    for (source in sourceFamilies) {
+        if (source.id.isBlank() || !sourceIds.add(source.id)) return false
+        if (source.licence.isBlank() || source.attribution.isBlank()) return false
+    }
+    return decks.all { deck ->
+        // The collection separates a v2 pack from an already installed v1 pack.
+        deck.collection in collectionIds && deck.sourceFamily in sourceIds &&
+            deck.id == "${deck.lang}-${deck.meaningLang}-${deck.collection}-${deck.level}" &&
+            (deck.file == "${deck.id}.jsonl" || deck.file == "${deck.id}.jsonl.gz") &&
+            catalogDeckUrl(deck.file) != null && deck.chunkCount > 0 &&
+            deck.licence.isNotBlank() && deck.attribution.isNotBlank() &&
+            deck.sources.isNotEmpty() && deck.sources.none { it.isBlank() }
+    }
+}
+
+/** Only a plain JSONL prefix is independently readable. Gzip previews live in the index. */
+internal fun CatalogDeck.previewRangeUrl(): String? =
+    if (compression.isNotEmpty() || file.endsWith(".gz", ignoreCase = true)) null else catalogDeckUrl(file)
+
+/**
  * The catalogue over the network.
  *
  * Every failure arrives as null. There is no retry loop, no error code and no
@@ -95,11 +137,8 @@ class CatalogFetch(
     suspend fun index(): CatalogIndex? = withContext(Dispatchers.IO) {
         val text = runCatching { text(CATALOG_INDEX_URL, MAX_INDEX_BYTES) }.getOrNull()
             ?: return@withContext null
-        val parsed = runCatching { json.decodeFromString<CatalogIndex>(text) }.getOrNull()
-        // An index that parsed but holds nothing is the same event as no index:
-        // there is nothing to draw either way, and "empty" would read as "this
-        // app has no decks" rather than "the list did not arrive".
-        if (parsed == null || parsed.decks.isEmpty()) null else parsed
+        runCatching { json.decodeFromString<CatalogIndex>(text) }.getOrNull()
+            ?.takeIf { it.canInstallDecks() }
     }
 
     /**
@@ -172,7 +211,7 @@ class CatalogFetch(
     /**
      * Three real cards before the full deck is requested.
      *
-     * A Range request asks GitHub for only the beginning. Some HTTP mirrors
+     * Plain JSONL can use a Range request for the beginning. Some HTTP mirrors
      * ignore ranges, so [prefix] also stops reading locally at 96 KiB and closes
      * the socket. A preview can therefore never turn into a hidden full download.
      */
@@ -181,7 +220,7 @@ class CatalogFetch(
             if (deck.preview.isNotEmpty()) {
                 return@withContext deck.preview.take(CATALOG_PREVIEW_COUNT)
             }
-            val url = catalogDeckUrl(deck.file) ?: return@withContext null
+            val url = deck.previewRangeUrl() ?: return@withContext null
             val text = runCatching { prefix(url, MAX_PREVIEW_BYTES) }.getOrNull()
                 ?: return@withContext null
             parseCatalogPreview(text, CATALOG_PREVIEW_COUNT, json)

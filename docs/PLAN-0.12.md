@@ -53,6 +53,10 @@ Check these boundaries independently:
 - **Builder:** `python3 tools/catalog/test_build_catalogue_v2.py` must reproduce
   the download hash, compressed bytes, decompressed bytes and distinct target
   count from each generated fixture. Count targets, not alternative contexts.
+- **Index:** `CatalogIndexContractTest` must distinguish v1 and v2 pack ids
+  and reject collisions, unresolved source credits or an unsupported target
+  identity. A one-target deck is valid. Only plain JSONL can request a preview
+  prefix; missing gzip examples must not trigger a deck download.
 - **Reader:** `CatalogIntegrityTest` must reject wrong lengths, damaged UTF-8
   and a changed gzip header even if the decoded text is identical. Preserve
   older packs that omit lengths or hashes. The 2 MiB index and 24 MiB deck
