@@ -130,6 +130,26 @@ fun IknaSettingsJumpRow(
     )
 }
 
+// Android already has a colour tween in IknaTheme. Starting a new tab
+// animation on every intermediate colour makes the icons trail the theme.
+@Composable
+private fun jumpTabColor(
+    target: Color,
+    animations: Boolean,
+    paletteTarget: IknaPalette?,
+    label: String
+): Color {
+    if (paletteTarget != null && (!animations || LocalIknaPalette.current != paletteTarget)) return target
+    // IknaTheme snaps when background polarity changes. Reset the tab then too.
+    return key(paletteTarget?.light) {
+        animateColorAsState(
+            targetValue = target,
+            animationSpec = if (animations) tween(Motion.controlChangeDurationMillis) else snap(),
+            label = label
+        ).value
+    }
+}
+
 @Composable
 fun IknaJumpRow(
     sections: List<Pair<String, String>>,
@@ -138,6 +158,7 @@ fun IknaJumpRow(
     settled: Boolean,
     verticalScrolling: Boolean,
     edgePadding: Dp = 20.dp,
+    paletteTarget: IknaPalette? = null,
     onJump: (String) -> Unit
 ) {
     val row = rememberScrollState()
@@ -222,22 +243,24 @@ fun IknaJumpRow(
                     val hovered by interaction.collectIsHoveredAsState()
                     val pressed by interaction.collectIsPressedAsState()
                     val scale by iknaPressScale(pressed, animations, pressedScale = 0.96f)
-                    val labelColor by animateColorAsState(
-                        targetValue = when {
+                    val labelColor = jumpTabColor(
+                        target = when {
                             here -> colors.onBackground
                             hovered -> colors.onBackground.copy(alpha = 0.85f)
                             else -> colors.onSurfaceVariant
                         },
-                        animationSpec = if (animations) tween(Motion.controlChangeDurationMillis) else snap(),
+                        animations = animations,
+                        paletteTarget = paletteTarget,
                         label = "jump-tab-label"
                     )
-                    val iconColor by animateColorAsState(
-                        targetValue = when {
+                    val iconColor = jumpTabColor(
+                        target = when {
                             here -> colors.primary
                             hovered -> colors.onBackground.copy(alpha = 0.80f)
                             else -> colors.onSurfaceVariant.copy(alpha = 0.78f)
                         },
-                        animationSpec = if (animations) tween(Motion.controlChangeDurationMillis) else snap(),
+                        animations = animations,
+                        paletteTarget = paletteTarget,
                         label = "jump-tab-icon"
                     )
                     Row(
@@ -583,7 +606,8 @@ fun IknaSettingsCategoryTabs(
     animations: Boolean,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = Edge
+    horizontalPadding: Dp = Edge,
+    paletteTarget: IknaPalette? = null
 ) {
     Box(modifier = modifier) {
         IknaJumpRow(
@@ -593,6 +617,7 @@ fun IknaSettingsCategoryTabs(
             settled = true,
             verticalScrolling = false,
             edgePadding = horizontalPadding,
+            paletteTarget = paletteTarget,
             onJump = onSelect
         )
     }

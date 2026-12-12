@@ -99,6 +99,7 @@ import dev.ikna.ui.theme.MIN_READABLE_CONTRAST
 import dev.ikna.ui.theme.Motion
 import dev.ikna.ui.theme.Space
 import dev.ikna.ui.theme.contrastRatio
+import dev.ikna.ui.theme.paletteFor
 import dev.ikna.ui.theme.palettePreviewUsesGrey
 import dev.ikna.ui.theme.hexOf
 import dev.ikna.ui.theme.parseHexColor
@@ -434,6 +435,7 @@ fun SettingsScreen(
                 categories = JUMPS,
                 selectedId = selectedSection,
                 animations = settings.animations,
+                paletteTarget = paletteFor(settings, systemDark = isSystemInDarkTheme()),
                 onSelect = { selectedSection = it }
             )
             IknaRule(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f))

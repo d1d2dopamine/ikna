@@ -45,6 +45,13 @@ artifact predates the catalogue row, local start order and palette changes.
   a buffer per backdrop eliminated those subsequent `ImageBitmap` calls.
   That is about 12 MiB of **cumulative pixel allocation** at four bytes per
   pixel, not retained memory, a GPU allocation count or a measured FPS gain.
+- **Android tab layout on the Compose host:** `SettingsPaletteTest` compares
+  the selected tab with an immediate-colour reference while a palette change
+  is interrupted. In a separate 60/120 Hz host trace, the active icon reached
+  the new accent 75–83 ms after the theme did. Both now reach it on the same
+  sampled frame, including after several fast taps. This measures relative
+  colour timing, not touch latency or frame delivery on a particular phone.
+  The original 160 ms theme transition and ordinary tab selection are unchanged.
 - `PaletteBackdropTest` compares a reused tile to a fresh render, including
   translucent colours. `ContrastTest` checks the original brightness formula
   for every 8-bit channel value and a wide-gamut input.
