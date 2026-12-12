@@ -353,7 +353,6 @@ fun Modifier.iknaSignalFrame(
     val colors = LocalIknaControlColors.current
     val coordinator = LocalSignalFrameCoordinator.current
     val frameId = remember { Any() }
-    val outerEntry = remember(frameId) { SignalFrameOverlayEntry() }
     // Frames that do not name a radius follow the appearance variant: 0dp in
     // the angular system, 8dp once corners round everywhere else.
     val effectiveRadius = cornerRadius ?: when (LocalIknaAppearanceVariant.current) {
@@ -386,14 +385,6 @@ fun Modifier.iknaSignalFrame(
     DisposableEffect(coordinator, frameId) {
         onDispose { coordinator.unregister(frameId) }
     }
-    DisposableEffect(coordinator, frameId, placement) {
-        if (placement == SignalFramePlacement.Outer) {
-            coordinator.registerOuter(frameId, outerEntry)
-        }
-        // Changing drawing placement must not erase the still-attached input
-        // node's bounds/owner. Full cleanup belongs to the frame lifetime above.
-        onDispose { coordinator.unregisterOuter(frameId) }
-    }
 
     val pausedPhaseState = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(pressed) {
@@ -421,15 +412,23 @@ fun Modifier.iknaSignalFrame(
         label = "signal-frame-alpha"
     )
 
-    if (placement == SignalFramePlacement.Outer) {
-        SideEffect {
-            outerEntry.alphaState = alphaState
-            outerEntry.pausedPhaseState = pausedPhaseState
-            outerEntry.moving = moving
-            outerEntry.pressed = pressed
-            outerEntry.cornerRadius = effectiveRadius
+    // A hidden border has no geometry to report. Keep a fading border
+    // attached until its last visible frame, independent of pointer tracking.
+    val outerEntry = if (placement == SignalFramePlacement.Outer && (active || alphaState.value > 0f)) {
+        val entry = remember(frameId) { SignalFrameOverlayEntry() }
+        DisposableEffect(coordinator, frameId) {
+            coordinator.registerOuter(frameId, entry)
+            onDispose { coordinator.unregisterOuter(frameId) }
         }
-    }
+        SideEffect {
+            entry.alphaState = alphaState
+            entry.pausedPhaseState = pausedPhaseState
+            entry.moving = moving
+            entry.pressed = pressed
+            entry.cornerRadius = effectiveRadius
+        }
+        entry
+    } else null
 
     return this
         // Unlike the root overlay this feedback stays inside the hit target and
@@ -451,7 +450,7 @@ fun Modifier.iknaSignalFrame(
             coordinator.setArea(frameId, size.width.toFloat() * size.height.toFloat())
         }
         .then(
-            if (placement == SignalFramePlacement.Outer) {
+            if (outerEntry != null) {
                 Modifier.onGloballyPositioned { coordinates ->
                     // positionInRoot + the unmodified layout size intentionally
                     // ignores ancestor clipping. The frame belongs to the whole
