@@ -26,17 +26,54 @@ release workflow for a dedicated version/release step.
 Use the supplied source snapshot as the initial baseline. Read actual code and
 current tests before carrying status forward. Preserve dated evidence in:
 
-- [PLAN-0.11.md](PLAN-0.11.md) and [ROADMAP-0.11.md](ROADMAP-0.11.md);
-- [modern_PLAN-0.11.md](modern_PLAN-0.11.md);
-- [PARTS-6-9-DECISION-RECORD.md](PARTS-6-9-DECISION-RECORD.md);
-- [PART-9-FULL-PROVENANCE.md](PART-9-FULL-PROVENANCE.md);
-- [ai-audits.md](ai-audits.md), [test-cli.md](test-cli.md) and [rele.md](rele.md).
+- [PLAN-0.11.md](completed/PLAN-0.11.md) and [ROADMAP-0.11.md](completed/ROADMAP-0.11.md);
+- [modern_PLAN-0.11.md](completed/modern_PLAN-0.11.md);
+- [PARTS-6-9-DECISION-RECORD.md](completed/PARTS-6-9-DECISION-RECORD.md);
+- [PART-9-FULL-PROVENANCE.md](completed/PART-9-FULL-PROVENANCE.md);
+- [ai-audits.md](completed/ai-audits.md), [test-cli.md](completed/test-cli.md) and [rele.md](completed/rele.md).
 
 The snapshot already labels the application 0.11.0 press. Application release
 status is distinct from Catalogue v2 publication and evidence gates. Do not infer
 final Catalogue acceptance from the application release.
 
 ## Catalogue v2 lane — 50%
+
+### Current checkpoint: the download must match the index (2026-12-12)
+
+Leave thin decks as they are. The October replenishment sequence below is
+historical, not a prerequisite for work on the reader. Do not add sources, pad
+decks or relax admission rules to improve counts. This checkpoint does not
+authorize a final catalogue build, a change to public assets or a release.
+
+The old reader could install one good row from a two-row damaged download and
+report success. The builder now records a SHA-256 for the compressed file. Both
+clients pass the advertised target count to the same transactional importer.
+Check these boundaries independently:
+
+- **Builder:** `python3 tools/catalog/test_build_catalogue_v2.py` must reproduce
+  the download hash, compressed bytes, decompressed bytes and distinct target
+  count from each generated fixture. Count targets, not alternative contexts.
+- **Reader:** `CatalogIntegrityTest` must reject wrong lengths, damaged UTF-8
+  and a changed gzip header even if the decoded text is identical. Preserve
+  older packs that omit lengths or hashes. The 2 MiB index and 24 MiB deck
+  ceilings apply to bytes; check the deck both before and after decompression.
+- **Installation:** `CatalogImportIntegrationTest` must leave no partial deck
+  after a skipped row, duplicate target, count mismatch or cancellation. A
+  failed replacement must keep the previous content and active flag. Retry
+  with the complete file must succeed once. Personal JSONL imports can still
+  recover valid rows.
+- **Still open:** run an install, interrupted replacement and retry on Android
+  and desktop using the same fixture. Check that the existing deck is usable
+  offline after failure and that a shared target keeps one learning history.
+  A JVM test is not device evidence.
+
+Before publication, validate the actual final assets against the
+[Catalogue v2 contract](contracts/CATALOGUE-V2.md), including source credits,
+size limits and target identities. The digest binds a file to its index, not
+the index to a publisher. Final content acceptance, provenance and an approved
+index-last rollout remain separate gates.
+
+### Historical evidence and decisions
 
 Source review on 2026-10-05, updated with the owner's successful Everyday report
 on 2026-10-08, carries the following status forward. Historical
@@ -46,12 +83,12 @@ to rerun until a source can publish. Preserve dependency order below:
 
 | Candidate work | Existing owner/reference | Implemented / open |
 | --- | --- | --- |
-| Final Everyday pool | Historical Part 7, [EVERYDAY-POOL.md](EVERYDAY-POOL.md) | Run 37458524156 succeeded; full pinned pool retained by Actions and saved by owner. Round 19 independently reads/hash-checks all 11,099,490 retained candidates and exports exact function-rank metadata; no new acquisition is needed |
+| Final Everyday pool | Historical Part 7, [EVERYDAY-POOL.md](planned/EVERYDAY-POOL.md) | Run 37458524156 succeeded; full pinned pool retained by Actions and saved by owner. Round 19 independently reads/hash-checks all 11,099,490 retained candidates and exports exact function-rank metadata; no new acquisition is needed |
 | World provenance coverage | Historical Part 9, full-provenance runbook | Native identity and bounded attribution proven; reusable/hash-bound shards and offline merge review implemented; old run failed final completeness gate; exact counters and all-document evidence open |
 | Deterministic selection | Historical Part 10 | Run 37674241928 completed selection and full-output automatic contracts; 928,162 included memberships, 328 decks. Failed run 37647495700 is superseded. Semantic certification/publication remain false; no exhaustive owner/manual review prerequisite |
-| Final content census/freeze | Historical Part 11 | [Round 15](ROUND-0.12-15.md) fully rereads Everyday selected material, reproduces the quality report and accepts its pinned snapshot for non-publishing Part 12 measurements. Global Catalogue freeze, World/Knowledge and release acceptance remain open |
-| Everyday coverage gaps | [Round 12](ROUND-0.12-12.md) | 73 below-1000 decks: 53 already below threshold before context allocation, 20 cross it during allocation; zero budget loss. Round 20 measures pinned Polish/Korean WMT/MKQA trials and NTREX shape; WMT shows potential to lift both omitted levels above 40. Round 21 retains WMT/MKQA as conditional supplements across all eligible decks and adds a [large-source review shortlist](LARGE-CORPUS-CANDIDATES-0.12.md). Content rights/domain gates and production admission/full-matrix yield remain open; allocation losses remain separate |
-| Final storage/publication format | Historical Part 12 | [Round 16](ROUND-0.12-16.md) measures every saved Everyday selected row with disk reconstruction: self-contained 237.403 MiB, pair 194.098 MiB, language 182.881 MiB. Pair is a final-pack measurement candidate, language is diagnostic. Round 19 closes exact function-word rank metadata. Final pack/provenance handoff, enriched sizes and actual client acceptance remain open |
+| Final content census/freeze | Historical Part 11 | [Round 15](completed/ROUND-0.12-15.md) fully rereads Everyday selected material, reproduces the quality report and accepts its pinned snapshot for non-publishing Part 12 measurements. Global Catalogue freeze, World/Knowledge and release acceptance remain open |
+| Everyday coverage gaps | [Round 12](completed/ROUND-0.12-12.md) | 73 below-1000 decks: 53 already below threshold before context allocation, 20 cross it during allocation; zero budget loss. Round 20 measures pinned Polish/Korean WMT/MKQA trials and NTREX shape; WMT shows potential to lift both omitted levels above 40. Round 21 retains WMT/MKQA as conditional supplements across all eligible decks and adds a [large-source review shortlist](planned/LARGE-CORPUS-CANDIDATES-0.12.md). Content rights/domain gates and production admission/full-matrix yield remain open; allocation losses remain separate |
+| Final storage/publication format | Historical Part 12 | [Round 16](completed/ROUND-0.12-16.md) measures every saved Everyday selected row with disk reconstruction: self-contained 237.403 MiB, pair 194.098 MiB, language 182.881 MiB. Pair is a final-pack measurement candidate, language is diagnostic. Round 19 closes exact function-word rank metadata. Final pack/provenance handoff, enriched sizes and actual client acceptance remain open |
 | Target relations and context evidence | Historical Parts 13–14 | Existing exact identity is retained; richer relations and replayable context history open |
 | Context/Transfer policy | Historical Parts 15–16 | Conservative experiments remain open and depend on history representation |
 | Publication validation | Historical Part 17 | Final dry run and separately authorized publication open after all gates |
@@ -63,8 +100,8 @@ baseline. Admit World only through verified record-level attribution. Reopening
 these decisions requires a separately reviewed evidence decision, not larger
 counts, looser score floors or an old runbook's default experiment settings.
 
-Read [CORPORA-0.11.md](CORPORA-0.11.md), [CATALOGUE-V2.md](CATALOGUE-V2.md),
-[SOURCES.md](SOURCES.md) and the decision record as inherited contracts until a
+Read [CORPORA-0.11.md](contracts/CORPORA-0.11.md), [CATALOGUE-V2.md](contracts/CATALOGUE-V2.md),
+[SOURCES.md](contracts/SOURCES.md) and the decision record as inherited contracts until a
 scoped task explicitly updates their ownership or policy.
 
 ## Application lane — 50%
@@ -675,7 +712,7 @@ deferred Catalogue v2 assembly until deficient decks are replenished, current-da
 validation is defined and passed, and deck-size/product decisions are agreed.
 This supersedes the immediate materialization sequence suggested after round 19.
 
-## Owner sequencing decision — quality, coverage and size before assembly
+## Historical sequencing decision — quality, coverage and size before assembly
 
 1. Define the automatic validation contract for current and incoming material:
    identities/counts, source/licence/version/credits, direct translation anchors,
@@ -705,10 +742,9 @@ This supersedes the immediate materialization sequence suggested after round 19.
    pack materialization, final size measurement and real-reader validation.
    Assembly and publication remain separate actions.
 
-Until then, do not build Catalogue v2 or materialize final packs. The immediate
-work remains the validation contract and corpus replenishment, using the existing
-shortage matrix, saved evidence and reusable automatic checks. No new long workflow is requested by this planning
-change. Statistics changes await a separate product decision.
+The hold on final packs and publication still applies. The December reader
+checkpoint supersedes the requirement to replenish thin decks before client
+work can proceed. The original shortage matrix remains historical evidence.
 
 
 ## Round 20 — approved 12,000 ceiling and acquired corpus review

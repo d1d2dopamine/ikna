@@ -79,8 +79,9 @@ class DesktopContainer(
 
     val packLoader = PackLoader(ClasspathAssets, db.chunkDao())
 
-    suspend fun importCatalogDeck(packId: String, title: String, lang: String, text: String) =
-        dev.ikna.data.catalog.importCatalogDeck(db, packLoader, packId, title, lang, text)
+    suspend fun importCatalogDeck(
+        packId: String, title: String, lang: String, text: String, expectedTargets: Int
+    ) = dev.ikna.data.catalog.importCatalogDeck(db, packLoader, packId, title, lang, text, expectedTargets)
 
     val componentRepository = ComponentRepository(
         componentDao = db.componentDao(),

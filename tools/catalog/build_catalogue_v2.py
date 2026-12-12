@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import os
 import sqlite3
@@ -517,7 +518,7 @@ def fit_deck_to_byte_cap(
     return total, removed
 
 
-def write_deck(path: Path, deck_id: str, targets: list[dict[str, Any]]) -> tuple[int, int, int]:
+def write_deck(path: Path, deck_id: str, targets: list[dict[str, Any]]) -> tuple[int, int, int, str]:
     """Write one self-contained deck as deterministic gzip-compressed JSONL.
 
     Catalogue v2 intentionally keeps each user-visible deck independently
@@ -532,7 +533,7 @@ def write_deck(path: Path, deck_id: str, targets: list[dict[str, Any]]) -> tuple
     the actual network/download size; ``uncompressedSizeBytes`` records the safety
     size separately.
 
-    Returns ``(compressed_size, uncompressed_size, removed_alternative_contexts)``.
+    Returns both sizes, the removed context count and the SHA-256 of the download.
     """
     expected_raw_size, removed = fit_deck_to_byte_cap(deck_id, targets)
     raw = b"".join(
@@ -550,7 +551,7 @@ def write_deck(path: Path, deck_id: str, targets: list[dict[str, Any]]) -> tuple
     size = path.stat().st_size
     if size != len(compressed):
         raise ValueError("%s deck compressed byte accounting mismatch" % path.name)
-    return size, len(raw), removed
+    return size, len(raw), removed, hashlib.sha256(compressed).hexdigest()
 
 def tier(chunk_count: int, threshold: int) -> str:
     return "full" if chunk_count >= threshold else "thin"
@@ -692,7 +693,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                     continue
                 deck_id = "%s-%s-%s-%s" % (lang, meaning_lang, collection, level)
                 path = out / (deck_id + ".jsonl.gz")
-                size, raw_size, contexts_trimmed = write_deck(path, deck_id, targets)
+                size, raw_size, contexts_trimmed, digest = write_deck(path, deck_id, targets)
                 if contexts_trimmed:
                     pair_stats["alternative contexts dropped for deck byte cap"] += contexts_trimmed
                 pair_decks += 1
@@ -718,6 +719,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                         "contextCount": deck_contexts,
                         "file": path.name,
                         "sizeBytes": size,
+                        "sha256": digest,
                         "uncompressedSizeBytes": raw_size,
                         "compression": "gzip",
                         # Preview data belongs in the small index for compressed

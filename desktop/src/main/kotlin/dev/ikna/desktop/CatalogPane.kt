@@ -340,7 +340,8 @@ fun CatalogPane(
                                                     packId = packId,
                                                     title = deck.title,
                                                     lang = deck.lang,
-                                                    text = text
+                                                    text = text,
+                                                    expectedTargets = deck.chunkCount
                                                 )
                                             } catch (cancelled: CancellationException) {
                                                 throw cancelled

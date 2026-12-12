@@ -16,13 +16,13 @@ suspend fun importCatalogDeck(
     packId: String,
     title: String,
     lang: String,
-    text: String
+    text: String,
+    expectedTargets: Int = 0
 ): ImportResult = withContext(Dispatchers.IO) {
     val callerContext = currentCoroutineContext()
     callerContext.ensureActive()
     database.inTransaction {
-        val result = packs.importJsonl(packId, title, lang, text)
-        require(result.installed > 0) { "Catalogue deck contains no installable targets" }
+        val result = packs.importJsonl(packId, title, lang, text, expectedCatalogTargets = expectedTargets)
         // Room runs the writer block in its database scope. Check the captured
         // screen context, not Room's still-active job, before committing.
         callerContext.ensureActive()

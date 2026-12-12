@@ -104,6 +104,14 @@ target memberships**, not every retained context. A deck with 3,000 target rows 
 7,400 natural contexts therefore reports `chunkCount: 3000` and
 `contextCount: 7400`.
 
+The current builder also writes `sha256`, the lowercase SHA-256 of the exact
+downloaded asset (gzip bytes, not its decoded text). A reader checks a supplied
+digest before unpacking. It validates nonzero byte counts against their own
+stage and checks `chunkCount` against distinct installed targets before commit.
+Legacy indexes may omit these fields. A corrupt row or a repeated target in a
+catalogue file fails the whole installation; a second context belongs on the
+target row. This does not change the separate personal-file import policy.
+
 The existing human-readable `licence`, `attribution` and `sources` fields stay in
 place. Older clients therefore continue to show provenance before download even
 though they do not understand the new structured registries.

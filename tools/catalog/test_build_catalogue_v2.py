@@ -2,8 +2,9 @@
 """Deterministic end-to-end checks for the Catalogue v2 builder."""
 from __future__ import annotations
 
-import json
 import gzip
+import hashlib
+import json
 import subprocess
 import sys
 import tempfile
@@ -160,6 +161,10 @@ def main() -> int:
         for deck in index["decks"]:
             assert deck["file"] == deck["id"] + ".jsonl.gz"
             assert deck["compression"] == "gzip"
+            asset = (out / deck["file"]).read_bytes()
+            assert deck["sha256"] == hashlib.sha256(asset).hexdigest()
+            assert deck["sizeBytes"] == len(asset)
+            assert deck["uncompressedSizeBytes"] == len(gzip.decompress(asset))
             assert deck["sizeBytes"] < deck["uncompressedSizeBytes"]
             assert 1 <= len(deck.get("preview") or []) <= 3
             assert ("-" + deck["collection"] + "-") in deck["id"]

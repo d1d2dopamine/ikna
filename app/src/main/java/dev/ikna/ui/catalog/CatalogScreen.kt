@@ -197,7 +197,8 @@ fun CatalogScreen(
 						packId = catalogPackId(deck.id),
 						title = deck.title,
 						lang = deck.lang,
-						text = text
+						text = text,
+						expectedTargets = deck.chunkCount
 					)
 				} catch (cancelled: CancellationException) {
 					throw cancelled

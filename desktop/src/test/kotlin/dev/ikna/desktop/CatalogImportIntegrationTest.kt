@@ -143,6 +143,56 @@ class CatalogImportIntegrationTest {
         }
     }
 
+    @Test
+    fun `incomplete catalogue payloads never replace content and a clean retry succeeds`() = runBlocking {
+        val row = fixture("DEV replacement")
+        val rejected = listOf(
+            "$row\nnot-json" to 1, // count alone would miss the skipped row
+            "$row\n$row" to 1,     // duplicate target, even though the unique count matches
+            row to 2,              // a clean, truncated file
+            row to -1
+        )
+        for (alreadyInstalled in listOf(false, true)) withDatabase { db ->
+            val dao = db.chunkDao()
+            val packs = loader(dao)
+            if (alreadyInstalled) {
+                importCatalogDeck(db, packs, PACK, "DEV original", "en", fixture(), expectedTargets = 1)
+                dao.setPackActive(PACK, false)
+            }
+            val before = dao.pack(PACK)
+            val contexts = dao.contextsFor(TARGET)
+            val memberships = dao.packChunks(PACK)
+            for ((payload, count) in rejected) {
+                try {
+                    importCatalogDeck(db, packs, PACK, "DEV rejected", "en", payload, count)
+                    fail("Partial catalogue install accepted")
+                } catch (_: IllegalArgumentException) {
+                    assertEquals(before, dao.pack(PACK))
+                    assertEquals(contexts, dao.contextsFor(TARGET))
+                    assertEquals(memberships, dao.packChunks(PACK))
+                }
+                if (alreadyInstalled) assertInstalled(dao) else assertAbsent(dao)
+            }
+
+            importCatalogDeck(db, packs, PACK, "DEV clean", "en", row, expectedTargets = 1)
+            assertInstalled(dao)
+            assertEquals("DEV clean", dao.pack(PACK)?.title)
+            assertEquals(!alreadyInstalled, dao.pack(PACK)?.isActive)
+            assertEquals("DEV replacement", dao.contextsFor(TARGET).single().translation)
+        }
+    }
+
+    @Test
+    fun `a personal JSONL import can still keep good rows from a damaged file`() = runBlocking {
+        withDatabase { db ->
+            val dao = db.chunkDao()
+            val result = loader(dao).importJsonl(PACK, "DEV manual", "en", fixture() + "\nnot-json")
+            assertEquals(1, result.installed)
+            assertEquals(1, result.skipped)
+            assertInstalled(dao)
+        }
+    }
+
     private fun interceptWrites(dao: ChunkDao, after: suspend (Stage) -> Unit): ChunkDao =
         object : ChunkDao by dao {
             override suspend fun insertChunksIgnore(chunks: List<ChunkEntity>) {

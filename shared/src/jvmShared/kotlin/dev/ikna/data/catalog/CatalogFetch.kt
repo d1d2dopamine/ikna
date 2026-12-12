@@ -7,8 +7,10 @@ import kotlinx.serialization.json.Json
 import dev.ikna.data.pack.PackChunk
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.charset.CharacterCodingException
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
@@ -117,6 +119,7 @@ class CatalogFetch(
         onProgress: (read: Long, total: Long) -> Unit
     ): String? = withContext(Dispatchers.IO) {
         val url = catalogDeckUrl(deck.file) ?: return@withContext null
+        if (!deck.validByteCounts()) return@withContext null
         var connection: HttpURLConnection? = null
         try {
             connection = open(url)
@@ -125,9 +128,9 @@ class CatalogFetch(
             val declared = connection.contentLengthLong
             val total = if (declared > 0L) declared else deck.sizeBytes
             if (total > MAX_DECK_DOWNLOAD_BYTES) return@withContext null
-            if (deck.uncompressedSizeBytes > MAX_DECK_BYTES) return@withContext null
+            if (declared > 0L && deck.sizeBytes > 0L && declared != deck.sizeBytes) return@withContext null
 
-            val bytes = ByteArrayOutputStream(
+            val bytes = CatalogBytes(
                 minOf(
                     if (total in 1..Int.MAX_VALUE.toLong()) total.toInt() else BUFFER_BYTES,
                     MAX_DECK_DOWNLOAD_BYTES
@@ -144,9 +147,11 @@ class CatalogFetch(
                     if (!isActive) return@withContext null
                     val count = input.read(buffer)
                     if (count < 0) break
+                    if (read + count > MAX_DECK_DOWNLOAD_BYTES || (total > 0L && read + count > total)) {
+                        return@withContext null
+                    }
                     bytes.write(buffer, 0, count)
                     read += count
-                    if (read > MAX_DECK_DOWNLOAD_BYTES) return@withContext null
                     val percent = progressPercentOf(read, total)
                     if (percent != shown) {
                         shown = percent
@@ -154,9 +159,9 @@ class CatalogFetch(
                     }
                 }
             }
-            if (bytes.size() == 0) return@withContext null
+            if (read == 0L || (total > 0L && read != total)) return@withContext null
             onProgress(read, total)
-            decodeCatalogDeckBytes(bytes.toByteArray(), deck)
+            decodeCatalogDeckBytes(bytes.finishedBytes(), deck)
         } catch (failed: Exception) {
             null
         } finally {
@@ -188,17 +193,7 @@ class CatalogFetch(
         try {
             connection = open(url)
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
-            val buffer = CharArray(8 * 1024)
-            val text = StringBuilder()
-            connection.inputStream.reader(Charsets.UTF_8).use { reader ->
-                while (true) {
-                    val read = reader.read(buffer)
-                    if (read <= 0) break
-                    text.append(buffer, 0, read)
-                    if (text.length > cap) return null
-                }
-            }
-            return text.toString()
+            return connection.inputStream.use { readCatalogText(it, cap) }
         } finally {
             connection?.disconnect()
         }
@@ -246,8 +241,43 @@ class CatalogFetch(
         }
 }
 
+private fun CatalogDeck.validByteCounts(): Boolean =
+    sizeBytes in 0L..MAX_DECK_DOWNLOAD_BYTES.toLong() && uncompressedSizeBytes in 0L..MAX_DECK_BYTES.toLong()
+
+// Never grow the buffer past the advertised byte count. A precise size also lets a
+// full download pass to the decoder without making a second copy of the asset.
+private class CatalogBytes(capacity: Int) : ByteArrayOutputStream(capacity) {
+    fun finishedBytes(): ByteArray = if (count == buf.size) buf else toByteArray()
+    fun text(): String? = buf.strictUtf8(count)
+}
+
+private fun ByteArray.strictUtf8(length: Int): String? = try {
+    decodeToString(endIndex = length, throwOnInvalidSequence = true)
+} catch (_: CharacterCodingException) {
+    null
+}
+
+/** Both the index limit and the unpacked deck limit are in bytes, not UTF-16 units. */
+internal fun readCatalogText(input: InputStream, limit: Int, expected: Long = 0L): String? {
+    if (expected !in 0L..limit.toLong()) return null
+    val cap = if (expected > 0L) expected.toInt() else limit
+    val out = CatalogBytes(if (expected > 0L) cap else minOf(cap, BUFFER_BYTES))
+    val buffer = ByteArray(BUFFER_BYTES)
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (count > cap - out.size()) return null
+        out.write(buffer, 0, count)
+    }
+    if (out.size() == 0 || (expected > 0L && out.size().toLong() != expected)) return null
+    return out.text()
+}
+
 /** Pure decoder so the compressed catalogue contract is unit-testable without a socket. */
 fun decodeCatalogDeckBytes(bytes: ByteArray, deck: CatalogDeck): String? {
+    if (bytes.isEmpty() || bytes.size > MAX_DECK_DOWNLOAD_BYTES || !deck.validByteCounts()) return null
+    if (deck.sizeBytes > 0L && bytes.size.toLong() != deck.sizeBytes) return null
+    if (deck.compression.isNotEmpty() && !deck.compression.equals("gzip", ignoreCase = true)) return null
     val expectedHash = deck.sha256.trim().lowercase()
     if (expectedHash.isNotEmpty()) {
         if (!expectedHash.matches(Regex("[0-9a-f]{64}"))) return null
@@ -257,26 +287,13 @@ fun decodeCatalogDeckBytes(bytes: ByteArray, deck: CatalogDeck): String? {
         deck.file.endsWith(".gz", ignoreCase = true)
     if (!compressed) {
         if (bytes.size > MAX_DECK_BYTES) return null
-        return bytes.toString(Charsets.UTF_8)
+        if (deck.uncompressedSizeBytes > 0L && bytes.size.toLong() != deck.uncompressedSizeBytes) return null
+        return bytes.strictUtf8(bytes.size)
     }
-
-    val out = ByteArrayOutputStream(
-        when {
-            deck.uncompressedSizeBytes in 1..MAX_DECK_BYTES.toLong() -> deck.uncompressedSizeBytes.toInt()
-            else -> BUFFER_BYTES
-        }
-    )
     return runCatching {
         GZIPInputStream(ByteArrayInputStream(bytes)).use { input ->
-            val buffer = ByteArray(BUFFER_BYTES)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                out.write(buffer, 0, count)
-                if (out.size() > MAX_DECK_BYTES) return null
-            }
+            readCatalogText(input, MAX_DECK_BYTES, deck.uncompressedSizeBytes)
         }
-        out.toString(Charsets.UTF_8.name()).takeIf { it.isNotEmpty() }
     }.getOrNull()
 }
 

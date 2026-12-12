@@ -100,7 +100,10 @@ class PackLoader(
     }
 
     /** Imports a JSONL pack. Catalogue v2 lines are one target with contexts. */
-    suspend fun importJsonl(packId: String, title: String, lang: String, text: String): ImportResult {
+    suspend fun importJsonl(
+        packId: String, title: String, lang: String, text: String,
+        expectedCatalogTargets: Int? = null
+    ): ImportResult {
         var skipped = 0
         val chunks = ArrayList<ChunkEntity>()
         val tokens = ArrayList<ChunkTokenEntity>()
@@ -113,9 +116,19 @@ class PackLoader(
             if (parsed == null) { skipped++; continue }
             collect(packId, lang, parsed, chunks, tokens, memberships, contexts, shared)
         }
+        val installed = memberships.map { it.chunkId }.distinct().size
+        // Manual imports can salvage valid rows. A catalogue install must be complete;
+        // zero is the legacy index default when a target count was not supplied.
+        if (expectedCatalogTargets != null) {
+            require(skipped == 0 && installed > 0 && installed == memberships.size) {
+                "Catalogue deck contains invalid or duplicate targets"
+            }
+            require(expectedCatalogTargets == 0 || installed == expectedCatalogTargets) {
+                "Catalogue target count does not match the index"
+            }
+        }
         flushCollected(chunks, tokens, memberships, contexts, shared)
         val existing = chunkDao.pack(packId)
-        val installed = memberships.map { it.chunkId }.distinct().size
         chunkDao.upsertPack(
             PackEntity(
                 id = packId,

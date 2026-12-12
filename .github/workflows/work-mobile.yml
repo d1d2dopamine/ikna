@@ -19,6 +19,7 @@ jobs:
         shell: bash
         run: |
           python3 -B tools/check_text.py
+          python3 -B tools/catalog/test_build_catalogue_v2.py
           python3 -B tools/check_localization.py
           python3 -B tools/check_design_parity.py
           python3 -B tools/check_classic_cards.py
@@ -58,7 +59,9 @@ jobs:
         run: |
           gradle --no-daemon --stacktrace -Pikna.unsigned=true \
             :shared:desktopTest :shared:testDebugUnitTest :app:testDebugUnitTest \
-            :app:assembleDebug :desktop:test --tests 'dev.ikna.desktop.EngineCoreAuditIntegrationTest'
+            :app:assembleDebug :desktop:test \
+            --tests 'dev.ikna.desktop.EngineCoreAuditIntegrationTest' \
+            --tests 'dev.ikna.desktop.CatalogImportIntegrationTest'
       - name: Verify the APK uses this runner's debug certificate
         shell: bash
         run: |
