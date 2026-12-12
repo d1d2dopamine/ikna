@@ -49,6 +49,19 @@ class StudyStatsTest {
         assertTrue(studyEvidence(rows + row(5), 0, 10).recovered.isEmpty())
     }
 
+    @Test fun onlyRepeatMissesAndRecallsAtTheLatestLevelSupplyEvidence() {
+        val rows = listOf(
+            row(1, rating = 1), row(2), row(3),
+            row(4, rating = 1, previousNew = true), row(5), row(6)
+        )
+        assertTrue(studyEvidence(rows, 0, 10).recovered.isEmpty())
+        val later = rows + listOf(
+            row(7, rating = 1), row(8), row(9, rating = 1, level = 1), row(10)
+        )
+        assertEquals(TargetEvidence("dev-target", 2, 2, 10), studyEvidence(later, 0, 10).recovered.single())
+        assertEquals(TargetEvidence("dev-target", 1, 2, 10), studyEvidence(later, 4, 10).recovered.single())
+    }
+
     @Test fun boundsAndRetractionsAndInvalidRatingsAreNotAnswers() {
         val facts = studyEvidence(listOf(row(1, ts = 9), row(2, ts = 10), row(3, ts = 20),
             row(4, ts = 21), row(5, ts = 15, undoOf = 1), row(6, ts = 15, rating = 0)), 10, 20)

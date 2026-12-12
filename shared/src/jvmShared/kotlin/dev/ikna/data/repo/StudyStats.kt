@@ -164,12 +164,15 @@ private fun summarizeStudyHistories(histories: Map<String, List<StudyAnswerRow>>
     val recovered = mutableListOf<TargetEvidence>()
     val attention = mutableListOf<TargetEvidence>()
     for ((id, history) in histories) {
-        if (history.last().ts < from) continue
-        val inWindow = if (history.first().ts >= from) history
-            else history.subList(history.indexOfFirst { it.ts >= from }, history.size)
+        val latest = history.last()
+        if (latest.ts < from) continue
         targets++
-        answers += inWindow.size
-        for (row in inWindow) {
+        var misses = 0
+        var lastMissWasRepeat = false
+        var laterRecalls = 0
+        for (row in history) {
+            if (row.ts < from) continue
+            answers++
             when (row.prevIsNew) {
                 false -> {
                     repeats++
@@ -178,21 +181,24 @@ private fun summarizeStudyHistories(histories: Map<String, List<StudyAnswerRow>>
                 null -> unclassified++
                 true -> Unit
             }
-        }
 
-        // Retired question levels remain in history. Never manufacture a sequence
-        // by combining answers to different question types for one target.
-        val latestLevel = inWindow.last().level
-        val ordered = inWindow.filter { it.level == latestLevel }
-        val lastMiss = ordered.indexOfLast { it.rating == 1 }
-        val misses = ordered.count { it.rating == 1 && it.prevIsNew == false }
-        // Unknown/first-contact successes do not supply recall evidence, but
-        // any recorded miss interrupts the claimed recovery sequence.
-        val later = if (lastMiss >= 0) ordered.drop(lastMiss + 1)
-            .count { it.rating >= 2 && it.prevIsNew == false } else 0
-        val evidence = TargetEvidence(id, misses, later, ordered.last().ts)
-        if (lastMiss >= 0 && ordered[lastMiss].prevIsNew == false && later >= 2) recovered += evidence
-        if (misses >= 2 && ordered.last().rating == 1 && ordered.last().prevIsNew == false) attention += evidence
+            // Retired levels count toward totals, but not the current question's sequence.
+            if (row.level != latest.level) continue
+            if (row.rating == 1) {
+                // Even an unknown or first-contact miss interrupts recovery.
+                lastMissWasRepeat = row.prevIsNew == false
+                if (lastMissWasRepeat) misses++
+                laterRecalls = 0
+            } else if (lastMissWasRepeat && row.prevIsNew == false) {
+                laterRecalls++
+            }
+        }
+        if (laterRecalls >= 2) {
+            recovered += TargetEvidence(id, misses, laterRecalls, latest.ts)
+        }
+        if (misses >= 2 && latest.rating == 1 && latest.prevIsNew == false) {
+            attention += TargetEvidence(id, misses, 0, latest.ts)
+        }
     }
     val ordering = compareByDescending<TargetEvidence> { it.lastAt }.thenBy { it.id }
     return StudyEvidence(
