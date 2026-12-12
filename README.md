@@ -46,7 +46,7 @@ Most flashcard apps punish you for taking a break. Miss ten days and you open th
 
 Every card asks for a simple binary choice ("know" or "don't know") instead of four overlapping buttons. Cards teach phrases inside natural sentences, and once a card matures, Ikna can rotate through additional sentences from the catalogue so you recognize the phrase outside one memorized line.
 
-Everything runs offline on your device. There are no accounts, subscriptions, ads, or analytics. You get a local profile with activity and retention stats, optional PNG progress card export, full history backups, and optional direct sync between paired devices on your own network.
+Studying works offline on your device, without accounts, subscriptions, ads, or analytics. You get a local profile with activity and retention stats, optional PNG progress card export, full history backups, and optional sync between two paired devices.
 
 <a name="download"></a>
 
@@ -73,7 +73,7 @@ If you already use Anki, open any `.apkg` file to import supported text cards to
 
 You can switch colour palettes, choose angular or rounded controls, pick custom deck backgrounds, turn animations on or off, and listen to cards with offline voice playback. Android includes a home screen widget and a daily reminder. The interface supports Russian, English, Polish, Spanish, French, German, and Brazilian Portuguese. [Interface design](docs/DESIGN.md)
 
-All cards, review logs, and profile data stay local on your device. You can export and restore your full history at any time, or pair two of your own devices for direct local sync. [Privacy policy](PRIVACY.md) · [Local sync](docs/contracts/SYNC-PROFILES-0.12.md)
+Cards, review logs, and profile data are stored on your device. You can export and restore your full history or pair two of your devices. Sync is off by default and tries your local network first. If you configure a relay, sync can work across networks; ikna encrypts the contents end to end before sending them through it. [Privacy policy](PRIVACY.md) · [Device sync](docs/contracts/SYNC-PROFILES-0.12.md)
 
 ## <img src="docs/assets/icons/build.svg" width="28" height="28" align="absmiddle" alt=""> Build, docs and license
 

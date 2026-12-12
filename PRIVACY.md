@@ -1,8 +1,9 @@
 # Privacy
 
-ikna has no hosted account service and no analytics. Optional paired-device
-synchronization uses a local listener only while the application is active and
-you have enabled the feature. It is off by default.
+ikna has no hosted account service and no analytics. Learning data is stored on
+your device. Paired-device synchronization is off by default and runs while the
+apps are active. It tries a direct local connection first; an optional internet
+relay can be used if you configure one.
 
 ## What leaves your device
 
@@ -13,14 +14,21 @@ Public downloads use ordinary requests without your review history:
 | Update check | When enabled, at most daily, or explicitly requested | Public release metadata |
 | Update download | When requested | Release APK |
 | Catalogue index/deck | When opened or selected | Public catalogue files |
-| Paired local sync | After explicit enablement and pairing, while apps are active | Encrypted installed-deck/card/context content and active review/undo journal for preview; after mutual approval, compatible content and learning changes |
+| Direct paired-device sync | After explicit enablement and pairing, while apps are active | Encrypted installed-deck/card/context data and active review/undo history for preview; compatible content and learning changes after the applicable approval |
+| Optional internet relay | When configured and the direct connection is unavailable, while apps are active | End-to-end encrypted pairing or sync messages, plus opaque routing IDs; the host or proxy can also see ordinary connection metadata such as IP addresses and request times |
 
-Synchronization does not send data to an Ikna server. It sends personal learning
-history and installed card content to the device you explicitly pair. Pairing authorizes the preview transfer; both devices must additionally approve the exact proposal before learning data changes. Treat pairing invitations as secrets;
-do not publish them or include them in bug reports. Disabling updates does not
-disable separately enabled synchronization. Disable sync or revoke pairing in
-Settings to stop it. See [sync scope and recovery](docs/contracts/SYNC-PROFILES-0.12.md),
-[updates](docs/contracts/UPDATES.md) and [sources](docs/contracts/SOURCES.md).
+No relay is configured by default. If you enter one, ikna encrypts the message
+contents on the device before sending them to the relay over HTTPS. The bundled
+relay implementations queue only ciphertext in memory, do not persist queued
+messages, and do not deliver chunks after their 30-second expiry. A relay host
+or proxy can keep its own logs; only use a relay you trust. See the
+[relay setup and limits](tools/relay/README.md).
+
+Pairing lets the devices exchange data for the preview. Learning data changes
+only through the approval flow described in [sync scope and recovery](docs/contracts/SYNC-PROFILES-0.12.md).
+Keep pairing invitations secret and out of bug reports. Disabling updates does
+not disable sync. To stop sync, disable it or revoke the pairing in Settings.
+See also [updates](docs/contracts/UPDATES.md) and [sources](docs/contracts/SOURCES.md).
 
 ## What is stored, and where
 
@@ -46,7 +54,7 @@ Profile adoption retains the previous private database for explicit recovery. It
 
 Android can copy an app's data into your Google account automatically. Ikna turns
 that off (`android:allowBackup="false"`), and `res/xml/data_extraction_rules.xml`
-excludes `ikna.db` from cloud backup explicitly. These rules do not include the review log in cloud backup. Optional paired LAN
+excludes `ikna.db` from cloud backup explicitly. These rules do not include the review log in cloud backup. Optional paired-device
 sync is a separate explicit transfer of learning history.
 
 Direct device-to-device transfer, the copy Android makes during setup when you
@@ -55,7 +63,7 @@ server in between. The extraction rules list shared preferences for cloud backup
 also depends on the manifest and platform. The transfer rules include the legacy database and the dedicated `sync-profiles` database directory, including retained recovery databases and SQLite sidecars. Pairing keys and consent configuration are not included; a new pairing and preview are required. Actual operating-system transfer has not been verified on physical devices.
 
 You can also move history through an explicit export in `Documents/ikna/` or the
-paired local synchronization controls. Reset-generation recovery rules are
+paired-device synchronization controls. Reset-generation recovery rules are
 described in the sync documentation.
 
 ## Speech
@@ -78,8 +86,8 @@ appear at all.
   manual code entry or offline `.ikna-sync` files continue to work unchanged.
 - **Notifications** — the daily reminder. Refuse it and the rest of the app works
   unchanged.
-- **Internet** — public downloads and the separately enabled authenticated local
-  synchronization listener/exchanges described above.
+- **Internet** — public downloads and separately enabled device sync: direct
+  local connections and, if configured, encrypted exchanges over the relay.
 - **Requesting an install** — the right to hand a downloaded APK to the system
   installer, which then shows its own prompt and checks the signature itself. It
   installs nothing on its own, and Android makes you allow it per app.
