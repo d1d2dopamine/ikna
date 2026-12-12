@@ -42,6 +42,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -576,8 +577,9 @@ internal fun iknaPressScale(
     pressed: Boolean,
     motionEnabled: Boolean,
     pressedScale: Float = 0.975f
-): Float {
-    val scale by animateFloatAsState(
+): State<Float> {
+    // Read the scale in graphicsLayer so the spring doesn't recompose its control.
+    return animateFloatAsState(
         targetValue = if (pressed && motionEnabled) pressedScale else 1f,
         animationSpec = if (motionEnabled) {
             spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessHigh)
@@ -586,7 +588,6 @@ internal fun iknaPressScale(
         },
         label = "ikna-press-scale"
     )
-    return scale
 }
 
 @Composable
@@ -609,7 +610,7 @@ fun IknaIconButton(
     val pressed by interaction.collectIsPressedAsState()
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
-    val pressScale = iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.92f)
+    val pressScale by iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.92f)
     val hoverBase = if (selected) scheme.primary else scheme.onBackground
     val hoverFill by animateColorAsState(
         targetValue = hoverBase.copy(
@@ -709,7 +710,7 @@ fun IknaWideButton(
     val pressed by interaction.collectIsPressedAsState()
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
-    val pressScale = iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.985f)
+    val pressScale by iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.985f)
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.35f,
         animationSpec = if (motionEnabled) tween(
@@ -829,7 +830,7 @@ fun IknaTextButton(
     val pressed by interaction.collectIsPressedAsState()
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
-    val pressScale = iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.96f)
+    val pressScale by iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.96f)
     val hoverWash by animateColorAsState(
         targetValue = scheme.onBackground.copy(
             alpha = when {
@@ -920,7 +921,7 @@ fun <T> IknaSegmentedControl(
             val interaction = remember(value) { MutableInteractionSource() }
             val hovered by interaction.collectIsHoveredAsState()
             val pressed by interaction.collectIsPressedAsState()
-            val scale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.97f)
+            val scale by iknaPressScale(pressed, motionEnabled, pressedScale = 0.97f)
             val segFill by animateColorAsState(
                 targetValue = when {
                     isSelected -> controlColors.fill
@@ -1004,7 +1005,7 @@ fun IknaToggle(
     val alpha = if (enabled) 1f else 0.35f
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
-    val knobPressScale = iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.92f)
+    val knobPressScale by iknaPressScale(enabled && pressed, motionEnabled, pressedScale = 0.92f)
     // The rounded variant uses a rounded knob one size smaller than the
     // content area, so it floats with visible gaps on every side of the pill.
     // The angular knob keeps its 24dp square and its own gaps.
@@ -1107,7 +1108,7 @@ fun IknaChip(
     val pressed by interaction.collectIsPressedAsState()
     val motionEnabled = LocalIknaMotionEnabled.current
     val sound = LocalIknaSoundFeedback.current
-    val pressScale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.965f)
+    val pressScale by iknaPressScale(pressed, motionEnabled, pressedScale = 0.965f)
     val fillColor by key(colors) { animateColorAsState(
         targetValue = when {
             pressed -> colors.pressed

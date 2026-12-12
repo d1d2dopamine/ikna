@@ -339,12 +339,12 @@ fun IknaSessionUndoBar(
                         val undoInteraction = remember { MutableInteractionSource() }
                         val undoHovered by undoInteraction.collectIsHoveredAsState()
                         val undoPressed by undoInteraction.collectIsPressedAsState()
-                        val undoScale = iknaPressScale(undoPressed, motionEnabled, pressedScale = 0.96f)
+                        val undoScale by iknaPressScale(undoPressed, motionEnabled, pressedScale = 0.96f)
 
                         val dismissInteraction = remember { MutableInteractionSource() }
                         val dismissHovered by dismissInteraction.collectIsHoveredAsState()
                         val dismissPressed by dismissInteraction.collectIsPressedAsState()
-                        val dismissScale = iknaPressScale(dismissPressed, motionEnabled, pressedScale = 0.94f)
+                        val dismissScale by iknaPressScale(dismissPressed, motionEnabled, pressedScale = 0.94f)
 
                         Box(
                             modifier = Modifier

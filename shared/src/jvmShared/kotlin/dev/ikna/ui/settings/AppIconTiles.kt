@@ -195,7 +195,7 @@ fun IknaAppIconPicker(
                 val tileFocused by tileInteraction.collectIsFocusedAsState()
                 val tileHovered by tileInteraction.collectIsHoveredAsState()
                 val tilePressed by tileInteraction.collectIsPressedAsState()
-                val pressScale = iknaPressScale(tilePressed, motionEnabled, pressedScale = 0.94f)
+                val pressScale by iknaPressScale(tilePressed, motionEnabled, pressedScale = 0.94f)
                 val borderColor = when {
                     explicitlySelected || tileFocused -> activeUiPalette.accent
                     tileHovered -> activeUiPalette.line

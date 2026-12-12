@@ -84,7 +84,7 @@ fun IknaPaletteTiles(
                     val tileFocused by tileInteraction.collectIsFocusedAsState()
                     val tileHovered by tileInteraction.collectIsHoveredAsState()
                     val tilePressed by tileInteraction.collectIsPressedAsState()
-                    val pressScale = iknaPressScale(tilePressed, motionEnabled, pressedScale = 0.97f)
+                    val pressScale by iknaPressScale(tilePressed, motionEnabled, pressedScale = 0.97f)
                     val borderColor = when {
                         selected || tileFocused -> p.accent
                         tileHovered -> p.line

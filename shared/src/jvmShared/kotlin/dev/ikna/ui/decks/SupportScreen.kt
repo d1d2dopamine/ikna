@@ -325,7 +325,7 @@ private fun SupportLinkTile(
     val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
     val motionEnabled = LocalIknaMotionEnabled.current
-    val scale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.96f)
+    val scale by iknaPressScale(pressed, motionEnabled, pressedScale = 0.96f)
     val sound = LocalIknaSoundFeedback.current
     val restFill = lerp(colors.surface, colors.surfaceVariant, 0.35f)
     val fill by animateColorAsState(

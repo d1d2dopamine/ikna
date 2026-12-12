@@ -192,7 +192,7 @@ fun IknaDeckRow(
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
-    val pressScale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.986f)
+    val pressScale by iknaPressScale(pressed, motionEnabled, pressedScale = 0.986f)
     val rowTint by animateColorAsState(
         targetValue = when {
             pressed -> controlColors.pressed.copy(alpha = 0.72f)

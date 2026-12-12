@@ -88,7 +88,7 @@ fun IknaDeckBackgroundSettings(
                         val hovered by interaction.collectIsHoveredAsState()
                         val focused by interaction.collectIsFocusedAsState()
                         val pressed by interaction.collectIsPressedAsState()
-                        val pressScale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.97f)
+                        val pressScale by iknaPressScale(pressed, motionEnabled, pressedScale = 0.97f)
                         val borderColor = when {
                             selected || focused -> colors.primary
                             hovered -> colors.outline

@@ -88,7 +88,7 @@ fun IknaCatalogCollectionTabs(
 						val interaction = remember { MutableInteractionSource() }
 						val hovered by interaction.collectIsHoveredAsState()
 						val pressed by interaction.collectIsPressedAsState()
-						val scale = iknaPressScale(pressed, animations, pressedScale = 0.96f)
+						val scale by iknaPressScale(pressed, animations, pressedScale = 0.96f)
 						val labelColor by animateColorAsState(
 							targetValue = when {
 								here -> colors.onBackground

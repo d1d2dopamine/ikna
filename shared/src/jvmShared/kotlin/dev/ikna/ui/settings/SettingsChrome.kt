@@ -221,7 +221,7 @@ fun IknaJumpRow(
                     val interaction = remember { MutableInteractionSource() }
                     val hovered by interaction.collectIsHoveredAsState()
                     val pressed by interaction.collectIsPressedAsState()
-                    val scale = iknaPressScale(pressed, animations, pressedScale = 0.96f)
+                    val scale by iknaPressScale(pressed, animations, pressedScale = 0.96f)
                     val labelColor by animateColorAsState(
                         targetValue = when {
                             here -> colors.onBackground
@@ -498,7 +498,7 @@ fun IknaSettingsSidebar(
             val interaction = remember(id) { MutableInteractionSource() }
             val hovered by interaction.collectIsHoveredAsState()
             val pressed by interaction.collectIsPressedAsState()
-            val scale = iknaPressScale(pressed, motionEnabled, pressedScale = 0.98f)
+            val scale by iknaPressScale(pressed, motionEnabled, pressedScale = 0.98f)
             val fill by animateColorAsState(
                 targetValue = when {
                     active -> controlColors.fill
