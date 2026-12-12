@@ -1,0 +1,77 @@
+name: Ikna mobile checks
+
+on:
+  push:
+    branches: [work/ikna-mobile-audit-20261212]
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check source contracts, translations and study fixtures
+        shell: bash
+        run: |
+          python3 -B tools/check_text.py
+          python3 -B tools/check_localization.py
+          python3 -B tools/check_design_parity.py
+          python3 -B tools/check_classic_cards.py
+          python3 -B tools/check_grading.py
+          python3 -B tools/grading/check_full.py
+          python3 -B tools/check_optimizer.py
+          python3 -B tools/check_android_ci.py
+          python3 -B tools/check_first_study.py
+          python3 -B tools/check_palettes.py
+          java app/src/test/java/dev/ikna/ui/SettingsSourceContracts.java
+
+  android:
+    needs: quick
+    if: contains(github.event.head_commit.message, '[test-apk]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          gradle-version: "8.10.2"
+          cache-disabled: true
+      - name: Fetch speech runtime and pinned starter deck
+        shell: bash
+        run: |
+          bash tools/voice/fetch-voice.sh
+          bash tools/catalog/fetch-bundled-pack.sh
+      # Opt out of Ikna's fixed key. Android uses the fresh runner's debug key.
+      - name: Run unit tests and assemble a debug APK
+        shell: bash
+        run: |
+          gradle --no-daemon --stacktrace -Pikna.unsigned=true \
+            :shared:desktopTest :shared:testDebugUnitTest :app:testDebugUnitTest \
+            :app:assembleDebug :desktop:test --tests 'dev.ikna.desktop.EngineCoreAuditIntegrationTest'
+      - name: Verify the APK uses this runner's debug certificate
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          cert=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" \
+            -alias androiddebugkey -storepass android | sha256sum | cut -d ' ' -f1)
+          "$signer" verify --print-certs "${apks[0]}" | grep -Fx "Signer #1 certificate SHA-256 digest: $cert"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ikna-fresh-install-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
