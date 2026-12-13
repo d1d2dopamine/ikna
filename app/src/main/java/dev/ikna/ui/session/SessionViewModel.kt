@@ -45,7 +45,8 @@ class SessionViewModel(
     private val settings: SettingsStore,
     private val speaker: Speaker,
     private val deckId: String? = null,
-    private val sessionChanges: StateFlow<Long> = MutableStateFlow(0L)
+    private val sessionChanges: StateFlow<Long> = MutableStateFlow(0L),
+    private val developerProfile: Boolean = false
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionUiState())
@@ -181,6 +182,12 @@ class SessionViewModel(
         val forced = refreshRequired
         var failureVersion = version
         cardLoadResult {
+            // A plain resume usually finds the same plan and journal position. A committed
+            // sync notification always needs the full read, even if those fields match.
+            if (!forced && presentation.observation != null) {
+                val position = repo.observeSessionPosition()
+                if (version != presentationVersion || !presentation.changed(position)) return@cardLoadResult
+            }
             val snapshot = repo.inspectSession(deckId)
             if (version != presentationVersion) return@cardLoadResult
             if (!forced && !presentation.changed(snapshot.observation)) return@cardLoadResult
@@ -362,11 +369,16 @@ class SessionViewModel(
         _state.value = _state.value.beginLoad()
         serially(reloaded = true) { version ->
             try {
-                val loaded = repo.buildSession(deckId) // Explicit entry/Continue is the only admission path here.
+                // Only explicit entry/Continue admits work. In a real profile the committed
+                // snapshot below already supplies the queue; don't build and discard it first.
+                val practice = if (developerProfile) {
+                    repo.buildSession(deckId).takeIf { it.forcedByDeveloper }
+                } else {
+                    repo.ensureDailyPlan()
+                    null
+                }
                 val snapshot = repo.inspectSession(deckId)
-                // Forced Sandbox practice is an explicit developer-only build result,
-                // never manufactured by the automatic committed-history observer.
-                val plan = (if (loaded.forcedByDeveloper) loaded else snapshot.plan) ?: run { changedState(version); return@serially }
+                val plan = practice ?: snapshot.plan ?: run { changedState(version); return@serially }
                 if (!presentation.remember(version, snapshot.observation)) return@serially
                 planned = plan.cards
                 answeredKeys.clear()
@@ -641,12 +653,13 @@ class SessionViewModel(
             settings: SettingsStore,
             speaker: Speaker,
             deckId: String? = null,
-            sessionChanges: StateFlow<Long> = MutableStateFlow(0L)
+            sessionChanges: StateFlow<Long> = MutableStateFlow(0L),
+            developerProfile: Boolean = false
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    SessionViewModel(repo, settings, speaker, deckId, sessionChanges) as T
+                    SessionViewModel(repo, settings, speaker, deckId, sessionChanges, developerProfile) as T
             }
     }
 }

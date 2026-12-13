@@ -5,6 +5,11 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Starting a lesson on Android.** Ikna now reads the study queue once
+  and draws deck marks without recounting every installed card. When you
+  switch back to an unchanged lesson, it checks your place without reloading
+  all the phrases. A sync still triggers a full check.
+  [What we measured](docs/ANDROID-MOBILE-CHECKS.md#opening-and-resuming-a-lesson)
 - **Three-collection preview.** Ikna can now build test decks from the exact
   list chosen for review. The previous packer chose words a second time.
   The new check preserves examples and credits, and refuses to publish

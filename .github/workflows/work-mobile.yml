@@ -67,6 +67,8 @@ jobs:
           gradle --no-daemon --stacktrace -Pikna.unsigned=true \
             :shared:desktopTest :shared:testDebugUnitTest :app:testDebugUnitTest \
             :app:assembleDebug :desktop:test \
+            --tests 'dev.ikna.desktop.DeckListIntegrationTest' \
+            --tests 'dev.ikna.desktop.SessionInspectionIntegrationTest' \
             --tests 'dev.ikna.desktop.EngineCoreAuditIntegrationTest' \
             --tests 'dev.ikna.desktop.CatalogImportIntegrationTest' \
             --tests 'dev.ikna.desktop.CatalogueStartIntegrationTest'

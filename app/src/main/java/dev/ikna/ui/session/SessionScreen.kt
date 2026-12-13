@@ -1,7 +1,7 @@
 package dev.ikna.ui.session
 
 import androidx.compose.runtime.produceState
-import dev.ikna.data.repo.DeckSummary
+import dev.ikna.data.repo.DeckIdentity
 import dev.ikna.data.prefs.lookFor
 import dev.ikna.ui.session.IknaCardBacking
 import android.content.ClipData
@@ -96,14 +96,15 @@ fun SessionScreen(
             container.settings,
             container.speaker,
             deckId,
-            container.sessionChanges.generation
+            container.sessionChanges.generation,
+            developerProfile = container.isDeveloperMode
         )
     )
     val state by vm.state.collectAsState()
     val settings by container.settings.flow.collectAsState(initial = IknaSettings())
 
-    val sessionDecks by produceState(emptyMap<String, DeckSummary>(), container) {
-        value = runCatching { container.deckRepository.decks().associateBy { it.id } }.getOrDefault(emptyMap())
+    val sessionDecks by produceState(emptyMap<String, DeckIdentity>(), container) {
+        value = runCatching { container.deckRepository.sessionDecks() }.getOrDefault(emptyMap())
     }
     val card = state.current
     LaunchedEffect(card?.card?.key) { if (card == null) reportCard = null }

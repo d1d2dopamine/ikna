@@ -73,7 +73,7 @@ import dev.ikna.data.prefs.CardSurfaceStyle
 import dev.ikna.data.prefs.CardTextAlign
 import dev.ikna.data.prefs.DeckLook
 import dev.ikna.ui.theme.iknaPointerHand
-import dev.ikna.data.repo.DeckSummary
+import dev.ikna.data.repo.DeckIdentity
 import dev.ikna.domain.fsrs.Rating
 import dev.ikna.ui.decks.IknaDeckMark
 import dev.ikna.domain.grading.INPUT_ACCESSIBILITY
@@ -594,7 +594,7 @@ private suspend fun throwOut(
 fun ChunkCard(
     label: String,
     language: String? = null,
-    deck: DeckSummary? = null,
+    deck: DeckIdentity? = null,
     look: DeckLook = DeckLook(),
     prompt: String,
     answer: String,

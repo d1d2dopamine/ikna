@@ -18,10 +18,30 @@ class SessionInvalidationContractTest {
         assertTrue(screen.contains("vm.checkSessionOnResume()"))
     }
 
+    @Test fun `real study entry uses committed cards and reads deck identity without statistics`() {
+        val screen = source("app/src/main/java/dev/ikna/ui/session/SessionScreen.kt")
+        assertTrue(screen.contains("container.deckRepository.sessionDecks()"))
+        assertFalse(screen.contains("container.deckRepository.decks()"))
+        assertTrue(screen.contains("developerProfile = container.isDeveloperMode"))
+        val load = source("app/src/main/java/dev/ikna/ui/session/SessionViewModel.kt")
+            .substringAfter("fun load()").substringBefore("fun reveal(")
+        assertTrue(load.contains("if (developerProfile)"))
+        assertTrue(load.contains("repo.buildSession(deckId).takeIf { it.forcedByDeveloper }"))
+        val ordinary = load.substringAfter("} else {").substringBefore("val snapshot")
+        assertTrue(ordinary.contains("repo.ensureDailyPlan()"))
+        assertFalse(ordinary.contains("buildSession("))
+        assertTrue(load.contains("repo.inspectSession(deckId)"))
+    }
+
     @Test fun `automatic refresh never builds a daily plan or replays accepted answer input`() {
         val vm = source("app/src/main/java/dev/ikna/ui/session/SessionViewModel.kt")
         val refresh = vm.substringAfter("private suspend fun refreshFromHistory()").substringBefore("init {")
         assertTrue(refresh.contains("repo.inspectSession(deckId)"))
+        val probe = refresh.substringBefore("repo.inspectSession(deckId)")
+        assertTrue(probe.contains("!forced && presentation.observation != null"))
+        assertTrue(probe.contains("repo.observeSessionPosition()"))
+        assertTrue(probe.contains("version != presentationVersion || !presentation.changed(position)"))
+        assertFalse(refresh.contains("ensureDailyPlan("))
         assertFalse(refresh.contains("buildSession("))
         assertFalse(refresh.contains("repo.answer("))
         assertTrue(refresh.contains("changedState(refreshVersion)"))

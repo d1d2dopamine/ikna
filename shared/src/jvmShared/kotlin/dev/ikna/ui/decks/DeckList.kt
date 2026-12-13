@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ikna.data.prefs.DeckLook
+import dev.ikna.data.repo.DeckIdentity
 import dev.ikna.data.repo.DeckSummary
 import dev.ikna.data.repo.TodayStudySummary
 import dev.ikna.domain.governor.GovernorReason
@@ -362,7 +363,7 @@ fun IknaDeckProgress(
  * - Resting (done for today): pure background tile, softer colored pixel-seal, and calmer letters.
  */
 @Composable
-fun IknaDeckMark(deck: DeckSummary, owes: Boolean, look: DeckLook, compact: Boolean = false) {
+fun IknaDeckMark(deck: DeckIdentity, owes: Boolean, look: DeckLook, compact: Boolean = false) {
     val accent = deckTintColor(look.tint, MaterialTheme.colorScheme.primary)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val background = MaterialTheme.colorScheme.background

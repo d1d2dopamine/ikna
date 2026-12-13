@@ -3,6 +3,7 @@ package dev.ikna.data.repo
 import dev.ikna.data.db.ChunkDao
 import dev.ikna.data.db.ChunkSearchRow
 import dev.ikna.data.db.IknaDatabase
+import dev.ikna.data.db.PackEntity
 import dev.ikna.data.db.inTransaction
 import dev.ikna.data.pack.ImportResult
 import dev.ikna.data.pack.PackLoader
@@ -48,14 +49,31 @@ data class DeckImport(
     val stagedAiImport: Boolean = false
 )
 
+/** Everything the seal on a study card uses. No progress counters are needed. */
+sealed interface DeckIdentity {
+    val id: String
+    val title: String
+    val lang: String
+    val isActive: Boolean
+    val installedAt: Long
+}
+
+private class SessionDeck(pack: PackEntity) : DeckIdentity {
+    override val id = pack.id
+    override val title = pack.title ?: pack.id
+    override val lang = pack.lang
+    override val isActive = pack.isActive
+    override val installedAt = pack.installedAt
+}
+
 data class DeckSummary(
-    val id: String,
-    val title: String,
-    val lang: String,
+    override val id: String,
+    override val title: String,
+    override val lang: String,
     val total: Int,
     val introduced: Int,
     val known: Int,
-    val isActive: Boolean,
+    override val isActive: Boolean,
     /**
      * Whether the deck was built with pronunciation. Defaulted, so the few
      * places that build a summary for something other than a real deck do not
@@ -63,8 +81,8 @@ data class DeckSummary(
      */
     val hasPhonetics: Boolean = false,
     /** Stable seed source created when this pack was installed on this device. */
-    val installedAt: Long = 0L
-)
+    override val installedAt: Long = 0L
+) : DeckIdentity
 
 /**
  * The Decks screen.
@@ -85,6 +103,10 @@ class DeckRepository(
 
     // Catalogue badges only need membership, including inactive and empty decks.
     suspend fun installedDeckIds(): Set<String> = chunkDao.packs().mapTo(mutableSetOf()) { it.id }
+
+    // A disabled deck can still have due cards. Don't filter it out or count its schedules.
+    suspend fun sessionDecks(): Map<String, DeckIdentity> =
+        chunkDao.packs().associate { it.id to SessionDeck(it) }
 
     // The full list does not need the per-deck phonetics check used by deck().
     suspend fun decks(): List<DeckSummary> = chunkDao.decksWithCounts(KNOWN_STABILITY_DAYS).map { row ->
