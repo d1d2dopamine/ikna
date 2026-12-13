@@ -53,7 +53,8 @@ def validate(
     if python_status != 0:
         return False, f"downstream Python failed with exit {python_status}"
 
-    if curl_status == 0 and gzip_status == 0:
+    complete = curl_status == 0 and gzip_status == 0
+    if complete and reader_status is None:
         return True, "WikiMatrix stream completed normally"
 
     if curl_status not in (0, 23):
@@ -81,6 +82,10 @@ def validate(
         return False, f"stream output has {lines} candidates; reader reported {expected_lines}"
 
     if reason == "eof":
+        if max_rows > 0 and emitted >= max_rows:
+            return False, "EOF cannot occur at or beyond max_rows"
+        if complete:
+            return True, "WikiMatrix stream completed at the reported EOF"
         return False, "upstream failed before a clean WikiMatrix EOF"
 
     if reason == "max-rows":

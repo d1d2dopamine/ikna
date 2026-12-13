@@ -5,6 +5,10 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Knowledge preview.** The experiment can now stop after the requested
+  rows without retrying a successful sample. It sets aside repeated text
+  masquerading as a translation and two mismatched English–Russian pairs.
+  [What was tested and what still needs review](docs/planned/CATALOGUE-V2-COLLECTIONS.md).
 - **Opening the catalogue.** Android and desktop now check the list of
   installed decks without counting the cards in each one. Disabled or empty
   decks still show as installed.

@@ -13,6 +13,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import math
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Iterable
@@ -20,12 +21,16 @@ from typing import Any, Iterable
 HERE = Path(__file__).resolve().parent
 
 from ingest.model import Candidate
+from ingest.registry import SourceRegistry
+from selection_policy import normalized_words
+
+REGISTRY = HERE / "sources" / "catalogue-v2-sources.json"
 
 DEFAULT_POLICY = HERE / "sources" / "catalogue-v2-wikimatrix-quality.json"
 
 
 def _open(path: str):
-    return gzip.open(path, "rt", encoding="utf-8", errors="replace") if path.endswith(".gz") else open(path, encoding="utf-8", errors="replace")
+    return gzip.open(path, "rt", encoding="utf-8") if path.endswith(".gz") else open(path, encoding="utf-8")
 
 
 def iter_candidates(paths: Iterable[str]):
@@ -45,6 +50,10 @@ def pair_key(first: str, second: str) -> str:
     return "-".join(sorted((first.lower(), second.lower())))
 
 
+def valid_score(value: Any) -> bool:
+    return type(value) in (float, int) and math.isfinite(value) and value > 0
+
+
 def load_policy(path: str) -> dict[str, Any]:
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     if raw.get("policyVersion") != 1:
@@ -56,12 +65,17 @@ def load_policy(path: str) -> dict[str, Any]:
     if default.get("action") not in {"review", "accept", "reject"}:
         raise ValueError("default WikiMatrix action must be review/accept/reject")
     threshold = default.get("minScore")
-    if threshold is not None and not isinstance(threshold, (int, float)):
+    if threshold is not None and not valid_score(threshold):
         raise ValueError("default minScore must be numeric or null")
     for key, value in pairs.items():
         if not isinstance(value, dict) or value.get("action") not in {"review", "accept", "reject"}:
             raise ValueError(f"invalid WikiMatrix pair rule {key}")
-        if value.get("minScore") is not None and not isinstance(value.get("minScore"), (int, float)):
+        for hold in value.get("deferAlignments", []):
+            refs = hold.get("refs") if isinstance(hold, dict) else None
+            if (not isinstance(refs, list) or len(refs) != 2 or not hold.get("reason")
+                    or not all(isinstance(ref, str) and ref.startswith(f"wikimatrix:v1:{key}:") for ref in refs)):
+                raise ValueError(f"invalid deferred alignment for {key}")
+        if value.get("minScore") is not None and not valid_score(value["minScore"]):
             raise ValueError(f"invalid minScore for {key}")
     return raw
 
@@ -98,6 +112,14 @@ def _sample_score(record: Candidate) -> int:
 
 def build_report(args: argparse.Namespace) -> dict[str, Any]:
     policy = load_policy(args.policy)
+    source = SourceRegistry.load(str(REGISTRY)).get("wikimatrix")
+    if source.collection != "knowledge" or source.default_source_version != "v1":
+        raise ValueError("the Knowledge policy requires WikiMatrix v1")
+    deferred = {pair: {frozenset(item["refs"]) for item in rule.get("deferAlignments", [])}
+                for pair, rule in policy["pairs"].items() if rule.get("deferAlignments")}
+    pool_sha = hashlib.sha256()
+    copies = Counter()
+    mismatches = Counter()
     heaps: dict[str, list[tuple[int, Candidate]]] = defaultdict(list)
     score_stats: dict[str, dict[str, float | int | None]] = defaultdict(lambda: {"count": 0, "sum": 0.0, "min": None, "max": None})
     raw_counts = Counter()
@@ -114,24 +136,41 @@ def build_report(args: argparse.Namespace) -> dict[str, Any]:
         for record in iter_candidates(args.candidates):
             if record.collection != "knowledge":
                 raise ValueError(f"Knowledge experiment received {record.collection} candidate")
-            families = {origin.source_family for origin in record.origins}
-            if families != {"wikimatrix"}:
-                raise ValueError("Knowledge experiment only accepts WikiMatrix candidates")
+            if record.lang == record.meaning_lang:
+                raise ValueError("Knowledge requires two different languages")
+            for origin in record.origins:
+                source.validate_origin_for_ingestion(origin.to_dict())
+                if origin.source_version != source.default_source_version:
+                    raise ValueError("unexpected WikiMatrix version for the v1 pair policy")
+                if not valid_score(origin.alignment_score):
+                    raise ValueError(f"WikiMatrix candidate {record.id} has an invalid alignment score")
             key = pair_key(record.lang, record.meaning_lang)
             rule = rule_for(policy, record.lang, record.meaning_lang)
             action = rule["action"]
             reviewed_actions[key] = action
             raw_counts[key] += 1
-            scores = [origin.alignment_score for origin in record.origins if origin.alignment_score is not None]
-            if not scores:
-                raise ValueError(f"WikiMatrix candidate {record.id} lost its alignment score")
-            score = max(scores)
+            score = max(origin.alignment_score for origin in record.origins)
             _score_update(score_stats[key], score)
             threshold = rule.get("minScore")
             keep = action != "reject" and (threshold is None or score >= float(threshold))
             if keep:
+                # A high similarity score also rewards untranslated titles. Defer
+                # identical token sequences without guessing the language or
+                # dropping a real sentence that merely shares a name or number.
+                if normalized_words(record.context) == normalized_words(record.meaning):
+                    copies[key] += 1
+                    continue
+                # Both versioned references must match, in either direction.
+                if key in deferred and any(
+                    frozenset((origin.context_ref, origin.meaning_ref)) in deferred[key]
+                    for origin in record.origins
+                ):
+                    mismatches[key] += 1
+                    continue
                 accepted_counts[key] += 1
-                pool_handle.write(json.dumps(record.to_dict(), ensure_ascii=False, sort_keys=True) + "\n")
+                line = json.dumps(record.to_dict(), ensure_ascii=False, sort_keys=True) + "\n"
+                pool_handle.write(line)
+                pool_sha.update(line.encode("utf-8"))
                 # Manual-review samples must represent material that survived the
                 # current threshold. Sampling rejected rows made a stricter policy
                 # look worse than the actual preview and obscured whether the new
@@ -156,6 +195,8 @@ def build_report(args: argparse.Namespace) -> dict[str, Any]:
             "minScore": rule.get("minScore"),
             "inputRows": raw_counts[key],
             "retainedRows": accepted_counts[key],
+            "deferredCopies": copies[key],
+            "deferredAlignments": mismatches[key],
             "rejectedRows": raw_counts[key] - accepted_counts[key],
             "retainedRate": (accepted_counts[key] / raw_counts[key]) if raw_counts[key] else 0.0,
             "score": _score_public(score_stats[key]),
@@ -179,6 +220,7 @@ def build_report(args: argparse.Namespace) -> dict[str, Any]:
                 "alignmentScore": origin_score,
                 "minScore": sample_rule.get("minScore"),
                 "candidateId": record.id,
+                "origins": [origin.to_dict() for origin in record.origins],
             })
 
     unresolved = sorted(key for key, action in reviewed_actions.items() if action == "review")
@@ -189,12 +231,19 @@ def build_report(args: argparse.Namespace) -> dict[str, Any]:
         "status": "requires-manual-review" if unresolved else "policy-resolved",
         "publicationSafe": False,
         "policyFile": str(args.policy),
+        "policySha256": hashlib.sha256(Path(args.policy).read_bytes()).hexdigest(),
+        "poolJsonlSha256": pool_sha.hexdigest(),
+        "source": {"id": source.id, "version": source.default_source_version,
+                   "distribution": source.distribution, "licence": source.licence_id,
+                   "licenceUrl": source.licence_url, "attribution": source.attribution},
         "policyStatus": policy.get("status"),
         "releaseDecision": policy.get("releaseDecision"),
         "summary": {
             "physicalPairsSeen": len(all_pairs),
             "inputCandidates": sum(raw_counts.values()),
             "retainedCandidates": sum(accepted_counts.values()),
+            "deferredCopies": sum(copies.values()),
+            "deferredAlignments": sum(mismatches.values()),
             "reviewPairs": len(unresolved),
             "rejectedPairs": len(rejected),
         },
@@ -221,6 +270,8 @@ def markdown(report: dict[str, Any]) -> str:
         f"- physical pairs seen: **{s['physicalPairsSeen']}**",
         f"- input candidates: **{s['inputCandidates']:,}**",
         f"- retained after pair policy: **{s['retainedCandidates']:,}**",
+        f"- matching token sequences deferred after the score gate: **{s['deferredCopies']:,}**",
+        f"- known mismatched alignments deferred: **{s['deferredAlignments']:,}**",
         f"- pairs still requiring review: **{s['reviewPairs']}**",
         f"- rejected pairs: **{s['rejectedPairs']}**",
         "",
@@ -244,7 +295,10 @@ def samples_markdown(report: dict[str, Any]) -> str:
     lines = [
         "# WikiMatrix deterministic manual-review samples",
         "",
-        "Only rows retained by the current pair-specific score policy are sampled here.",
+        "Only rows retained after the score and alignment checks are sampled here.",
+        "",
+        report["source"]["attribution"],
+        f"Source: {report['source']['distribution']} · {report['source']['licenceUrl']}",
         "",
     ]
     for row in report["samples"]:
@@ -254,6 +308,8 @@ def samples_markdown(report: dict[str, Any]) -> str:
             row["context"],
             "",
             row["meaning"],
+            "",
+            *[f"`{origin['contextRef']}` / `{origin['meaningRef']}`" for origin in row["origins"]],
             "",
         ]
     return "\n".join(lines)

@@ -53,19 +53,28 @@ jobs:
 
   knowledge-preview:
     needs: contracts
+    env:
+      KNOWLEDGE_LANGS: ${{ inputs.langs }}
+      ACQUISITION_ROWS: ${{ inputs.acquisition_rows }}
+      DECK_BUDGET: ${{ inputs.max_deck }}
+      PREVIEW_LIMIT: ${{ inputs.preview_limit_per_deck }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v5
-      - name: Validate deck budget before corpus work
-        env:
-          DECK_BUDGET: ${{ inputs.max_deck }}
+      - name: Validate scope and selection limits before downloads
         run: |
           python3 - <<'PYCODE'
           import os, sys
           sys.path.insert(0, 'tools/catalog')
-          from catalogue_core import v2_deck_budget
-          v2_deck_budget(os.environ['DECK_BUDGET'])
+          from catalogue_core import LEARNABLE, MEANINGS, v2_deck_budget
+          langs = {code.strip().lower() for code in os.environ['KNOWLEDGE_LANGS'].split(',')}
+          if len(langs) < 2 or not langs <= set(LEARNABLE) & set(MEANINGS):
+              raise SystemExit('Choose at least two supported languages')
+          if v2_deck_budget(os.environ['DECK_BUDGET']) < 40:
+              raise SystemExit('max_deck is below the default minimum of 40')
+          if int(os.environ['PREVIEW_LIMIT']) < 0:
+              raise SystemExit('preview_limit_per_deck must be non-negative')
           PYCODE
       - uses: actions/setup-python@v5
         with:
@@ -78,14 +87,14 @@ jobs:
 
       - name: Plan direct pairs
         run: |
-          python3 tools/catalog/wikimatrix_plan.py --langs "${{ inputs.langs }}" --all-direct > reports/wikimatrix-plan.tsv
+          python3 tools/catalog/wikimatrix_plan.py --langs "$KNOWLEDGE_LANGS" --all-direct > reports/wikimatrix-plan.tsv
           printf 'first\tsecond\tstatus\trows\turl\n' > reports/wikimatrix-inventory.tsv
 
       - name: Acquire bounded high-score prefixes
         shell: bash
         run: |
           set -euo pipefail
-          max_rows="${{ inputs.acquisition_rows }}"
+          max_rows="$ACQUISITION_ROWS"
           case "$max_rows" in (*[!0-9]*|'') echo "acquisition_rows must be a non-negative integer" >&2; exit 2;; esac
           while IFS=$'\t' read -r first second url; do
             [ -n "$url" ] || continue
@@ -96,13 +105,16 @@ jobs:
             fi
             case "$code" in 200|206) ;; *) echo "availability probe HTTP $code for $url" >&2; exit 1;; esac
             out="candidates/wikimatrix-${first}-${second}.jsonl.gz"
-            cmd=(python3 tools/catalog/ingest_sources.py wikimatrix-pair --tsv - --first "$first" --second "$second" --source-version v1 --out "$out")
+            reader_status="reports/wikimatrix-${first}-${second}.stream.json"
+            cmd=(python3 tools/catalog/ingest_sources.py wikimatrix-pair --tsv - --first "$first" --second "$second" --source-version v1 --out "$out" --stream-status "$reader_status")
             [ "$max_rows" -eq 0 ] || cmd+=(--max-rows "$max_rows")
             attempt=1
             while :; do
-              rm -f "$out"
+              rm -f "$out" "$reader_status"
               set +e
-              curl --fail --location --silent --show-error --http1.1 --connect-timeout 30 --retry 3 --retry-all-errors "$url" | gzip -dc | "${cmd[@]}"
+              # Retry the whole stream, never append a second response to a partial gzip.
+              # A bounded reader closes early; restore SIGPIPE even under a wrapper that ignores it.
+              curl --fail --location --silent --show-error --http1.1 --connect-timeout 30 "$url" | env --default-signal=PIPE gzip -dc | "${cmd[@]}"
               status=("${PIPESTATUS[@]}")
               set -e
               curl_status=${status[0]}
@@ -111,7 +123,7 @@ jobs:
               if python3 tools/catalog/wikimatrix_stream_status.py \
                 --out "$out" --max-rows "$max_rows" \
                 --curl-status "$curl_status" --gzip-status "$gzip_status" \
-                --python-status "$python_status"; then
+                --python-status "$python_status" --reader-status "$reader_status"; then
                 break
               fi
               if [ "$attempt" -ge 5 ]; then
@@ -154,9 +166,9 @@ jobs:
             --markdown reports/KNOWLEDGE-SELECTION.md \
             --preview reports/knowledge-selection-preview.jsonl.gz \
             --staging reports/knowledge-selection.sqlite3 \
-            --learn "${{ inputs.langs }}" --meanings "${{ inputs.langs }}" \
-            --max-deck "${{ inputs.max_deck }}" \
-            --preview-limit-per-deck "${{ inputs.preview_limit_per_deck }}"
+            --learn "$KNOWLEDGE_LANGS" --meanings "$KNOWLEDGE_LANGS" \
+            --max-deck "$DECK_BUDGET" \
+            --preview-limit-per-deck "$PREVIEW_LIMIT"
           printf '\n---\n\n' >> "$GITHUB_STEP_SUMMARY"
           cat reports/KNOWLEDGE-SELECTION.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -173,5 +185,6 @@ jobs:
             reports/knowledge-selection-preview.jsonl.gz
             reports/wikimatrix-plan.tsv
             reports/wikimatrix-inventory.tsv
+            reports/wikimatrix-*.stream.json
           if-no-files-found: error
           retention-days: 14

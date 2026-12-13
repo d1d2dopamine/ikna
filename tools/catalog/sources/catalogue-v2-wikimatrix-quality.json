@@ -136,6 +136,16 @@
     },
     "en-ru": {
       "action": "review",
+      "deferAlignments": [
+        {
+          "refs": ["wikimatrix:v1:en-ru:000000001:7d5248869737", "wikimatrix:v1:en-ru:000000001:c4fe762db0ec"],
+          "reason": "Statement about glory paired with a question about favours."
+        },
+        {
+          "refs": ["wikimatrix:v1:en-ru:000000015:853316b618a1", "wikimatrix:v1:en-ru:000000015:b58391359448"],
+          "reason": "An appearance before people is paired with giving them rest."
+        }
+      ],
       "minScore": 1.1,
       "diagnosticMeanScore": 1.114432,
       "qualityBand": "standard-conservative",

@@ -57,6 +57,15 @@ def main() -> int:
         ok, _ = validate(short, 49, 23, 1, 0, threshold_stop)
         assert not ok, "threshold status cannot claim a stop at the max_rows boundary"
 
+        # Small inputs can drain into the pipe buffer even when the reader stops early.
+        # Successful upstream exits still need matching source and direction counts.
+        assert validate(short, 50, 0, 0, 0, eof_stop)[0]
+        assert validate(short, 50, 0, 0, 0, threshold_stop)[0]
+        assert not validate(complete, 50, 0, 0, 0, eof_stop)[0]
+        assert not validate(short, 50, 0, 0, 0, max_stop)[0]
+        assert not validate(short, 49, 0, 0, 0, eof_stop)[0]
+        assert not validate(short, 50, 23, 2, 0, eof_stop)[0]
+
         status_path = root / "status.json"
         status_path.write_text(json.dumps(threshold_stop), encoding="utf-8")
         assert load_reader_status(status_path) == threshold_stop
