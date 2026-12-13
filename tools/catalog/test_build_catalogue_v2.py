@@ -17,6 +17,8 @@ from catalogue_v2 import target_id
 from build_catalogue_v2 import fit_deck_to_byte_cap
 from ingest.model import Candidate, Origin, write_jsonl
 from segmentation import utf16_slice
+import meta_info
+import readiness_audit
 
 
 def candidate(context: str, meaning: str, context_ref: str, meaning_ref: str, collection="everyday") -> Candidate:
@@ -112,7 +114,75 @@ def check_candidate_source_cannot_publish() -> None:
         assert result.returncode != 0
         assert "experimental candidate" in (result.stdout + result.stderr)
 
+def check_world_credits() -> None:
+    records = []
+    credits = {}
+    for i, punctuation in enumerate(".!?:…"):
+        ref = f"globalvoices:c{i}"
+        credits[ref] = {
+            "articleUrl": f"https://globalvoices.org/example/{i}/",
+            "meaningArticleUrl": f"https://es.globalvoices.org/ejemplo/{i}/",
+            "contributors": [f"Writer {i}", f"Traductora {i}"],
+        }
+        records.append(Candidate(
+            "world", "en", "es",
+            "We often walk near the zebra" + punctuation,
+            "A menudo caminamos cerca de la cebra" + punctuation,
+            [Origin("globalvoices", "v2018q4", ref, f"globalvoices:m{i}",
+                    attribution={**credits[ref], "internalNote": "not for export"})],
+        ))
+
+    with tempfile.TemporaryDirectory(prefix="ikna-world-credit-") as td:
+        root = Path(td)
+        candidates = root / "world.jsonl.gz"
+        out = root / "decks"
+        command = [
+            sys.executable, str(HERE / "build_catalogue_v2.py"),
+            "--candidates", str(candidates), "--out", str(out),
+            "--learn", "en", "--meanings", "es", "--min-deck", "1", "--function-top", "0",
+        ]
+        write_jsonl(str(candidates), records)
+        subprocess.run(command, check=True, stdout=subprocess.PIPE)
+        index = json.loads((out / "index.json").read_text(encoding="utf-8"))
+        assert index["sourceFamilies"][0]["licenceUrl"] == "https://creativecommons.org/licenses/by/3.0/"
+        assert len(index["decks"]) == 1
+        deck = index["decks"][0]
+        path = out / deck["file"]
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            cards = [json.loads(line) for line in handle]
+        assert deck["preview"][0]["attribution"] == credits[cards[0]["contextId"]]
+        for card in cards:
+            for context in [card, *card.get("contexts", [])]:
+                assert context["sourceVersion"] == "v2018q4"
+                assert context["attribution"] == credits[context["contextId"]]
+                assert context["translation"].startswith("A menudo")
+        data, _ = meta_info.analyse(out)
+        assert data["metadata"]["invalidWorldCredits"] == 0
+        assert not readiness_audit.evaluate(data)["blockers"]
+
+        # Even if the source ids remain intact, an uncredited alternative must
+        # block release. Alter the translation host, keeping the URL length unchanged.
+        alt = next(card["contexts"][0] for card in cards if card.get("contexts"))
+        credit = alt["attribution"]
+        credit["meaningArticleUrl"] = credit["meaningArticleUrl"].replace(".org/", ".xyz/")
+        with gzip.open(path, "wt", encoding="utf-8") as handle:
+            for card in cards:
+                handle.write(json.dumps(card, ensure_ascii=False, separators=(",", ":")) + "\n")
+        data, _ = meta_info.analyse(out)
+        assert data["metadata"]["invalidWorldCredits"] == 1
+        assert any("World contexts" in problem for problem in readiness_audit.evaluate(data)["blockers"])
+
+        # Normalized inputs may be supplied directly, bypassing the adapter.
+        for change in ({"contributors": []}, {"articleUrl": "https://globalvoices.org.example/x"}):
+            first = records[0].origins[0]
+            first.attribution.update({**credits[first.context_ref], **change})
+            write_jsonl(str(candidates), records)
+            result = subprocess.run(command, capture_output=True, text=True)
+            assert result.returncode != 0 and "source globalvoices" in result.stderr
+
+
 def main() -> int:
+    check_world_credits()
     check_deck_byte_cap_keeps_targets()
     check_candidate_source_cannot_publish()
     rows = [

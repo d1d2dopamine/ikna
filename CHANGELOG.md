@@ -5,6 +5,9 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **World preview.** The builder now keeps credits for authors and
+  translators on the actual examples, including alternatives. The check
+  rejects missing credits and unrelated article links. [Trial and limits](docs/planned/CATALOGUE-V2-COLLECTIONS.md#world-bounded-englishspanish-check).
 - **Knowledge preview.** The experiment can now stop after the requested
   rows without retrying a successful sample. It sets aside repeated text
   masquerading as a translation and two mismatched English–Russian pairs.

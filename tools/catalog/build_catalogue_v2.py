@@ -30,7 +30,7 @@ sys.path.insert(0, str(HERE))
 import catalogue_core as core
 from catalogue_v2 import TARGET_IDENTITY_METHOD, TARGET_IDENTITY_VERSION, target_id
 from ingest.model import Candidate
-from ingest.registry import SourceRegistry
+from ingest.registry import SourcePolicy, SourceRegistry
 from morphology.model import MORPHOLOGY_POLICY, MORPHOLOGY_RULE_VERSION
 from morphology.store import MorphologyResolver
 from segmentation import IcuUnavailable, prepare, utf16_length
@@ -328,9 +328,10 @@ def make_context(
     phonetics: Any,
     morphology: MorphologyResolver | None,
     stats: Counter[str],
+    policy: SourcePolicy,
     existing_only: bool,
 ) -> tuple[str, str, dict[str, Any]] | None:
-    (_seq, sentence, meaning, source_family, _source_version, context_ref, meaning_ref, _score, _attrib) = row
+    (_seq, sentence, meaning, source_family, source_version, context_ref, meaning_ref, _score, attribution_json) = row
     if len(sentence) < (6 if lang in core.CJK else core.MIN_SENTENCE) or utf16_length(sentence) > core.MAX_SENTENCE:
         stats["sentence length"] += 1
         return None
@@ -378,6 +379,13 @@ def make_context(
         "meaningId": meaning_ref,
         "sourceFamily": source_family,
     }
+    if policy.required_record_attribution:
+        item["sourceVersion"] = source_version
+        item["attribution"] = policy.record_credit({
+            "sourceFamily": source_family, "sourceVersion": source_version,
+            "contextRef": context_ref, "meaningRef": meaning_ref,
+            "attribution": json.loads(attribution_json),
+        })
     if phonetics:
         ipa_context = phonetics.line(sentence)
         if ipa_context:
@@ -564,6 +572,7 @@ def source_family_dict(policy) -> dict[str, Any]:
         "homepage": policy.homepage,
         "licence": policy.licence_name,
         "attribution": policy.attribution,
+        **({"licenceUrl": policy.licence_url} if policy.required_record_attribution else {}),
     }
 
 
@@ -639,7 +648,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 made = make_context(
                     row, lang, ranks, targets_by_level, seen_contexts,
                     args.max_deck, args.contexts_per_target, args.function_top,
-                    transcriber, morphology, pair_stats, existing_only=False,
+                    transcriber, morphology, pair_stats, policy, existing_only=False,
                 )
                 if made is None:
                     continue
@@ -665,7 +674,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                     made = make_context(
                         row, lang, ranks, targets_by_level, seen_contexts,
                         args.max_deck, args.contexts_per_target, args.function_top,
-                        transcriber, morphology, pair_stats, existing_only=True,
+                        transcriber, morphology, pair_stats, policy, existing_only=True,
                     )
                     if made is None:
                         continue
@@ -730,6 +739,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                                 "text": target["text"],
                                 "context": target["context"],
                                 "translation": target["translation"].split(core.SOURCE_MARK, 1)[0],
+                                **({"attribution": target["attribution"]} if "attribution" in target else {}),
                                 **(
                                     {"tatoebaId": target["contextId"].split(":", 1)[1]}
                                     if target.get("contextId", "").startswith("tatoeba:")
@@ -910,7 +920,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         lines.extend(
             [
                 "",
-                "World stays at zero until Global Voices records pass the required article/contributor attribution gate.",
+                "World requires article and contributor credits per context. A build does not prove a complete source scan.",
                 "",
             ]
         )

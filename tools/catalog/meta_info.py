@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ingest.registry import SourceRegistry
+
 
 SOURCE_RE = re.compile(r"(?:^|\n)\u2014\s*Tatoeba\s+#(\d+)\s*$")
 DECK_RE = re.compile(
@@ -158,6 +160,8 @@ def compact_sample(deck: dict[str, Any], card: dict[str, Any]) -> dict[str, Any]
                 "contextId": item.get("contextId"),
                 "meaningId": item.get("meaningId"),
                 "sourceFamily": item.get("sourceFamily"),
+                **({"sourceVersion": item.get("sourceVersion"), "attribution": item["attribution"]}
+                   if "attribution" in item else {}),
                 "context": item.get("context"),
                 "translation": item.get("translation"),
                 "targetStart": item.get("targetStart"),
@@ -202,6 +206,7 @@ class Stats:
     duplicate_target_context_in_deck: int = 0
     offsets_bad: int = 0
     provenance_missing: int = 0
+    invalid_world_credits: int = 0
     ipa_cards: int = 0
     ipa_context_cards: int = 0
     tokens: int = 0
@@ -271,6 +276,7 @@ def _analyse(
     required_context_fields = CONTEXT_FIELDS + (V2_CONTEXT_FIELDS if is_v2 else ())
     target_key = exact_target_key if is_v2 else normalized
 
+    world_policy = None
     for path in ordered_paths:
         declared = dict(deck_index.get(path.name, {}))
         deck = dict(deck_from_filename(path))
@@ -416,6 +422,21 @@ def _analyse(
                     meaning_identity = str(item.get("meaningId") or "").strip()
                     if is_v2 and meaning_identity and item_source_family and not meaning_identity.startswith(item_source_family + ":"):
                         stats.meaning_namespace_mismatches += 1
+                    if is_v2 and (collection == "world" or source_family == "globalvoices"
+                                  or item_source_family == "globalvoices"):
+                        if world_policy is None:
+                            registry = Path(__file__).parent / "sources" / "catalogue-v2-sources.json"
+                            world_policy = SourceRegistry.load(str(registry)).get("globalvoices")
+                        try:
+                            if collection != "world" or source_family != "globalvoices":
+                                raise ValueError("World/source mismatch")
+                            world_policy.record_credit({
+                                "sourceFamily": item_source_family, "sourceVersion": item.get("sourceVersion"),
+                                "contextRef": explicit_context, "meaningRef": meaning_identity,
+                                "attribution": item.get("attribution"),
+                            })
+                        except ValueError:
+                            stats.invalid_world_credits += 1
                     stats.per_source_family_contexts[item_source_family] += 1
                     unique_source_keys.add((lang, context_key))
                     unique_target_source.add((lang, target_norm, context_key))
@@ -625,6 +646,7 @@ def _analyse(
             "missingRequiredContextFields": dict(stats.context_required_missing),
             "missingRequiredTokenFields": dict(stats.token_required_missing),
             "provenanceMissing": stats.provenance_missing,
+            "invalidWorldCredits": stats.invalid_world_credits,
             "tatoebaProvenanceMissing": stats.provenance_missing,
             "badTargetOffsets": stats.offsets_bad,
             "emptyTargets": stats.empty_targets,

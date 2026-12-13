@@ -51,7 +51,7 @@ SHA-256 of uncompressed JSONL:
 - Acquired: `0bbc9ef27e6a541e682a832c008036ee01937a1cd6da4ec9c086dc8cc9674ba8`
 - Retained: `865130d687310d297a1456ca2d9d9e1a80ce1afe8052ff2247a869c977dd0f8d`
 
-## Pack check, not a release
+## Knowledge pack check, not a release
 
 The current builder takes **candidate** rows, not the Part 10 selected rows.
 This separate smoke test uses the same filtered input in a fresh directory
@@ -78,3 +78,70 @@ clients. Check download, install, reopening and review progress with one shared
 target across collections. Keep the existing catalogue in place until the
 [publication gates](../contracts/CATALOGUE-V2.md) pass and publication is
 separately approved.
+
+## World: bounded English/Spanish check
+
+The public [index](https://github.com/d1d2dopamine/ikna/releases/download/catalog/index.json)
+still reported version 1 and 322 legacy decks on 2026-12-13. Both clients
+treat those as Everyday. Switching tabs does not turn them into World decks.
+
+This local check used [OPUS GlobalVoices v2018q4](https://opus.nlpl.eu/datasets/GlobalVoices)
+and the existing [source policy](../../tools/catalog/sources/catalogue-v2-sources.json),
+not a public release or a full scan. Input SHA-256:
+
+- XCES `xml/en-es.xml.gz`: `a7e928c2751cdfe2ed8ae52848ef7abbd61057b4df5063217f40e74707b8949f`
+- `raw/en.zip`: `974c2b104717a99662e6756272e2463989e7e78002e1a78e8e0e83c046fa9b3f`
+- `raw/es.zip`: `2af6fb985de8965c5ae722a6ce0fdaf61477d3faa083a32cf2490a86e983be55`
+
+For this diagnostic only, rank the English-to-Spanish XCES link groups by
+child count, then source and translation document paths. Take the four
+largest groups in ascending order. Resolve native sentence IDs with
+`globalvoices_native.py`. The resulting uncompressed alignment map SHA-256
+was `8a8c282af1e5a35b7dc27cebb426cb264890d2a8d049bbef108824ab1cba995d`.
+The first pass reached seven pages; one network failure excluded 333 lines
+until a targeted retry succeeded. All eight pages then had canonical URLs.
+
+All four translated pages identified the writer in metadata but credited
+the translator separately in the article header. The old parser missed all
+four translator credits. The new parser recovered them from the visible
+profile links in that header. Do not mix earlier caches with this pass:
+the parser rejects old credit caches before making requests. Keep them
+for historical review; choose a fresh cache path or `cache_epoch` only for
+an explicitly selected new acquisition.
+
+The non-publishing attribution and ingestion steps yielded 1,121 aligned
+rows, 1,101 after exact deduplication. Running the pack check above with
+`--candidates reports/world-candidates.jsonl.gz --learn en --meanings es`
+produced two decks (262 beginner and 604 middle), 866 targets and 1,187
+retained contexts. This counts example occurrences, not distinct sentences.
+The audit warned about both small decks. No advanced deck was padded.
+
+Each selected World context now carries `sourceVersion` and `attribution`
+(article URL, combined contributor list, and translation URL when supplied).
+Preview examples keep the same credits. A ten-context fixture lost all ten
+credits before this change. Now all ten survive; uncredited input fails
+and an invalid translation host on an alternative blocks readiness.
+Run `python3 tools/catalog/test_globalvoices_attribution.py` and
+`python3 tools/catalog/test_build_catalogue_v2.py` to check this offline.
+
+### Shared reader, not device acceptance
+
+A JVM harness used the repository's `CatalogIndex.canInstallDecks`, filters,
+`decodeCatalogDeckBytes` and `PackLoader.importJsonl` with a recording DAO.
+The two World decks imported 866 targets and the five Knowledge decks 3,569,
+with no skipped rows. Each corrupted file failed its digest check.
+
+For a separate mixed-index check, combine the two candidate inputs with
+the two English/Spanish Tatoeba fixture rows from `tools/catalog/fixtures/ingest`.
+Use `--learn en,ru --meanings en,ru,es --min-deck 1 --function-top 0` for this
+fixture only. All three collection filters returned their own decks (1, 5, 2).
+The reader accepted 4,443 memberships, 4,337 distinct IDs and 5,323 contexts,
+and rejected all eight corrupted downloads. The relaxed fixture settings
+explain why these counts differ from the separate runs.
+
+This checks the shared code up to database calls, not Room persistence,
+phone behaviour or material quality. The existing client ignores extra
+credit fields; retaining and presenting attribution after installation is
+still required. The four-pair sample does not close the
+[full World scan](../completed/PART-9-FULL-PROVENANCE.md). No corpus,
+generated deck or user data is committed here.

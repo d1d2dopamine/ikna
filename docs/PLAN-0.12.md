@@ -105,6 +105,14 @@ and hidden targets, a deck update and reopening the database.
 [CatalogueStartSeedTest](../shared/src/jvmSharedTest/kotlin/dev/ikna/data/prefs/CatalogueStartSeedTest.kt)
 checks concurrent first reads, separate local slots, reopening DataStore,
 storage failure and cancellation. The public index remains v1.
+
+### Three collections in one test index (work branch, 2026-12-13)
+
+[Bounded Knowledge and World imports](planned/CATALOGUE-V2-COLLECTIONS.md)
+now reach the shared JVM reader alongside an Everyday fixture. World retains
+record credits in the pack. The full scan, in-app attribution, durable storage
+and publication are still open.
+
 ### Historical evidence and decisions
 
 Source review on 2026-10-05, updated with the owner's successful Everyday report

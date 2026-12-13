@@ -171,18 +171,26 @@ class SourcePolicy:
             raise ValueError("source %s origin has no stable source references" % self.id)
         if self.publication_status == "record-attribution-required":
             attribution = origin.get("attribution") or {}
+            if not isinstance(attribution, dict):
+                raise ValueError("source %s attribution must be an object" % self.id)
             missing = [name for name in self.required_record_attribution if not attribution.get(name)]
             if missing:
                 raise ValueError(
                     "source %s origin lacks required attribution: %s"
                     % (self.id, ", ".join(missing))
                 )
-            for name in self.required_record_attribution:
+            fields = self.required_record_attribution
+            if self.id == "globalvoices" and "meaningArticleUrl" in attribution:
+                fields += ("meaningArticleUrl",)
+            for name in fields:
                 item = attribution[name]
                 if name.lower().endswith("url"):
                     url = _https_url(item, "%s attribution %s" % (self.id, name))
                     if self.id == "globalvoices":
-                        host = (urlparse(url).hostname or "").lower().rstrip(".")
+                        parsed = urlparse(url)
+                        host = (parsed.hostname or "").lower().rstrip(".")
+                        if parsed.username is not None or not parsed.path.strip("/"):
+                            raise ValueError("source globalvoices requires an article URL")
                         if host != "globalvoices.org" and not host.endswith(".globalvoices.org"):
                             raise ValueError("source globalvoices article URL must belong to globalvoices.org")
                 elif name == "contributors":
@@ -190,6 +198,21 @@ class SourcePolicy:
                         isinstance(part, str) and part.strip() for part in item
                     ):
                         raise ValueError("source %s contributors must be a non-empty string list" % self.id)
+
+    def record_credit(self, origin: dict[str, Any]) -> dict[str, Any]:
+        """Validate the selected origin, not just its family, before packing it."""
+        self.validate_origin_for_publication(origin)
+        _nonempty_string(origin["sourceVersion"], "selected source version")
+        attribution = origin.get("attribution") or {}
+        credit = {key: attribution[key] for key in self.required_record_attribution}
+        if self.id == "globalvoices":
+            # The resolver combines author and translator credits. Preserve the
+            # second article when supplied; never export arbitrary sidecar keys.
+            if attribution.get("contextArticleUrl", credit["articleUrl"]) != credit["articleUrl"]:
+                raise ValueError("Global Voices context URL differs from articleUrl")
+            if "meaningArticleUrl" in attribution:
+                credit["meaningArticleUrl"] = attribution["meaningArticleUrl"]
+        return credit
 
     def require_publication_ready(self) -> None:
         self.validate_static()

@@ -56,6 +56,25 @@ def main() -> int:
     assert canonical == "https://es.globalvoices.org/2012/07/06/example/"
     assert contributors == ["Ángel Carrión", "Traductora Ejemplo"]
 
+    # The translated page may repeat the original author in metadata and
+    # list the translator only in the article header (not in JSON-LD).
+    bylines = """
+      <meta name="author" content="Writer">
+      <div id="post-header-credit"><div class="avatar-credits-container">
+        <div class="contributor-name">
+          <a class="user-link" href="https://globalvoices.org/author/w/">Writer</a>
+          <a class="user-link" href="https://es.globalvoices.org/author/t/">Traductora Ejemplo</a>
+          <a class="user-link" href="https://example.org/author/x/">Unrelated</a>
+        </div>
+      </div></div>
+      <div class="contributor-name">
+        <a class="user-link" href="https://globalvoices.org/author/y/">Recommended</a>
+      </div>
+    """
+    assert parse_article_metadata("https://es.globalvoices.org/example/", bylines)[1] == [
+        "Writer", "Traductora Ejemplo",
+    ]
+
     def good_fetch(_url: str) -> FetchResult:
         return FetchResult("https://es.globalvoices.org/2012/07/06/example/", article_html)
 
@@ -129,6 +148,15 @@ def main() -> int:
         assert second == first and fetch_calls == 0
         assert second_report["summary"]["cacheHits"] == 2
         assert second_report["summary"]["networkAttempts"] == 0
+
+        old = root / "legacy-cache.jsonl"
+        old.write_text('{"cacheVersion":1}\n', encoding="utf-8")
+        try:
+            build_manifest(str(manifest_map), workers=1, fetcher=counted_fetch, cache_path=str(old))
+        except ValueError as exc:
+            assert "cache_epoch" in str(exc) and fetch_calls == 0
+        else:
+            raise AssertionError("an old cache may have omitted translator credits")
 
         assignments = {doc: shard_index_for_document(doc, 2) for doc in (spanish_doc, "en/2012_07_06_example_.xml")}
         assert set(assignments.values()) <= {0, 1}

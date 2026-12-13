@@ -69,7 +69,7 @@ def normalize_document(value: str) -> str:
     return re.sub(r"/+", "/", value).lstrip("/")
 
 
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 
 
 def shard_index_for_document(document: str, shard_count: int) -> int:
@@ -98,7 +98,10 @@ def load_cache(path: str | None) -> dict[str, dict[str, Any]]:
                 continue
             value = json.loads(line)
             if value.get("cacheVersion") != CACHE_VERSION:
-                continue
+                raise ValueError(
+                    f"{path}:{physical}: stale credit cache; preserve it for review and "
+                    "choose a fresh cache path or cache_epoch for an explicit new scan"
+                )
             document = normalize_document(str(value.get("document") or ""))
             outcome = value.get("outcome")
             if not document or outcome not in {"resolved", "unresolved"}:
@@ -187,6 +190,7 @@ class ArticleMetadataParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.canonical: str | None = None
         self.meta_authors: list[str] = []
+        self.credit_divs: list[tuple[bool, bool]] = []
         self.rel_author_depth = 0
         self.rel_author_text: list[str] = []
         self.rel_authors: list[str] = []
@@ -197,7 +201,12 @@ class ArticleMetadataParser(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         data = {k.lower(): (v or "") for k, v in attrs}
         tag = tag.lower()
-        if tag == "link":
+        if tag == "div":
+            in_header, in_name = self.credit_divs[-1] if self.credit_divs else (False, False)
+            in_header = in_header or data.get("id") == "post-header-credit"
+            in_name = in_name or (in_header and "contributor-name" in data.get("class", "").split())
+            self.credit_divs.append((in_header, in_name))
+        elif tag == "link":
             rel = {item.lower() for item in data.get("rel", "").split()}
             if "canonical" in rel and data.get("href"):
                 self.canonical = data["href"].strip()
@@ -209,7 +218,16 @@ class ArticleMetadataParser(HTMLParser):
                     self.meta_authors.append(name)
         elif tag == "a":
             rel = {item.lower() for item in data.get("rel", "").split()}
-            if "author" in rel:
+            # Translations use a separate visible contributor link, not rel=author.
+            # Do not credit avatars, recommendations or unrelated profile links.
+            href = data.get("href", "")
+            byline = (
+                self.credit_divs and self.credit_divs[-1][1]
+                and "user-link" in data.get("class", "").split()
+                and data.get("aria-hidden") != "true" and valid_globalvoices_url(href)
+                and urlparse(href).path.startswith("/author/")
+            )
+            if "author" in rel or byline:
                 self.rel_author_depth += 1
                 self.rel_author_text = []
         elif tag == "script" and data.get("type", "").lower() == "application/ld+json":
@@ -218,7 +236,9 @@ class ArticleMetadataParser(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
-        if tag == "a" and self.rel_author_depth:
+        if tag == "div" and self.credit_divs:
+            self.credit_divs.pop()
+        elif tag == "a" and self.rel_author_depth:
             name = _clean_name("".join(self.rel_author_text))
             if name:
                 self.rel_authors.append(name)
