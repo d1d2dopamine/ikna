@@ -24,6 +24,7 @@ jobs:
           python3 -B tools/catalog/test_knowledge_rebuild.py
           python3 -B tools/catalog/test_wikimatrix_stream_status.py
           python3 -B tools/catalog/test_globalvoices_attribution.py
+          python3 -B tools/catalog/test_pack_selected_preview.py
           python3 -B tools/check_localization.py
           python3 -B tools/check_design_parity.py
           python3 -B tools/check_classic_cards.py

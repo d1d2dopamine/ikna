@@ -53,7 +53,7 @@ SHA-256 of uncompressed JSONL:
 
 ## Knowledge pack check, not a release
 
-The current builder takes **candidate** rows, not the Part 10 selected rows.
+The original builder takes **candidate** rows, not the Part 10 selected rows.
 This separate smoke test uses the same filtered input in a fresh directory
 after the workflow's local policy step. It does not certify the Part 10 handoff.
 
@@ -145,3 +145,86 @@ credit fields; retaining and presenting attribution after installation is
 still required. The four-pair sample does not close the
 [full World scan](../completed/PART-9-FULL-PROVENANCE.md). No corpus,
 generated deck or user data is committed here.
+
+## Packing the reviewed selection
+
+The original builder and the Part 10 selector choose different words and
+examples. Do not send a reviewed selection back through the original
+candidate-only command and assume it reached the learner unchanged.
+
+Run this offline in a fresh directory with the same admitted candidate files,
+the **complete** selected output and its report. The tiny preview sample is
+not an input to the packer. This test is intentionally separate from release
+workflows and never replaces an existing output folder.
+
+```bash
+inputs=(stage/everyday.gz stage/knowledge.gz stage/world.gz)
+python3 tools/catalog/selection_experiment.py --candidates "${inputs[@]}" \
+  --learn en,ru --meanings es,ru,en --quality-policy boundary-diversity-v2 \
+  --staging stage/selection.db --selected-output reports/selected.jsonl.gz \
+  --json reports/selection.json --markdown reports/selection.md \
+  --preview reports/preview.jsonl.gz --preview-limit-per-deck 6
+python3 tools/catalog/pack_selected_preview.py --candidates "${inputs[@]}" \
+  --report reports/selection.json --selected reports/selected.jsonl.gz --out preview-packs
+python3 tools/catalog/meta_info.py --dir preview-packs --expect-build preview-packs/BUILD.json \
+  --json meta.json --markdown meta.md --samples-dir samples --sample-per-deck 20
+python3 tools/catalog/readiness_audit.py --meta-json meta.json --samples-dir samples \
+  --json readiness.json --markdown readiness.md
+```
+
+The packer checks both compressed and logical hashes, reuses the selector's
+frequency ordering and matches each context, translation and source record to
+the candidates. It resolves the complete target token in each sentence,
+keeping the original case at that position. Missing records, ambiguous spans
+and loss of examples at the byte cap stop the preview. The full selection
+remains the audit record for all origins. Pack entries carry the selected
+source references, including article and translation credits for World.
+The index declares `publicationSafe: false`; the publisher refuses that
+index before looking up a release.
+
+### Bounded test on 2026-12-13
+
+- Everyday: the first 2,000 reciprocal English/Spanish links among the
+  first 2,200 English links from the [Tatoeba per-language exports](https://downloads.tatoeba.org/exports/per_language/)
+  dated 2026-12-12. Join both detailed sentence files by ID; keep contributors
+  and both link directions. The English-to-Spanish adapter emitted 1,999
+  rows. This checks the source path, not a replacement for the pinned full pool.
+- Knowledge: the filtered English/Russian sample above, in both directions.
+- World: the four article pairs above. All eight pages resolved; only
+  credited rows went into the test.
+
+SHA-256 of uncompressed candidate JSONL, then the selected membership JSONL:
+
+| Input | SHA-256 |
+| --- | --- |
+| Everyday | `6ed0dca54f1faa100dd647d792af121eecc70645074fc0b01db0f4d8f3c4c3ad` |
+| Knowledge | `865130d687310d297a1456ca2d9d9e1a80ce1afe8052ff2247a869c977dd0f8d` |
+| World | `e740fef5f70e80c2a8b2b4d591ecb0c43b9bef3a5e334b3d99d62c3684eb2f4c` |
+| Selected | `eba6b3a1f8cbf3c89d28ddcc38ea2c8cade8a8071c4ecfa48b3019916952b88f` |
+
+| Collection | Decks | Selected and packed memberships | Examples |
+| --- | ---: | ---: | ---: |
+| Everyday | 2 | 1,083 | 1,705 |
+| Knowledge | 5 | 4,846 | 6,811 |
+| World | 2 | 989 | 1,455 |
+
+The original command built 5,755 memberships from the same candidates.
+Compared by deck and target, it omitted 5,312 selected memberships and
+included 4,149 others. The preview matched all 6,918 memberships in order
+and all 9,971 examples. They represent 6,080 distinct targets, not 6,918
+separate learning histories. The structural audit warned only about seven
+decks under 1,000 targets. None were padded.
+
+A local JVM harness used the shared index checks, collection filters,
+`decodeCatalogDeckBytes` and `PackLoader.importJsonl`. A recording DAO
+captured 6,918 memberships and 9,971 contexts; no rows were skipped. A
+single-byte change in each of the nine compressed files was rejected.
+For the first-card check the harness passed the imported rows to
+`catalogueStart` with a controlled equal-difficulty prior. Across 32 seeds
+per deck, each six-card draw stayed within twelve eligible positions,
+replayed with the same seed and left shared slots and started packs alone.
+
+This is not Room persistence, a phone test, a check of every translation or
+a public catalogue. Broader source review and visible attribution in the
+client remain separate work. Offline regression:
+`python3 tools/catalog/test_pack_selected_preview.py`.

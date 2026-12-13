@@ -576,7 +576,7 @@ def source_family_dict(policy) -> dict[str, Any]:
     }
 
 
-def build(args: argparse.Namespace) -> dict[str, Any]:
+def build(args: argparse.Namespace, *, selection=None) -> dict[str, Any]:
     learn = [part.strip().lower() for part in args.learn.split(",") if part.strip()]
     meanings = [part.strip().lower() for part in args.meanings.split(",") if part.strip()]
     unsupported = (set(learn) - set(core.LEARNABLE)) | (set(meanings) - set(core.MEANINGS))
@@ -590,7 +590,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     staging = Path(args.staging or (out / ".catalogue-v2.sqlite3"))
-    stage_stats = stage_candidates(args.candidates, staging)
+    stage_stats = (selection.stage if selection else stage_candidates)(args.candidates, staging)
     print("staged: " + json.dumps(stage_stats, sort_keys=True), flush=True)
 
     registry = SourceRegistry.load(args.registry)
@@ -609,18 +609,21 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     output_contexts: set[tuple[str, str]] = set()
     output_targets: set[tuple[str, str]] = set()
     try:
-        mixed = db.execute(
-            "SELECT collection,lang,meaning_lang,COUNT(DISTINCT source_family) "
-            "FROM candidate GROUP BY collection,lang,meaning_lang HAVING COUNT(DISTINCT source_family)>1"
-        ).fetchall()
-        if mixed:
-            raise ValueError(
-                "v2 builder currently requires one active source family per collection/pair; "
-                "merge policy must be specified before mixing sources: %s" % (mixed[:5],)
-            )
-        pair_rows = db.execute(
-            "SELECT DISTINCT collection,lang,meaning_lang,source_family FROM candidate ORDER BY collection,lang,meaning_lang"
-        ).fetchall()
+        if selection:
+            pair_rows = [(*key, family) for key, family in sorted(selection.pairs.items())]
+        else:
+            mixed = db.execute(
+                "SELECT collection,lang,meaning_lang,COUNT(DISTINCT source_family) "
+                "FROM candidate GROUP BY collection,lang,meaning_lang HAVING COUNT(DISTINCT source_family)>1"
+            ).fetchall()
+            if mixed:
+                raise ValueError(
+                    "v2 builder currently requires one active source family per collection/pair; "
+                    "merge policy must be specified before mixing sources: %s" % (mixed[:5],)
+                )
+            pair_rows = db.execute(
+                "SELECT DISTINCT collection,lang,meaning_lang,source_family FROM candidate ORDER BY collection,lang,meaning_lang"
+            ).fetchall()
         rank_cache: dict[tuple[str, str], dict[str, int]] = {}
         for collection, lang, meaning_lang, source_family in pair_rows:
             if lang not in learn or meaning_lang not in meanings or lang == meaning_lang:
@@ -632,7 +635,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             key = (collection, lang)
             if key not in rank_cache:
                 print("ranking %s/%s" % key, flush=True)
-                rank_cache[key] = build_ranks(db, collection, lang)
+                rank_cache[key] = (selection.ranks if selection else build_ranks)(db, collection, lang)
             ranks = rank_cache[key]
             if not ranks:
                 continue
@@ -642,48 +645,51 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             pair_stats = Counter()
             transcriber = phonetics_for(lang)
 
-            # Pass 1: choose unique learning targets with the mature v1 sieve.
-            # A repeated exact target is not another card.
-            for row in pair_candidates(db, collection, lang, meaning_lang):
-                made = make_context(
-                    row, lang, ranks, targets_by_level, seen_contexts,
-                    args.max_deck, args.contexts_per_target, args.function_top,
-                    transcriber, morphology, pair_stats, policy, existing_only=False,
-                )
-                if made is None:
-                    continue
-                level, tid, context = made
-                seen_contexts[tid].add(context["contextId"])
-                targets_by_level[level][tid] = new_target_group(tid, context, transcriber, pair_stats)
-                if all(len(targets_by_level[level]) >= args.max_deck for level in core.LEVELS):
-                    break
-
-            # Pass 2: revisit the same corpus only to attach unseen natural
-            # contexts to targets already selected above. No scheduling unit is
-            # created in this pass.
-            if args.contexts_per_target > 1:
-                open_targets = {
-                    tid
-                    for groups in targets_by_level.values()
-                    for tid, group in groups.items()
-                    if 1 + len(group.get("contexts", [])) < args.contexts_per_target
-                }
+            if selection:
+                targets_by_level = selection.groups(db, collection, lang, meaning_lang, policy, ranks)
+            else:
+                # Pass 1: choose unique learning targets with the mature v1 sieve.
+                # A repeated exact target is not another card.
                 for row in pair_candidates(db, collection, lang, meaning_lang):
-                    if not open_targets:
-                        break
                     made = make_context(
                         row, lang, ranks, targets_by_level, seen_contexts,
                         args.max_deck, args.contexts_per_target, args.function_top,
-                        transcriber, morphology, pair_stats, policy, existing_only=True,
+                        transcriber, morphology, pair_stats, policy, existing_only=False,
                     )
                     if made is None:
                         continue
                     level, tid, context = made
                     seen_contexts[tid].add(context["contextId"])
-                    group = targets_by_level[level][tid]
-                    add_context_to_group(group, context, transcriber, pair_stats)
-                    if 1 + len(group.get("contexts", [])) >= args.contexts_per_target:
-                        open_targets.discard(tid)
+                    targets_by_level[level][tid] = new_target_group(tid, context, transcriber, pair_stats)
+                    if all(len(targets_by_level[level]) >= args.max_deck for level in core.LEVELS):
+                        break
+
+                # Pass 2: revisit the same corpus only to attach unseen natural
+                # contexts to targets already selected above. No scheduling unit is
+                # created in this pass.
+                if args.contexts_per_target > 1:
+                    open_targets = {
+                        tid
+                        for groups in targets_by_level.values()
+                        for tid, group in groups.items()
+                        if 1 + len(group.get("contexts", [])) < args.contexts_per_target
+                    }
+                    for row in pair_candidates(db, collection, lang, meaning_lang):
+                        if not open_targets:
+                            break
+                        made = make_context(
+                            row, lang, ranks, targets_by_level, seen_contexts,
+                            args.max_deck, args.contexts_per_target, args.function_top,
+                            transcriber, morphology, pair_stats, policy, existing_only=True,
+                        )
+                        if made is None:
+                            continue
+                        level, tid, context = made
+                        seen_contexts[tid].add(context["contextId"])
+                        group = targets_by_level[level][tid]
+                        add_context_to_group(group, context, transcriber, pair_stats)
+                        if 1 + len(group.get("contexts", [])) >= args.contexts_per_target:
+                            open_targets.discard(tid)
 
             pair_target_count = sum(len(groups) for groups in targets_by_level.values())
             pair_context_count = sum(
@@ -848,6 +854,11 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 "targetIdentityAffected": False,
                 "datasets": morphology_public,
             }
+
+        if selection:
+            selection.verify(decks)
+            index["publicationSafe"] = False
+            index["selectedSha256"] = selection.material["sha256"]
 
         raw = json.dumps(index, ensure_ascii=False, indent=2) + "\n"
         if len(raw.encode("utf-8")) > MAX_INDEX_BYTES:

@@ -5,6 +5,10 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Three-collection preview.** Ikna can now build test decks from the exact
+  list chosen for review. The previous packer chose words a second time.
+  The new check preserves examples and credits, and refuses to publish
+  this preview. [What passed](docs/planned/CATALOGUE-V2-COLLECTIONS.md#packing-the-reviewed-selection).
 - **World preview.** The builder now keeps credits for authors and
   translators on the actual examples, including alternatives. The check
   rejects missing credits and unrelated article links. [Trial and limits](docs/planned/CATALOGUE-V2-COLLECTIONS.md#world-bounded-englishspanish-check).

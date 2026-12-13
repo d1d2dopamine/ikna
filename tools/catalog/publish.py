@@ -294,6 +294,12 @@ def main():
         print("no such folder: %s" % args.dir, flush=True)
         return 2
 
+    index_path = os.path.join(args.dir, INDEX)
+    if os.path.isfile(index_path):
+        with open(index_path, encoding="utf-8") as handle:
+            if json.load(handle).get("publicationSafe") is False:
+                print("refusing to publish a preview catalogue", flush=True)
+                return 2
     names = local_files(args.dir)
     if not names:
         print("nothing to publish in %s" % args.dir, flush=True)
