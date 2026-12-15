@@ -163,8 +163,10 @@ thousand is a supply that lasts years rather than a backlog that has to be faced
 `.jsonl` packs from `tools/genpack` still import unchanged; the format is
 recognised from the text rather than from the file name. The file picker no longer
 offers photos and video — it used to ask for `*/*`, which meant the app would
-happily read a two-gigabyte video into a string and die. Anything above four
-megabytes is refused before it is opened.
+happily read a two-gigabyte video into a string and die. Android rejects files
+above four MiB before opening them if the provider reports their size. If that
+size is missing or stale, the import still stops reading once it finds the
+first byte over the limit. This applies to new decks and to adding to a deck.
 
 ## The fourth column: where the card came from
 

@@ -119,23 +119,20 @@ fun DeckScreen(
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val size = sizeOf(context, uri)
-            if (size != null && size > MAX_FILE_BYTES) {
-                note = S.t("add.018")
-                return@launch
-            }
             adding = true
-            val read = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)
-                        ?.bufferedReader()?.use { it.readText() }
-                }.getOrNull()
+            val read = when (val file = readPickedDeck(context, uri)) {
+                is DeckFileRead.Ready -> file
+                DeckFileRead.TooLarge, DeckFileRead.Unreadable -> {
+                    note = S.t(if (file == DeckFileRead.TooLarge) "add.018" else "add.019")
+                    adding = false
+                    return@launch
+                }
             }
-            val report = if (read == null) null else withContext(Dispatchers.IO) {
+            val report = withContext(Dispatchers.IO) {
                 runCatching {
                     container.deckRepository.importText(
-                        fileName = displayName(context, uri),
-                        text = read,
+                        fileName = read.name,
+                        text = read.text,
                         fallbackTitle = S.t("deckrepo.001"),
                         appendTo = deckId
                     )

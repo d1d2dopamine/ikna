@@ -5,6 +5,9 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Large Android deck files.** Import stops at the four MiB limit even if the
+  file picker gives no size. The app shows the existing size message instead
+  of reading the entire file into memory.
 - **Text deck imports.** In `İstanbul: YOL.`, a card for `yol` could
   highlight `OL.` and give no credit to the word. Android and desktop now
   use the original sentence for both ends of the highlight. Existing decks

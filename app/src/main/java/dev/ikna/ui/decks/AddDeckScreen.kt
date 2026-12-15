@@ -2,9 +2,7 @@ package dev.ikna.ui.decks
 
 import dev.ikna.ui.text.S
 
-import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -172,24 +170,14 @@ fun AddDeckScreen(
 	) { uri: Uri? ->
 		if (uri == null) return@rememberLauncherForActivityResult
 		scope.launch {
-			val size = sizeOf(context, uri)
-			if (size != null && size > MAX_FILE_BYTES) {
-				note = S.t("add.018")
-				return@launch
-			}
 			busy = true
-			val read = withContext(Dispatchers.IO) {
-				runCatching {
-					context.contentResolver.openInputStream(uri)
-						?.bufferedReader()?.use { it.readText() }
-				}.getOrNull()
-			}
+			val read = readPickedDeck(context, uri)
 			busy = false
-			if (read == null) {
-				note = S.t("add.019")
-				return@launch
+			when (read) {
+				is DeckFileRead.Ready -> install(read.name, read.text)
+				DeckFileRead.TooLarge -> note = S.t("add.018")
+				DeckFileRead.Unreadable -> note = S.t("add.019")
 			}
-			install(displayName(context, uri), read)
 		}
 	}
 
@@ -710,50 +698,11 @@ fun AddDeckScreen(
 /** One line of the four-line instruction, with the bar the rest of the app uses. */
 
 
-/**
- * The import, said out loud.
- *
- * Three shapes: nothing landed, some landed, all landed. The first one is the
- * only one that matters, and it is the one the old screen could not describe:
- * it now names the line and what was wrong with it, which is usually enough to
- * see that a model added a heading row or answered in two columns.
- */
-internal fun displayName(context: Context, uri: Uri): String {
-	context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-		val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-		if (index >= 0 && cursor.moveToFirst()) {
-			cursor.getString(index)?.let { return it }
-		}
-	}
-	return uri.lastPathSegment ?: "deck.txt"
-}
-
-/**
- * How big the file is before a single byte of it is read.
- *
- * The import reads the whole file into one string, which is fine for a deck and
- * fatal for a video. The picker no longer offers videos, but a file can still be
- * handed to the app by a file manager, and a phone with 200MB of headroom does
- * not survive being asked to hold a 2GB string.
- */
-internal fun sizeOf(context: Context, uri: Uri): Long? {
-	context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-		val index = cursor.getColumnIndex(OpenableColumns.SIZE)
-		if (index >= 0 && cursor.moveToFirst() && !cursor.isNull(index)) {
-			return cursor.getLong(index)
-		}
-	}
-	return null
-}
-
 private const val PROMPT_ASSET = "prompt/deck_prompt.txt"
 
 /** The same thing for a deck that is not about a language. */
 private const val SUBJECT_ASSET = "prompt/subject_prompt.txt"
 private const val PROMPT_FILE = "ikna-deck-prompt.txt"
-
-/** Four megabytes is around forty thousand cards: far more than a deck ever is. */
-internal const val MAX_FILE_BYTES = 4L * 1024L * 1024L
 
 /**
  * The same ceiling for the field, in characters rather than bytes -- which it

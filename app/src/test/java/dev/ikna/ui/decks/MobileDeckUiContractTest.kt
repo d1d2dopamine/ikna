@@ -27,6 +27,16 @@ class MobileDeckUiContractTest {
     }
 
     @Test
+    fun bothFilePickersUseTheBoundedDocumentReader() {
+        for (screen in listOf("AddDeckScreen.kt", "DeckScreen.kt")) {
+            val source = androidSource(screen)
+            assertTrue(source.contains("readPickedDeck(context, uri)"))
+            assertTrue(source.contains("DeckFileRead.TooLarge"))
+            assertFalse(source.contains("contentResolver.openInputStream(uri)"))
+        }
+    }
+
+    @Test
     fun `shared row preserves the compact mark while text and touch targets can grow`() {
         val android = androidSource("DecksScreen.kt")
         val shared = sharedSource("DeckList.kt")
