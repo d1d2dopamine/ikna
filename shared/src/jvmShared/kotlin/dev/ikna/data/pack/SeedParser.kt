@@ -323,8 +323,9 @@ object SeedFormat {
             // continue instead of restarting, so a second portion cannot
             // overwrite the first card by card.
             val position = startIndex + index + 1
-            val start = spanOf(row.sentence, row.phrase) ?: 0
-            val end = start + row.phrase.length
+            val span = requireNotNull(targetSpan(row.sentence, row.phrase))
+            val start = span.first
+            val end = span.last + 1
             PackChunk(
                 id = packId + "-" + position.toString().padStart(4, '0'),
                 text = row.phrase,
@@ -378,15 +379,31 @@ object SeedFormat {
      *
      * Exact match first, then case-insensitive, because a phrase at the start of
      * its own example sentence is capitalised there and lower case in the column,
-     * which is correct writing rather than a mistake. The span keeps the
-     * sentence's own characters either way, since both matches have the same
-     * length.
+     * which is correct writing rather than a mistake.
      */
-    fun spanOf(sentence: String, phrase: String): Int? {
+    fun spanOf(sentence: String, phrase: String): Int? = targetSpan(sentence, phrase)?.first
+
+    private fun targetSpan(sentence: String, phrase: String): IntRange? {
         val exact = sentence.indexOf(phrase)
-        if (exact >= 0) return exact
-        val loose = sentence.lowercase().indexOf(phrase.lowercase())
-        return if (loose >= 0) loose else null
+        if (exact >= 0) return exact until exact + phrase.length
+
+        val lowerSentence = sentence.lowercase()
+        val lowerPhrase = phrase.lowercase()
+        val start = lowerSentence.indexOf(lowerPhrase)
+        if (start < 0) return null
+        val end = start + lowerPhrase.length
+        if (lowerSentence.length == sentence.length) return start until end
+
+        // İ becomes i plus a combining dot. Map both edges back to the
+        // original sentence, even when the expansion is inside the phrase.
+        var lowerOffset = 0
+        var originalStart = -1
+        for ((index, char) in sentence.withIndex()) {
+            if (lowerOffset == start) originalStart = index
+            lowerOffset += char.lowercase().length
+            if (lowerOffset >= end) return if (originalStart >= 0) originalStart..index else null
+        }
+        return null
     }
 
     /**

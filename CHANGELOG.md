@@ -5,6 +5,22 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Text deck imports.** In `İstanbul: YOL.`, a card for `yol` could
+  highlight `OL.` and give no credit to the word. Android and desktop now
+  use the original sentence for both ends of the highlight. Existing decks
+  and review history are not rewritten.
+  [Import checks](docs/contracts/DECKS.md#the-format)
+- **Adding text to an existing deck.** If the deck already has `Hang on`,
+  importing `hang on` no longer creates a second card with its own progress.
+  Retrying a file with nothing new leaves the deck unchanged.
+  [Import rules](docs/contracts/DECKS.md#the-deck-screen)
+- **Study day after a clock change.** The daily plan now rolls over at the
+  configured local hour even when the clocks change overnight. Answers near
+  that hour count toward the correct day's plan. Saved history is not rewritten.
+  [Study-day rules](docs/contracts/GOVERNOR.md#day-boundary)
+- **Profile deck progress.** Opening a lesson no longer makes unanswered cards
+  look studied. A first answer adds to progress, and undoing it removes that
+  credit without removing the card from the deck or rewriting the journal.
 - **Starting a lesson on Android.** Ikna now reads the study queue once
   and draws deck marks without recounting every installed card. When you
   switch back to an unchanged lesson, it checks your place without reloading

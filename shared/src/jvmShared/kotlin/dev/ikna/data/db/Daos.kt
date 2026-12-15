@@ -360,11 +360,13 @@ interface ChunkDao {
     )
     suspend fun decksWithCounts(minStability: Double): List<DeckWithCounts>
 
+    /** Count studied cards as the profile's maturity chart does, not from an initial estimate. */
     @Query(
         "SELECT pc.packId, COUNT(*) AS total, " +
             "COUNT(CASE WHEN c.stability >= :matureStability THEN 1 END) AS known, " +
             "COUNT(CASE WHEN c.stability >= :studiedStability THEN 1 END) AS studied " +
             "FROM pack_chunks pc LEFT JOIN cards c ON c.chunkId = pc.chunkId AND c.level = 0 " +
+            "AND c.isNew = 0 AND c.reps > 0 " +
             "GROUP BY pc.packId"
     )
     suspend fun deckProgressCounts(matureStability: Double, studiedStability: Double): List<DeckProgressCounts>

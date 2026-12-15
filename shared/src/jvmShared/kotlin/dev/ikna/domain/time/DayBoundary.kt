@@ -26,27 +26,33 @@ class DayBoundary(
 ) {
 
     /** The calendar day a moment belongs to. */
-    fun date(ts: Long): LocalDate =
-        Instant.ofEpochMilli(ts).atZone(zone).minusHours(startHour.toLong()).toLocalDate()
+    fun date(ts: Long): LocalDate {
+        val instant = Instant.ofEpochMilli(ts)
+        var day = instant.atZone(zone).toLocalDate()
+        while (instant.isBefore(startOn(day))) day = day.minusDays(1)
+        return day
+    }
 
     /** That day as the `yyyy-MM-dd` key used by every stats table. */
     fun key(ts: Long): String = FORMAT.format(date(ts))
 
     /** The moment that day began, in epoch millis. */
-    fun startOfDay(ts: Long): Long =
-        date(ts).atStartOfDay(zone).plusHours(startHour.toLong()).toInstant().toEpochMilli()
+    fun startOfDay(ts: Long): Long = startOn(date(ts)).toEpochMilli()
 
     /** The moment the following study day begins, DST-safe via local calendar arithmetic. */
-    fun nextDayStart(ts: Long): Long =
-        date(ts).plusDays(1).atStartOfDay(zone).plusHours(startHour.toLong()).toInstant().toEpochMilli()
+    fun nextDayStart(ts: Long): Long = startOn(date(ts).plusDays(1)).toEpochMilli()
+
+    // Resolve the wall-clock hour before converting to an instant. Adding
+    // elapsed hours to midnight shifts the boundary on a clock-change day.
+    private fun startOn(day: LocalDate): Instant = day.atTime(startHour, 0).atZone(zone).toInstant()
 
     /**
      * The stretch where no new material is handed out: from the cutoff in the
      * evening until the day rolls over. Reviews are never blocked.
      */
     fun isNight(ts: Long, cutoffHour: Int): Boolean {
-        val hour = Instant.ofEpochMilli(ts).atZone(zone).hour
-        return hour >= cutoffHour || hour < startHour
+        val local = Instant.ofEpochMilli(ts).atZone(zone)
+        return local.hour >= cutoffHour || local.toInstant().isBefore(startOn(local.toLocalDate()))
     }
 
     private companion object {

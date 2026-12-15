@@ -104,6 +104,46 @@ class SeedParserTest {
 	}
 
 	@Test
+	fun caseInsensitiveMatchKeepsTheOriginalWordAndWeightAfterDottedI() {
+		val parse = SeedFormat.parse("yol | İstanbul: YOL. | дорога")
+		val chunk = SeedFormat.chunks("user-turkish", parse.rows).single()
+		assertEquals("YOL", chunk.context.substring(chunk.targetStart, chunk.targetEnd))
+		assertEquals(listOf("YOL"), chunk.tokens.filter { it.isContent }.map { it.surface })
+	}
+
+	@Test
+	fun finalPhraseAfterDottedCapitalsEndsAtTheOriginalSentenceBoundary() {
+		val parse = SeedFormat.parse("yol | İstanbul, İzmir: YOL | дорога")
+		val chunk = SeedFormat.chunks("user-turkish", parse.rows).single()
+		assertEquals(chunk.context.length, chunk.targetEnd)
+		assertEquals("YOL", chunk.context.substring(chunk.targetStart, chunk.targetEnd))
+	}
+
+	@Test
+	fun exactSpellingStillWinsOverAnEarlierCaseInsensitiveMatch() {
+		val text = "İzmir: YOL, yol"
+		assertEquals(text.lastIndexOf("yol"), SeedFormat.spanOf(text, "yol"))
+	}
+
+	@Test
+	fun targetWidthComesFromTheSentenceRatherThanTheTypedPhrase() {
+		// The same letter occupies one or two UTF-16 positions in the original text.
+		for ((phrase, word) in listOf("i\u0307" to "İ", "İ" to "i\u0307")) {
+			val parse = SeedFormat.parse("$phrase | Harf: $word. | буква")
+			val chunk = SeedFormat.chunks("user-turkish", parse.rows).single()
+			assertEquals(word, chunk.context.substring(chunk.targetStart, chunk.targetEnd))
+			assertEquals(listOf(word), chunk.tokens.filter { it.isContent }.map { it.surface })
+		}
+	}
+
+	@Test
+	fun shiftedMatchKeepsTheSameCaseRulesAsAnOrdinarySentence() {
+		val text = "İzmir: sınır, SINIR"
+		assertEquals(text.indexOf("SINIR"), SeedFormat.spanOf(text, "sinir"))
+		assertNull(SeedFormat.spanOf("İzmir: sınır", "sinir"))
+	}
+
+	@Test
 	fun tooLongIsRefused() {
 		val long = "a".repeat(SeedFormat.MAX_SENTENCE + 1)
 		val parse = SeedFormat.parse("a | " + long + " | буква")

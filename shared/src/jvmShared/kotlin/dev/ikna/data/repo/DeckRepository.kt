@@ -344,16 +344,15 @@ class DeckRepository(
         val importLanguage = if (inferLanguage && into == null && deckLang == NO_LANG) {
             detectDeckLanguage(parse.rows.map { it.sentence }) ?: NO_LANG
         } else deckLang
-        // Portions overlap. A row whose phrase is already in the deck is skipped
-        // rather than added again under a new id, because a duplicate card is a
-        // card whose history is split in two.
+        // Match SeedFormat.parse: differences in case don't make a new card.
+        // Overlapping portions must not split one phrase's review history.
         val rows = if (into == null) parse.rows else {
-            val known = chunkDao.chunksForPack(packId).mapTo(HashSet()) { it.text }
-            parse.rows.filterNot { known.contains(it.phrase) }
+            val known = chunkDao.chunksForPack(packId).mapTo(HashSet()) { it.text.lowercase() }
+            parse.rows.filterNot { it.phrase.lowercase() in known }
         }
         val skipped = parse.problems.size + (parse.rows.size - rows.size)
-        if (stagedAiImport && rows.isEmpty()) {
-            return DeckImport(packId, 0, skipped, parse.problems.firstOrNull(), stagedAiImport = true)
+        if (rows.isEmpty() && (into != null || stagedAiImport)) {
+            return DeckImport(packId, 0, skipped, parse.problems.firstOrNull(), stagedAiImport = stagedAiImport)
         }
         val result = packLoader.importChunks(
             packId = packId,

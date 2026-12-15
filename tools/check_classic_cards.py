@@ -78,6 +78,22 @@ class ClassicDaoTests(unittest.TestCase):
                 self.assertTrue(levels)
                 self.assertEqual({0}, set(levels))
 
+    def test_deck_profile_counts_actual_answers_not_seeded_stability(self):
+        # A freshly scheduled card already has a stability estimate. Even a
+        # high estimate and an archived schedule don't make it an answer.
+        self.db.execute("UPDATE cards SET isNew=1, reps=0, lastReviewAt=NULL, stability=30 WHERE level=0")
+        def progress():
+            return self.query("deckProgressCounts", matureStability=21, studiedStability=0.001).fetchone()
+
+        self.assertEqual(("p", 3, 0, 0), progress())
+        self.db.execute("UPDATE cards SET isNew=0, reps=1, lastReviewAt=100, stability=3 WHERE chunkId='c0' AND level=0")
+        self.assertEqual(("p", 3, 0, 1), progress())
+        self.db.execute("UPDATE cards SET isNew=0, reps=8, lastReviewAt=100 WHERE chunkId='c1' AND level=0")
+        self.assertEqual(("p", 3, 1, 2), progress())
+        # Undo restores the card's new state without removing its deck membership.
+        self.db.execute("UPDATE cards SET isNew=1, reps=0, lastReviewAt=NULL, stability=30 WHERE chunkId='c0' AND level=0")
+        self.assertEqual(("p", 3, 1, 1), progress())
+
     def test_amnesty_does_not_rewrite_archived_schedules(self):
         before = self.db.execute("SELECT * FROM cards WHERE level != 0 ORDER BY chunkId,level").fetchall()
         self.assertEqual(1, self.query("moveOverdueToAmnesty", threshold=20).rowcount)

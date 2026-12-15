@@ -197,7 +197,12 @@ late-night sessions short and low-friction so study does not eat into sleep), no
 pre-sleep encoding weakens overnight memory consolidation (Rasch & Born, 2013; Payne et al., 2012).
 
 The arithmetic lives in `dev.ikna.domain.time.DayBoundary`, which has no Android dependency and is
-covered by `DayBoundaryTest` — date maths is easy to get subtly wrong and cheap to test.
+covered by `DayBoundaryTest`. When the clocks change, 04:00 means 04:00 in the
+device's zone, not four elapsed hours after midnight. The same boundary selects
+the plan and the journal query window. `StudyDayProgressTest` verifies that an
+answer just before the boundary stays on the old plan and an answer at the
+boundary completes the new plan. The fix does not migrate stored review rows or
+rebuild old daily totals.
 
 It is also where intervals land. A due time is the start of the study day the interval falls in, not
 the clock time of the answer plus the interval: otherwise a card answered at 23:00 comes back at

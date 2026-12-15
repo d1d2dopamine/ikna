@@ -136,6 +136,13 @@ The phrase has to appear inside the sentence, because the sentence *is* the card
 and the phrase is the part of it being learned. Everything else — the token split,
 the character offsets, the frequency order — is worked out on import.
 
+Exact spelling wins. If only case differs, the match still points into the
+original sentence: converting `İ` to lowercase adds a combining dot and can
+shift both ends of the matched word. The JVM tests cover that shift, a
+word at the end of the line, and both spellings of dotted i. A separate
+in-memory check followed the import through `DeckRepository.importText`
+and `PackLoader` up to the database calls, not a phone or a real database.
+
 Tabs are accepted instead of bars, for text pasted out of a spreadsheet.
 
 What the importer forgives, because a language model writes it and it is not the
@@ -262,13 +269,22 @@ Tapping a deck's name opens it. Tapping the rest of the row starts a session.
   becoming another deck with the same name: the button, then the file. The deck
   keeps its own name and its own language, card ids continue from what it already
   holds rather than restarting, and rows whose phrase is already in the deck are
-  skipped -- portions overlap, and a duplicate card is a card whose history is
-  split in two.
+  skipped, even if they differ only in capitalisation. The original card keeps
+  its wording, schedule and review history. A batch that adds nothing doesn't
+  rewrite the deck.
 - **Send.** Writes the deck back out as the same three-column text and hands it to
   the share sheet, so a deck made on one phone imports on another.
 - **Delete.** Two taps on one button. The cards and the schedule go; the answers
   stay, because the review log is append-only and a deck deleted in a bad mood
   should not take four months of history with it.
+
+### Decks in Profile
+
+The Profile counts a card as studied or mature only after a recorded answer,
+not just because the scheduler put it in a plan with an initial stability
+estimate. If Undo restores an unanswered state, the card stays in the deck
+total but no longer counts as studied. This is separate from the Decks screen's
+since-install progress.
 
 ## Building a pack offline
 

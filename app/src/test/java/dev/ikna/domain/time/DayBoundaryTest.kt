@@ -50,6 +50,26 @@ class DayBoundaryTest {
     }
 
     @Test
+    fun `spring clock change keeps the local four am boundary`() {
+        val start = at(2026, 3, 29, 4)
+        assertEquals("2026-03-28", boundary.key(start - 1))
+        assertEquals("2026-03-29", boundary.key(start))
+        assertEquals(start, boundary.nextDayStart(start - 1))
+        assertEquals(start, boundary.startOfDay(start))
+        assertEquals(23 * 3_600_000L, start - boundary.startOfDay(start - 1))
+    }
+
+    @Test
+    fun `autumn clock change does not start the study day at three`() {
+        val start = at(2026, 10, 25, 4)
+        assertEquals("2026-10-24", boundary.key(start - 1))
+        assertEquals("2026-10-25", boundary.key(start))
+        assertEquals(start, boundary.nextDayStart(start - 1))
+        assertEquals(start, boundary.startOfDay(start))
+        assertEquals(25 * 3_600_000L, start - boundary.startOfDay(start - 1))
+    }
+
+    @Test
     fun `a midnight boundary would have split that same evening in two`() {
         val midnight = DayBoundary(startHour = 0, zone = zone)
         assertNotEquals(

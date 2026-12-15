@@ -7,10 +7,19 @@ import dev.ikna.data.db.PackEntity
 import dev.ikna.data.db.ReviewEntity
 import dev.ikna.data.db.StudyAnswerRow
 import dev.ikna.data.db.openIknaDatabase
+import dev.ikna.data.repo.ComponentRepository
+import dev.ikna.data.repo.LearningRepository
 import dev.ikna.data.repo.ProfileDeckProgress
 import dev.ikna.data.repo.ProfileLanguageSummary
 import dev.ikna.data.repo.StatsExportFormat
 import dev.ikna.data.repo.StudyStatsRepository
+import dev.ikna.domain.fsrs.ComponentPrior
+import dev.ikna.domain.fsrs.Rating
+import dev.ikna.domain.fsrs.Scheduler
+import dev.ikna.domain.governor.ChunkSelector
+import dev.ikna.domain.governor.GovernorConfig
+import dev.ikna.domain.session.Level
+import dev.ikna.domain.session.SessionCard
 import java.nio.file.Files
 import java.time.Instant
 import java.time.ZoneId
@@ -273,6 +282,44 @@ class StudyStatsRepositoryTest {
             assertEquals(listOf("a", "b", "c"), insights.recentLearned.map { it.text })
             assertEquals(cards.sortedBy { it.chunkId }.sumOf { it.stability } / cards.size,
                 insights.avgStabilityDays, 0.0)
+        } finally { db.close(); home.deleteRecursively() }
+    }
+
+    @Test fun schedulingDoesNotCountAsStudyAndFirstAnswerCanBeUndone() = runBlocking {
+        val home = Files.createTempDirectory("ikna-dev-stats-first-answer-").toFile()
+        val db = openIknaDatabase(home.resolve("disposable.db"))
+        try {
+            val packId = "test-deck"
+            val chunks = (1..5).map { n ->
+                ChunkEntity("test-card-$n", packId, "en", "test", "This is a test.", "example", 10, 14, n)
+            }
+            val dao = db.chunkDao()
+            dao.upsertPack(PackEntity(packId, 1, "en", chunks.size, now, "Test deck"))
+            dao.insertChunksIgnore(chunks)
+            dao.upsertPackChunks(chunks.map { PackChunkEntity(packId, it.id, it.freqRank) })
+
+            val config = GovernorConfig()
+            val scheduler = Scheduler(dayStartHour = config.dayStartHour)
+            val fresh = chunks.map { scheduler.introduce(it.id, 0, ComponentPrior(0.0, 1, emptyList()), now) }
+            db.cardDao().upsertAll(fresh)
+            val learning = LearningRepository(
+                db, db.cardDao(), dao, db.reviewDao(), db.statsDao(), db.governorDao(), db.planDao(),
+                db.browseDao(), ComponentRepository(db.componentDao(), dao, db.reviewDao(), db),
+                scheduler, ChunkSelector(), config
+            )
+            val stats = StudyStatsRepository(db, config.dayStartHour)
+            suspend fun deckProgress() = stats.load(now + 3_000, ZoneId.of("UTC")).insights.topDecks.single()
+
+            assertEquals(ProfileDeckProgress("Test deck", 0, 5, 0, "en"), deckProgress())
+            assertEquals(0L, db.reviewDao().rawCount())
+
+            val presented = SessionCard(fresh.first(), chunks.first(), Level.RECOGNITION, fromAmnesty = false)
+            learning.answer(presented, Rating.GOOD, 800, now + 1_000)
+            assertEquals(ProfileDeckProgress("Test deck", 0, 5, 1, "en"), deckProgress())
+
+            assertEquals(presented.card.key, learning.undoLast(now + 2_000))
+            assertEquals(ProfileDeckProgress("Test deck", 0, 5, 0, "en"), deckProgress())
+            assertEquals(2L, db.reviewDao().rawCount())
         } finally { db.close(); home.deleteRecursively() }
     }
 
