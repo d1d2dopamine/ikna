@@ -273,7 +273,9 @@ Tapping a deck's name opens it. Tapping the rest of the row starts a session.
   holds rather than restarting, and rows whose phrase is already in the deck are
   skipped, even if they differ only in capitalisation. The original card keeps
   its wording, schedule and review history. A batch that adds nothing doesn't
-  rewrite the deck.
+  rewrite the deck. A JSONL batch adds only new card IDs; it cannot replace an
+  existing card. Combining JSONL and numbered text imports keeps the whole deck
+  count and avoids reusing IDs when adding the next batch.
 - **Send.** Writes the deck back out as the same three-column text and hands it to
   the share sheet, so a deck made on one phone imports on another.
 - **Delete.** Two taps on one button. The cards and the schedule go; the answers

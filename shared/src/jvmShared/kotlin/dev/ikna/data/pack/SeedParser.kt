@@ -315,19 +315,21 @@ object SeedFormat {
     fun chunks(
         packId: String,
         rows: List<SeedRow>,
-        startIndex: Int = 0
-    ): List<PackChunk> =
-        rows.mapIndexed { index, row ->
-            // Where this batch begins. Zero when a deck is imported whole, and
-            // the size of the deck when cards are added to one that exists: ids
-            // continue instead of restarting, so a second portion cannot
-            // overwrite the first card by card.
-            val position = startIndex + index + 1
+        startIndex: Int = 0,
+        reservedIds: Set<String> = emptySet()
+    ): List<PackChunk> {
+        var position = startIndex
+        return rows.map { row ->
+            var id: String
+            do {
+                position++
+                id = packId + "-" + position.toString().padStart(4, '0')
+            } while (id in reservedIds)
             val span = requireNotNull(targetSpan(row.sentence, row.phrase))
             val start = span.first
             val end = span.last + 1
             PackChunk(
-                id = packId + "-" + position.toString().padStart(4, '0'),
+                id = id,
                 text = row.phrase,
                 context = row.sentence,
                 // The source travels with the meaning, because there is
@@ -350,6 +352,7 @@ object SeedFormat {
                 audioRef = null
             )
         }
+    }
 
     /**
      * Words, Unicode-aware. `[A-Za-z]` was tried once in the generator and it ate

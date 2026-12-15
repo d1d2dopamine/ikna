@@ -297,13 +297,18 @@ class DeckRepository(
     ): DeckImport {
         val header = "# Ikna MCP v1: "
         val firstLine = text.lineSequence().first()
-        if (!firstLine.startsWith(header)) {
-            return importPack(fileName, text, fallbackTitle, lang, appendTo, inferLanguage)
+        val stagedTitle = if (firstLine.startsWith(header)) {
+            firstLine.removePrefix(header).trim().also {
+                require(it.isNotEmpty() && it.length <= 200)
+                require(text.lineSequence().drop(1).filter { row -> row.isNotBlank() }.take(1001).count() <= 1000)
+            }
+        } else null
+        if (stagedTitle == null && appendTo == null) {
+            return importPack(fileName, text, fallbackTitle, lang, null, inferLanguage)
         }
 
-        val stagedTitle = firstLine.removePrefix(header).trim()
-        require(stagedTitle.isNotEmpty() && stagedTitle.length <= 200)
-        require(text.lineSequence().drop(1).filter { it.isNotBlank() }.take(1001).count() <= 1000)
+        // Every append reads existing membership, adds content and updates the
+        // count in one transaction. Otherwise two additions can reuse an ID.
         val caller = currentCoroutineContext()
         return database.inTransaction {
             val report = importPack(fileName, text, fallbackTitle, lang, appendTo, inferLanguage, stagedTitle)
@@ -321,7 +326,7 @@ class DeckRepository(
         inferLanguage: Boolean,
         stagedTitle: String? = null
     ): DeckImport {
-        val into = appendTo?.let { chunkDao.pack(it) }
+        val into = appendTo?.let { requireNotNull(chunkDao.pack(it)) { "Deck no longer exists" } }
         val stagedAiImport = stagedTitle != null
         require(!stagedAiImport || appendTo == null || into?.title == stagedTitle)
         val stem = fileName.substringBeforeLast('.')
@@ -336,7 +341,8 @@ class DeckRepository(
         val deckLang = into?.lang ?: lang
 
         if (!stagedAiImport && SeedFormat.looksLikeJsonl(text)) {
-            val result = packLoader.importJsonl(packId, title, deckLang, text)
+            val result = if (into != null) packLoader.appendJsonl(into, text)
+            else packLoader.importJsonl(packId, title, deckLang, text)
             return DeckImport(packId, result.installed, result.skipped, null)
         }
 
@@ -346,8 +352,9 @@ class DeckRepository(
         } else deckLang
         // Match SeedFormat.parse: differences in case don't make a new card.
         // Overlapping portions must not split one phrase's review history.
+        val existing = if (into == null) emptyList() else chunkDao.chunksForPack(packId)
         val rows = if (into == null) parse.rows else {
-            val known = chunkDao.chunksForPack(packId).mapTo(HashSet()) { it.text.lowercase() }
+            val known = existing.mapTo(HashSet()) { it.text.lowercase() }
             parse.rows.filterNot { it.phrase.lowercase() in known }
         }
         val skipped = parse.problems.size + (parse.rows.size - rows.size)
@@ -358,8 +365,8 @@ class DeckRepository(
             packId = packId,
             title = title,
             lang = importLanguage,
-            // Numbering continues from what the deck already holds.
-            source = SeedFormat.chunks(packId, rows, into?.chunkCount ?: 0),
+            // A mixed-format deck can already contain a later numbered ID.
+            source = SeedFormat.chunks(packId, rows, existing.size, existing.mapTo(HashSet()) { it.id }),
             skipped = skipped,
             append = into != null
         )

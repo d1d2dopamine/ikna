@@ -143,6 +143,34 @@ class PackLoader(
         return ImportResult(packId, installed, skipped)
     }
 
+    /** Adds a manual JSONL batch without replacing existing cards. Caller owns the transaction. */
+    internal suspend fun appendJsonl(pack: PackEntity, text: String): ImportResult {
+        var skipped = 0
+        val known = chunkDao.packChunks(pack.id).mapTo(HashSet()) { it.chunkId }
+        val candidates = text.lineSequence().filterNot(String::isBlank).mapNotNull { line ->
+            val card = runCatching { json.decodeFromString<PackChunk>(line) }.getOrNull()
+            if (card == null || (card.targetId ?: card.id) in known) {
+                skipped++
+                null
+            } else card
+        }.toList()
+
+        // Raw legacy IDs are global storage keys, not a licence to replace
+        // another deck's card. Explicit Catalogue targets keep their sharing.
+        val occupiedLegacy = candidates.asSequence().filter { it.targetId == null }
+            .map { it.id }.distinct().toList().chunked(400)
+            .flatMap { ids -> chunkDao.chunks(ids).map { it.id } }.toHashSet()
+        val added = candidates.filter { card ->
+            val id = card.targetId ?: card.id
+            if ((card.targetId == null && id in occupiedLegacy) || !known.add(id)) {
+                skipped++
+                false
+            } else true
+        }
+        if (added.isEmpty()) return ImportResult(pack.id, 0, skipped)
+        return importChunks(pack.id, pack.title ?: pack.id, pack.lang, added, skipped, append = true)
+    }
+
     /** Installs chunks built in memory through the same target/membership path. */
     suspend fun importChunks(
         packId: String,
@@ -167,7 +195,7 @@ class PackLoader(
                 id = packId,
                 version = (existing?.version ?: 0) + 1,
                 lang = lang,
-                chunkCount = if (append) (existing?.chunkCount ?: 0) + added else added,
+                chunkCount = if (append) chunkDao.chunkCountFor(packId) else added,
                 installedAt = existing?.installedAt ?: System.currentTimeMillis(),
                 title = packTitle(title, packId),
                 isActive = existing?.isActive ?: active
