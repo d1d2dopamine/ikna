@@ -129,7 +129,11 @@ internal fun studyDurationSummary(rows: List<StudyAnswerRow>): StudyDurationSumm
     error("Study duration histogram does not contain its median")
 }
 
-private val studyHistoryOrder = compareBy<StudyAnswerRow> { it.ts }.thenBy { it.id }
+// Local row IDs can differ after sync or restore. Match the journal query's
+// portable tie-break; only old events without an ID fall back to their local row.
+private val studyHistoryOrder = compareBy<StudyAnswerRow> { it.ts }
+    .thenBy { it.eventId ?: it.id.toString().padStart(20, '0') }
+    .thenBy { it.id }
 
 /** Input is the DAO's non-retracted journal; ids, not spellings, define a learning target. */
 internal fun studyEvidence(rows: List<StudyAnswerRow>, from: Long, until: Long): StudyEvidence =

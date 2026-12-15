@@ -207,7 +207,7 @@ class StudyStatsRepositoryTest {
             val full = dao.studyAnswersBetween(lower, now)
             val projected = dao.studyAnswerRowsBetween(lower, now)
             assertEquals(full.map { StudyAnswerRow(it.id, it.chunkId, it.level, it.ts, it.rating,
-                it.durationMs, it.prevIsNew, it.undoOf) }, projected)
+                it.durationMs, it.prevIsNew, it.undoOf, it.eventId) }, projected)
             val order = listOf("start", "legacy", "a-last-insert", "z-first-insert")
             assertEquals(order, projected.map { it.chunkId })
 

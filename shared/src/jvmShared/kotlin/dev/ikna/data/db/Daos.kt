@@ -18,7 +18,7 @@ private const val NOT_RETRACTED =
 
 private const val STUDY_ANSWERS_BETWEEN =
     " FROM reviews WHERE ts BETWEEN :from AND :until AND " + NOT_RETRACTED +
-        " AND rating BETWEEN 1 AND 4 ORDER BY ts ASC, COALESCE(eventId, printf('%020d', id)) ASC"
+        " AND rating BETWEEN 1 AND 4 ORDER BY ts ASC, COALESCE(eventId, printf('%020d', id)) ASC, id ASC"
 
 private const val VALID_STUDY_ANSWER =
     NOT_RETRACTED + " AND rating BETWEEN 1 AND 4 AND undoOf IS NULL"
@@ -595,7 +595,8 @@ data class StudyAnswerRow(
     val rating: Int,
     val durationMs: Long,
     val prevIsNew: Boolean?,
-    val undoOf: Long?
+    val undoOf: Long?,
+    val eventId: String? = null
 )
 
 data class StudyHistorySummary(
@@ -723,7 +724,7 @@ interface ReviewDao {
     suspend fun studyAnswersBetween(from: Long, until: Long): List<ReviewEntity>
 
     /** Statistics uses one bounded, chronological, undo-aware journal snapshot. */
-    @Query("SELECT id, chunkId, level, ts, rating, durationMs, prevIsNew, undoOf" + STUDY_ANSWERS_BETWEEN)
+    @Query("SELECT id, chunkId, level, ts, rating, durationMs, prevIsNew, undoOf, eventId" + STUDY_ANSWERS_BETWEEN)
     suspend fun studyAnswerRowsBetween(from: Long, until: Long): List<StudyAnswerRow>
 
     @Query(

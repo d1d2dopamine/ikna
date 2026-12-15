@@ -5,6 +5,10 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Statistics after sync.** Answers with shared event IDs now use the same
+  order on both devices when their timestamps match. A recovered card no longer
+  disappears from one device's statistics just because answers arrived in a
+  different order.
 - **Undo during an Android lesson.** Undo puts a repeated card back on screen,
   even when its first answer still counts toward the daily plan. You can correct
   the second answer without adding any required work.

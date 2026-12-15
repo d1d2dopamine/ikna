@@ -425,6 +425,8 @@ concrete material are optional disclosures. Recorded recovery needs at least two
 subsequent known recalls after a known repeat miss, without a later retained miss;
 this is not permanent learning. Repeated difficulties describe answers, not the
 learner. Unknown snapshots, undo and incomplete/imported history remain explicit.
+Tied timestamps follow the journal's shared event order, not the order in which
+each device stored them. Old answers without a portable ID keep their local order.
 
 Do not restore attendance pressure, best-hour prescriptions, a percentage of
 language knowledge or an obligation forecast to the primary view. Do not label
