@@ -63,6 +63,9 @@ class SessionViewModel(
      */
     private val drilled = HashSet<String>()
 
+    private data class RepeatAnswer(val card: SessionCard, val reviewId: Long, val version: Long)
+    private var lastRepeatAnswer: RepeatAnswer? = null
+
     private var shownNanos = 0L
 
     var reviewSignals = ReviewSignalTracker()
@@ -515,7 +518,8 @@ class SessionViewModel(
         serially(change = SessionPlanChange.AppendExtras) { version ->
             // The global boundary is observed only after this answer is durable.
             // No optimistic next prompt can receive another answer meanwhile.
-            repo.answer(card, rating, duration, now, signals)
+            val wasRepeat = card.card.key in answeredKeys
+            val reviewId = repo.answer(card, rating, duration, now, signals)
             val requiredComplete = repo.requiredPlanComplete(now)
             if (version != presentationVersion) return@serially
             answeredKeys += card.card.key
@@ -544,6 +548,7 @@ class SessionViewModel(
                 showRevealHint = hintsShown < HINT_LIMIT,
                 extraAdded = 0, finished = step.finished
             ))) return@serially
+            lastRepeatAnswer = if (wasRepeat) RepeatAnswer(card, reviewId, version) else null
             shownNanos = System.nanoTime()
             onCardShown()
         }
@@ -558,7 +563,9 @@ class SessionViewModel(
         if (_state.value.loading || _state.value.saving || _state.value.loadFailed || _state.value.sessionChanged) return
         _state.value = _state.value.copy(loading = true)
         serially { version ->
-            val key = repo.undoLast()
+            val repeat = lastRepeatAnswer?.takeIf { it.version == version }
+            lastRepeatAnswer = null
+            val key = repo.undoLast(expectedId = repeat?.reviewId)
             if (key == null) {
                 if (!publishActionState(version, _state.value.copy(loading = false, undoVisible = false, canUndo = false, undoFailed = true))) return@serially
                 return@serially
@@ -568,14 +575,22 @@ class SessionViewModel(
             planned = plan.cards
             answeredKeys.clear()
             doneAtLoad = plan.sessionDone
-            val ordered = plan.cards.sortedBy { if (it.card.key == key) 0 else 1 }
+            // The first answer still counts, so the rebuilt required plan omits
+            // this prompt. Put just the retracted repeat back, without changing its credit.
+            val restoredRepeat = repeat?.card?.takeIf { it.card.key == key && plan.cards.none { card -> card.card.key == key } }
+            val ordered = if (restoredRepeat == null) {
+                plan.cards.sortedBy { if (it.card.key == key) 0 else 1 }
+            } else {
+                answeredKeys += key
+                listOf(restoredRepeat) + plan.cards
+            }
             if (!publishActionState(version, _state.value.copy(
                 loading = false,
                 loadFailed = false,
                 queue = ordered,
                 index = 0,
                 revealed = false,
-                remaining = ordered.size,
+                remaining = plan.cards.size,
                 answeredToday = plan.answeredToday,
                 goalAnswersToday = plan.goalAnswersToday,
                 sessionDone = plan.sessionDone,

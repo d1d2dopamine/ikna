@@ -5,6 +5,9 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Undo during an Android lesson.** Undo puts a repeated card back on screen,
+  even when its first answer still counts toward the daily plan. You can correct
+  the second answer without adding any required work.
 - **Adding JSONL and text cards to a deck.** Adding a JSONL file no longer
   reduces the saved deck size to that batch. The next text import cannot reuse
   an existing card ID and attach its study history to a different word.

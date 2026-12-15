@@ -638,6 +638,7 @@ class LearningRepository(
 
     /**
      * Commit the schedule, immutable answer and all derived DB writes together.
+     * Returns the local ID of the committed answer.
      * Settings callbacks only read preferences here; Room cannot roll back
      * external settings or in-memory state. All injected DAOs must use [db].
      */
@@ -647,15 +648,16 @@ class LearningRepository(
         durationMs: Long,
         now: Long,
         signals: ReviewSignals = ReviewSignals()
-    ) = writeLock.withLock {
+    ): Long = writeLock.withLock {
         checkHistoryWritable()
         val callerContext = currentCoroutineContext()
         callerContext.ensureActive()
         db.inTransaction {
-            answerService.recordAnswer(sessionCard, rating, durationMs, now, signals)
+            val reviewId = answerService.recordAnswer(sessionCard, rating, durationMs, now, signals)
             // Room uses its database job for the writer block. The originating
             // session may have been cancelled while its DB writes were running.
             callerContext.ensureActive()
+            reviewId
         }
     }
 
@@ -673,14 +675,15 @@ class LearningRepository(
      *
      * Returns the key of the restored card, or null if there was nothing that
      * could be undone (answers recorded before this version carry no snapshot).
+     * When supplied, [expectedId] makes a stale Undo a no-op instead of risking another answer.
      */
-    suspend fun undoLast(now: Long = System.currentTimeMillis()): String? =
+    suspend fun undoLast(now: Long = System.currentTimeMillis(), expectedId: Long? = null): String? =
         writeLock.withLock {
             checkHistoryWritable()
             val callerContext = currentCoroutineContext()
             callerContext.ensureActive()
             db.inTransaction {
-                val restoredKey = undoService.undoLast(now)
+                val restoredKey = undoService.undoLast(now, expectedId)
                 callerContext.ensureActive()
                 restoredKey
             }
