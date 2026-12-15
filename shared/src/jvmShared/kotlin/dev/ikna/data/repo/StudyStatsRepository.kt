@@ -120,9 +120,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                     var stabilitySum = 0.0
                     var stabilityCount = 0
                     var nextDueAt: Long? = null
-                    val forecast = IntArray(7)
-                    val tomorrowStart = todayStudyDate.plusDays(1).atTime(dayStartHour, 0).atZone(zone).toInstant().toEpochMilli()
-                    val dayMs = 86_400_000L
+                    val forecast = StudyForecast(todayStudyDate, zone, dayStartHour)
                     for (c in classicCards) {
                         if (!c.inAmnesty && c.dueAt > now) {
                             val currentMin = nextDueAt
@@ -150,13 +148,7 @@ class StudyStatsRepository(private val db: IknaDatabase, private val dayStartHou
                                 stabilityCount++
                             }
                         }
-                        if (!c.inAmnesty && !c.isNew) {
-                            val bucket = when {
-                                c.dueAt < tomorrowStart -> 0
-                                else -> (((c.dueAt - tomorrowStart) / dayMs) + 1L).toInt()
-                            }
-                            if (bucket in 0..6) forecast[bucket]++
-                        }
+                        if (!c.inAmnesty && !c.isNew) forecast.add(c.dueAt)
                     }
                     val avgStability = if (stabilityCount > 0) stabilitySum / stabilityCount else 0.0
 

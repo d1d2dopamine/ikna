@@ -5,6 +5,9 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Seven-day review forecast.** Cards stay in the correct study day when
+  the clocks change. The graph uses the local study-day cutoff, not fixed
+  24-hour intervals. This does not change any card's review time.
 - **Statistics after sync.** Answers with shared event IDs now use the same
   order on both devices when their timestamps match. A recovered card no longer
   disappears from one device's statistics just because answers arrived in a
