@@ -46,7 +46,8 @@ data class DeckImport(
      */
     val flagged: Int = 0,
     val firstWarning: SeedLineWarning? = null,
-    val stagedAiImport: Boolean = false
+    val stagedAiImport: Boolean = false,
+    val alreadyInstalled: Boolean = false
 )
 
 /** Everything the seal on a study card uses. No progress counters are needed. */
@@ -303,12 +304,8 @@ class DeckRepository(
                 require(text.lineSequence().drop(1).filter { row -> row.isNotBlank() }.take(1001).count() <= 1000)
             }
         } else null
-        if (stagedTitle == null && appendTo == null) {
-            return importPack(fileName, text, fallbackTitle, lang, null, inferLanguage)
-        }
-
-        // Every append reads existing membership, adds content and updates the
-        // count in one transaction. Otherwise two additions can reuse an ID.
+        // Keep duplicate detection, existing membership and writes in one
+        // transaction: concurrent imports must not replace an in-use deck.
         val caller = currentCoroutineContext()
         return database.inTransaction {
             val report = importPack(fileName, text, fallbackTitle, lang, appendTo, inferLanguage, stagedTitle)
@@ -330,10 +327,6 @@ class DeckRepository(
         val stagedAiImport = stagedTitle != null
         require(!stagedAiImport || appendTo == null || into?.title == stagedTitle)
         val stem = fileName.substringBeforeLast('.')
-        val packId = into?.id ?: packIdFor(stem)
-        if (stagedAiImport && into == null && chunkDao.pack(packId) != null) {
-            return DeckImport(packId, 0, 0, null, stagedAiImport = true)
-        }
         // A deck being added to keeps its own name and its own language. The
         // name of the file a second portion happened to arrive in is not a
         // reason to rename a deck somebody is halfway through.
@@ -341,6 +334,7 @@ class DeckRepository(
         val deckLang = into?.lang ?: lang
 
         if (!stagedAiImport && SeedFormat.looksLikeJsonl(text)) {
+            val packId = into?.id ?: packIdFor(stem)
             val result = if (into != null) packLoader.appendJsonl(into, text)
             else packLoader.importJsonl(packId, title, deckLang, text)
             return DeckImport(packId, result.installed, result.skipped, null)
@@ -350,6 +344,28 @@ class DeckRepository(
         val importLanguage = if (inferLanguage && into == null && deckLang == NO_LANG) {
             detectDeckLanguage(parse.rows.map { it.sentence }) ?: NO_LANG
         } else deckLang
+        val packId = into?.id ?: manualTextPackId(stem, importLanguage, text)
+        if (into == null && parse.rows.isNotEmpty()) {
+            if (chunkDao.pack(packId) != null) {
+                return DeckImport(packId, 0, 0, null, stagedAiImport = stagedAiImport, alreadyInstalled = true)
+            }
+            // Recognize a still-installed legacy deck only if the generated
+            // card IDs and their contents all match. Its name alone is not proof.
+            val legacyId = packIdFor(stem)
+            val legacy = chunkDao.pack(legacyId)
+            if (legacy != null && legacy.title == title && legacy.lang == importLanguage) {
+                val expected = SeedFormat.chunks(legacyId, parse.rows)
+                val stored = chunkDao.chunksForPack(legacyId).associateBy { it.id }
+                if (stored.size == expected.size && expected.all { card ->
+                        stored[card.id]?.let {
+                            it.text == card.text && it.contextSentence == card.context && it.translation == card.translation &&
+                                it.targetStart == card.targetStart && it.targetEnd == card.targetEnd
+                        } == true
+                    }) {
+                    return DeckImport(legacyId, 0, 0, null, stagedAiImport = stagedAiImport, alreadyInstalled = true)
+                }
+            }
+        }
         // Match SeedFormat.parse: differences in case don't make a new card.
         // Overlapping portions must not split one phrase's review history.
         val existing = if (into == null) emptyList() else chunkDao.chunksForPack(packId)
@@ -358,7 +374,7 @@ class DeckRepository(
             parse.rows.filterNot { it.phrase.lowercase() in known }
         }
         val skipped = parse.problems.size + (parse.rows.size - rows.size)
-        if (rows.isEmpty() && (into != null || stagedAiImport)) {
+        if (rows.isEmpty()) {
             return DeckImport(packId, 0, skipped, parse.problems.firstOrNull(), stagedAiImport = stagedAiImport)
         }
         val result = packLoader.importChunks(
@@ -388,11 +404,6 @@ class DeckRepository(
         )
     }
 
-    /**
-     * One deck per name. Importing the same file twice replaces the deck rather
-     * than growing a second copy of it beside the first, and because cards are
-     * keyed by chunk id, everything already learned in it survives the replacement.
-     */
     /**
      * A deck as text, in the same three columns the importer accepts.
      *

@@ -5,6 +5,9 @@
 These changes are on `work/ikna-mobile-audit-20261212`, not in a published
 build. The public catalogue is still v1.
 
+- **Importing a text deck.** Different decks with the same filename or names
+  that used to collapse to the same identifier no longer replace each other.
+  Reimporting unchanged text leaves existing cards and progress alone.
 - **Seven-day review forecast.** Cards stay in the correct study day when
   the clocks change. The graph uses the local study-day cutoff, not fixed
   24-hour intervals. This does not change any card's review time.

@@ -5,6 +5,7 @@ import dev.ikna.data.pack.SeedWarning
 import dev.ikna.ui.text.S
 
 fun describe(report: DeckImport): String {
+	if (report.alreadyInstalled) return S.t("add.text_already_installed")
 	if (report.installed == 0) {
 		val problem = report.firstProblem
 			?: return S.t("add.025")

@@ -547,6 +547,7 @@ val STRINGS_EN: Map<String, String> = mapOf(
 	"add.018" to "That file is too large for a deck",
 	"add.019" to "Could not read the file",
 	"add.020" to "Paste the text first",
+	"add.text_already_installed" to "This deck is already installed.",
 	"add.021" to "Cards added: ",
 	"add.022" to ", lines skipped: ",
 	"add.023" to "Line ",

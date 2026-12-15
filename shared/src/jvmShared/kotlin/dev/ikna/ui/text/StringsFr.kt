@@ -227,6 +227,7 @@ val STRINGS_FR: Map<String, String> = mapOf(
     "add.013" to "Coller un exemple", "add.014" to "Ajouter depuis le texte", "add.015" to "Choisir un fichier",
     "add.016" to "EXPRESSION | PHRASE QUI LA CONTIENT | TRADUCTION", "add.017" to "lecture…",
     "add.018" to "Fichier trop volumineux pour un paquet", "add.019" to "Impossible de lire le fichier",
+    "add.text_already_installed" to "Ce paquet est déjà installé.",
     "add.020" to "Collez d’abord le texte", "add.021" to "Cartes ajoutées : ", "add.022" to ", lignes ignorées : ",
     "add.023" to "Ligne ", "add.024" to " — ", "add.025" to "Aucune ligne utilisable", "add.026" to "Terminé",
     "add.ai_scheduled" to "Les nouvelles cartes apparaîtront dans ton programme quotidien.",

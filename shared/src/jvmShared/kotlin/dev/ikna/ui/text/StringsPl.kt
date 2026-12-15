@@ -547,6 +547,7 @@ val STRINGS_PL: Map<String, String> = mapOf(
 	"add.018" to "Ten plik jest za duży na talię",
 	"add.019" to "Nie udało się odczytać pliku",
 	"add.020" to "Najpierw wklej tekst",
+	"add.text_already_installed" to "Ta talia jest już zainstalowana.",
 	"add.021" to "Dodano kart: ",
 	"add.022" to ", pominięto linii: ",
 	"add.023" to "Linia ",

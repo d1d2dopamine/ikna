@@ -216,6 +216,7 @@ val STRINGS_DE: Map<String, String> = mapOf(
     "add.011" to "Prompt konnte nicht gespeichert werden", "add.012" to "Deckzeilen hier einfügen", "add.013" to "Beispiel einfügen",
     "add.014" to "Aus Text hinzufügen", "add.015" to "Datei wählen", "add.016" to "WENDUNG | SATZ DAMIT | ÜBERSETZUNG",
     "add.017" to "lesen…", "add.018" to "Die Datei ist für ein Deck zu groß", "add.019" to "Datei konnte nicht gelesen werden", "add.020" to "Füge zuerst Text ein",
+    "add.text_already_installed" to "Dieses Deck ist bereits installiert.",
     "add.021" to "Karten hinzugefügt: ", "add.022" to ", Zeilen übersprungen: ", "add.023" to "Zeile ", "add.024" to " — ", "add.025" to "Keine Zeile war verwendbar", "add.026" to "Fertig",
     "add.ai_scheduled" to "Neue Karten erscheinen in deinem Tagesplan.",
     "add.027" to "sich gewöhnen an|Es dauert, sich an den Lärm zu gewöhnen.|vertraut werden\\naufpassen auf|Kannst du auf meine Tasche aufpassen?|im Auge behalten",

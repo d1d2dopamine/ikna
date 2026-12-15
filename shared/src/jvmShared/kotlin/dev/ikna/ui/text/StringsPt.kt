@@ -350,6 +350,7 @@ val STRINGS_PT: Map<String, String> = linkedMapOf(
     "add.018" to "Esse arquivo é grande demais para ser um baralho",
     "add.019" to "Não foi possível ler o arquivo",
     "add.020" to "Cole o texto primeiro",
+    "add.text_already_installed" to "Este baralho já está instalado.",
     "add.021" to "Cartões adicionados: ",
     "add.022" to ", linhas ignoradas: ",
     "add.023" to "Linha ",

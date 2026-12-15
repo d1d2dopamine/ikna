@@ -349,6 +349,7 @@ val STRINGS_ES: Map<String, String> = mapOf(
     "add.018" to "El archivo es demasiado grande para un mazo",
     "add.019" to "No se pudo leer el archivo",
     "add.020" to "Pega primero el texto",
+    "add.text_already_installed" to "Este mazo ya está instalado.",
     "add.021" to "Tarjetas añadidas: ",
     "add.022" to ", líneas omitidas: ",
     "add.023" to "Línea ",

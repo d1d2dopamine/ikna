@@ -63,6 +63,12 @@ The plus in the bottom bar opens a screen, not a file browser. On it:
 | **Add from text** | Paste the answer straight into the field and import it. No file involved. |
 | **Pick a file** | For an answer that was saved instead of copied. |
 
+A new plain-text import uses both its name and contents to identify the deck.
+Importing the same text again leaves the deck alone. If you reuse a filename
+for different cards, Ikna adds a separate deck rather than moving progress to
+those cards. To add cards to an existing deck, open that deck first and use
+its add-material action. Existing deck IDs and review history are not rewritten.
+
 The prompt is the point of that screen. Writing a deck by hand is the same
 homework that makes Anki expensive to start; the app hands the routine to a model
 and keeps the reading for the person.
